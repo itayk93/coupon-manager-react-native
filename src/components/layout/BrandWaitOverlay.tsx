@@ -4,7 +4,8 @@ import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { useNativeDriver } from "@/lib/animation";
 
 /**
- * The wait between one screen and the next, in the app's own clothes.
+ * Web uses a small neutral loader; native keeps its branded wait treatment.
+ * Covers auth/font settling before revealing guarded routes.
  *
  * What this replaces was an activity indicator alone on a flat background —
  * the app looking like it had lost its place. This is the launch screen coming
@@ -38,11 +39,11 @@ const FADE = 200;
 const PATIENCE = 400;
 const SPINNER_AFTER = 1400;
 
-export function BrandWaitOverlay({ visible }: { visible: boolean }) {
-  const [shown, setShown] = useState(false);
+export function BrandWaitOverlay({ visible, compact = false }: { visible: boolean; compact?: boolean }) {
+  const [shown, setShown] = useState(visible && compact);
   const [slow, setSlow] = useState(false);
   const reduceMotion = useReduceMotion();
-  const opacity = useRef(new Animated.Value(0)).current;
+  const opacity = useRef(new Animated.Value(visible && compact ? 1 : 0)).current;
   const readyOnce = useRef(false);
 
   useEffect(() => {
@@ -78,15 +79,15 @@ export function BrandWaitOverlay({ visible }: { visible: boolean }) {
 
   if (!shown) return null;
   return (
-    <Animated.View style={[styles.overlay, { opacity }]} pointerEvents="auto" accessibilityViewIsModal>
-      <Image
+    <Animated.View style={[styles.overlay, compact && styles.compactOverlay, { opacity }]} pointerEvents="auto" accessibilityViewIsModal>
+      {!compact ? <Image
         source={WORDMARK}
         accessibilityLabel="קופון מאסטר"
         resizeMode="contain"
         style={styles.wordmark}
-      />
-      {slow ? (
-        <ActivityIndicator accessibilityLabel="טוען את האפליקציה" style={styles.loader} color="#1f6fd1" />
+      /> : null}
+      {(slow || compact) ? (
+        <ActivityIndicator accessibilityLabel="טוען את האפליקציה" style={compact ? undefined : styles.loader} color="#1f6fd1" />
       ) : null}
     </Animated.View>
   );
@@ -101,6 +102,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: TINT,
   },
+  compactOverlay: { backgroundColor: "#faf9f6" },
   wordmark: { width: LOGO, height: LOGO },
   loader: { position: "absolute", bottom: 96, alignSelf: "center" },
 });

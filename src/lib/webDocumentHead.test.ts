@@ -1,3 +1,4 @@
+import { runInNewContext } from "node:vm";
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { injectBootSplash, injectWebHead, webHead } from "../../scripts/inject-web-head.mjs";
@@ -178,5 +179,24 @@ describe("injectBootSplash", () => {
 
   it("changes nothing on a second run", () => {
     expect(injectBootSplash(injected)).toBe(injected);
+  });
+});
+
+
+describe("document launch policy before React loads", () => {
+  const html = injectBootSplash(TEMPLATE);
+  const script = html.match(/<script>([\s\S]*?)<\/script>/)![1];
+  it.each([
+    ["/", null, true], ["/", "1", false], ["/coupons/993", null, false],
+    ["/coupons/846", "1", false], ["/login", null, false],
+  ])("selects welcome for %s, seen=%s", (pathname, seen, welcome) => {
+    const added: string[] = [];
+    runInNewContext(script, { location: { pathname }, localStorage: { getItem: () => seen },
+      document: { documentElement: { classList: { add: (name: string) => added.push(name) } } } });
+    expect(added.includes("boot-welcome")).toBe(welcome);
+  });
+  it("shows small loading instead of crashing when storage is denied", () => {
+    expect(() => runInNewContext(script, { location: { pathname: "/" },
+      get localStorage() { throw Error("denied"); } })).not.toThrow();
   });
 });

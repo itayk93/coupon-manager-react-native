@@ -2,7 +2,8 @@
  * The launch screen of the installed web app, and how it ends.
  *
  * The document splash covers bundle loading. Once fonts settle, the React
- * launch overlay takes over and plays the silent video once on web and native.
+ * launch overlay plays the silent video on first web home entry or native cold launch.
+ * Repeat web visits and direct links use only a small loader.
  * The video starts on the same poster the document splash draws, so the
  * handover has no cut. Reduced motion keeps the poster still. Both wait for
  * auth readiness before revealing navigation.

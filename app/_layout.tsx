@@ -49,6 +49,7 @@ import { IslandHost } from "@/components/ui/Island";
 import { RedemptionCelebrationHost } from "@/components/ui/CelebrationOverlay";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 import { applyWebDocumentHead } from "@/lib/webDocumentHead";
+import { initialLaunchVisible, rememberWebLaunch } from "@/lib/launchPolicy";
 import { hideWebBootSplash, paintWebBackground } from "@/lib/webBootSplash";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { rememberPendingRoute, takePendingRoute } from "@/lib/pendingRoute";
@@ -173,7 +174,12 @@ function RootLayoutNav() {
   useScreenTracking();
   const { width } = useWindowDimensions();
   const isDesktopWeb = Platform.OS === "web" && width > DESKTOP_WEB_MIN_WIDTH;
-  const [launchVisible, setLaunchVisible] = useState(!peekSharedImport());
+  const [launchVisible, setLaunchVisible] = useState(() => initialLaunchVisible(Platform.OS, Boolean(peekSharedImport())));
+
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    try { rememberWebLaunch(window.localStorage); } catch { /* Private browsing can deny access. */ }
+  }, []);
 
   // Heebo carries the Hebrew body text; Outfit is the Latin display face used
   // for headings and figures in the redesign.
@@ -294,7 +300,7 @@ function RootLayoutNav() {
             />
           ) : null}
 
-          <BrandWaitOverlay visible={!isReady && !launchVisible} />
+          <BrandWaitOverlay visible={!isReady && !launchVisible} compact={Platform.OS === "web"} />
         </View>
         {isDesktopWeb ? (
           <Text style={[styles.webFooterText, { color: theme.textSubtle }]}>

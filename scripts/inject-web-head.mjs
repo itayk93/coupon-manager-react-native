@@ -92,24 +92,34 @@ export function injectWebHead(html, head = webHead) {
 export function injectBootSplash(html, head = webHead) {
   if (html.includes('id="boot-splash"')) return html;
 
-  const style = `<style id="boot-splash-style">
-      html, body { background-color: ${BRAND_TINT}; }
+  const style = `<script>
+      // Resolve before body paint, and before React claims the one-time welcome.
+      try {
+        if ((location.pathname === "/" || location.pathname === "") &&
+            localStorage.getItem("coupon-master:welcome-seen") !== "1") {
+          document.documentElement.classList.add("boot-welcome");
+        }
+      } catch (_) {}
+    </script><style id="boot-splash-style">
+      html, body { background-color: #faf9f6; }
       #boot-splash {
         position: fixed; inset: 0; z-index: 2147483646;
         display: flex; align-items: center; justify-content: center;
-        background-color: ${BRAND_TINT};
+        background-color: #faf9f6;
         transition: opacity 220ms ease-out;
       }
       #boot-splash.boot-splash--done { opacity: 0; pointer-events: none; }
-      #boot-splash img { width: 240px; height: 240px; }
+      #boot-splash img { display: none; width: 240px; height: 240px; }
+      .boot-welcome #boot-splash { background-color: ${BRAND_TINT}; }
+      .boot-welcome #boot-splash img { display: block; }
       #boot-splash .boot-splash__spinner {
-        position: absolute; bottom: 96px;
-        bottom: calc(96px + env(safe-area-inset-bottom));
+        position: absolute; top: 50%; margin-top: -14px;
         width: 28px; height: 28px; box-sizing: border-box; border-radius: 50%;
         border: 3px solid rgba(31, 111, 209, 0.24); border-top-color: ${BRAND_BLUE};
         animation: boot-splash-spin 900ms linear infinite,
                    boot-splash-appear 300ms ease-out 1200ms both;
       }
+      .boot-welcome #boot-splash .boot-splash__spinner { top: auto; margin-top: 0; bottom: calc(96px + env(safe-area-inset-bottom)); }
       @keyframes boot-splash-spin { to { transform: rotate(360deg); } }
       @keyframes boot-splash-appear { from { opacity: 0; } to { opacity: 1; } }
     </style>`;
