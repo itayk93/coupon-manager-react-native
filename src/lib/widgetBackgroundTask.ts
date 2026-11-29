@@ -3,6 +3,7 @@ import * as BackgroundTask from 'expo-background-task';
 import * as TaskManager from 'expo-task-manager';
 import { isWidgetSupported } from '../../modules/coupon-widget';
 import { supabase } from '@/integrations/supabase/client';
+import { loadCouponLedgerBalances } from '@/lib/loadCouponLedgerBalances';
 import { couponVault } from '@/lib/couponVault';
 import { syncWidget } from '@/lib/widgetSync';
 import type { DecryptedCoupon } from '@/types/coupon';
@@ -17,7 +18,7 @@ export function widgetWriteGuard(): () => boolean {
   return () => generation === current;
 }
 
-async function refreshWidget(): Promise<BackgroundTask.BackgroundTaskResult> {
+export async function refreshWidget(): Promise<BackgroundTask.BackgroundTaskResult> {
   const mayWrite = widgetWriteGuard();
   try {
     const { data: { session }, error } = await supabase.auth.getSession();
@@ -33,7 +34,8 @@ async function refreshWidget(): Promise<BackgroundTask.BackgroundTaskResult> {
     if (profile.error) throw profile.error;
     const images: Record<string, string | null> = {};
     for (const company of companies.data ?? []) if (company.name) images[company.name] = company.image_path;
-    await syncWidget(coupons, images, profile.data?.created_at ?? null, async () => {
+    const projectedCoupons = await loadCouponLedgerBalances(coupons);
+    await syncWidget(projectedCoupons, images, profile.data?.created_at ?? null, async () => {
       if (!mayWrite()) return false;
       const { data, error: sessionError } = await supabase.auth.getSession();
       if (sessionError) throw sessionError;

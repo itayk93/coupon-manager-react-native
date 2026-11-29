@@ -75,6 +75,7 @@ export function notificationUrl(base: string, path: string): string {
   }
   if (path === "/statistics") return statisticsUrl(base);
   if (path === "/sharing") return sharingUrl(base);
+  if (/^\/purchase\/[0-9a-f-]{36}$/i.test(path)) return `${root}${path}`;
   const coupon = path.match(/^\/coupons\/(\d+)$/);
   if (coupon) return couponsUrl(base, [Number(coupon[1])]);
   return notificationsUrl(base);
@@ -97,6 +98,7 @@ export function allEmailLinks(base: string): Record<string, string> {
     "notification link, coupon": notificationUrl(base, "/coupons/42"),
     "notification link, statistics": notificationUrl(base, "/statistics"),
     "notification link, sharing": notificationUrl(base, "/sharing"),
+    "notification link, purchase": notificationUrl(base, "/purchase/00000000-0000-4000-8000-000000000001"),
     "notification link, unknown path": notificationUrl(base, "/somewhere-else"),
     "referral invite": referralUrl(base, "ELIOR"),
   };

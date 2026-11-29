@@ -135,3 +135,16 @@ verify_jwt = false
 
 [functions.manage-instinct-keys]
 verify_jwt = true
+
+[functions.agent-api]
+# Own scoped bearer tokens checked by authenticate_agent_connection, not Supabase JWT.
+verify_jwt = false
+
+[functions.manage-agent-connections]
+verify_jwt = true
+
+[functions.notify-purchase]
+verify_jwt = true
+
+[functions.agent-oauth]
+verify_jwt = false

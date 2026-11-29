@@ -61,6 +61,7 @@ const BY_TYPE: Record<Exclude<NotificationTypeId, 'expiry'>, NotificationIconKey
   idle_money: 'idle-money',
   share_received: 'share-received',
   balance_updated: 'balance-updated',
+  purchase_recorded: 'balance-updated',
   coupon_finished: 'coupon-finished',
   coupon_milestone: 'coupon-milestone',
   expired_unused: 'expired-unused',

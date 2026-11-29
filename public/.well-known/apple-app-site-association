@@ -45,6 +45,10 @@
           {
             "/": "/r/*",
             "comment": "a referral invite link"
+          },
+          {
+            "/": "/purchase/*",
+            "comment": "an explicit purchase receipt"
           }
         ]
       }

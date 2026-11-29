@@ -23,7 +23,7 @@ export function AiConsentSettings({prompt=false, expectedOwnerId, onSaved}: {pro
  {prompt&&<Text style={text}>הטקסט והתמונה נשארים בטופס. רק אחרי אישור מפורש ושמירת הבחירה נמשיך לפענוח. אפשר לסגור או להמשיך ידנית בלי לשלוח ל-AI.</Text>}
  <Text style={text}>רק אם תאשר, נשתף עם OpenAI טקסטים ותמונות שתבחר לפענוח, כתובות ותוכן דפי קופון מצורפים, שמות חברות, פרטי קופונים ומימושים. תמונות וטקסטים עלולים לכלול קוד קופון, יתרה ופרטים אישיים. חיפוש בתי עסק עשוי לשלוח שאילתת חיפוש ותיאור קופון.</Text>
  <Text style={text}>האישור כולל גם ניסוח אוטומטי של התראות ברקע: סוג האירוע, שמות חברות, סכומים, יתרות ומועדי תפוגה. בלי אישור, ההתראות יישלחו בניסוח קבוע ללא OpenAI. ההזנה הידנית ושאר האפליקציה נשארות זמינות.</Text>
- <Text style={text}>אפשר לסרב או לבטל כאן בכל עת. ביטול עוצר בקשות חדשות, אך אינו מחזיר מידע שכבר נשלח או מבטל עיבוד שכבר התחיל. עיבוד ושמירה אצל הספק כפופים לתנאי השירות שלו.</Text>
+ <Text style={text}>אפשר לסרב או לבטל כאן בכל עת. ביטול עוצר בקשות חדשות, אך אינו מחזיר מידע שכבר נשלח או מבטל עיבוד שכבר התחיל. OpenAI עשויה לשמור תוכן לצורכי בטיחות ומניעת שימוש לרעה לפי מדיניות ה-API שלה; אין הבטחת אפס שמירה. הסכמה זו נפרדת מחיבור אייג׳נט חיצוני ואינה מאשרת לו גישה לחשבון.</Text>
  <TouchableOpacity accessibilityRole="link" onPress={()=>{if(prompt)onSaved?.(false);router.push('/privacy')}}><Text style={{...text,color:theme.primary,textDecorationLine:'underline'}}>מדיניות פרטיות</Text></TouchableOpacity>
  <Text accessibilityLiveRegion="polite" style={text}>{consent.loading?'בודק את העדפת החשבון...':consent.allowed?'שיתוף עם OpenAI מאושר לחשבון הזה':'שיתוף עם OpenAI אינו מאושר'}</Text>
  {saveError&&<Text accessibilityRole="alert" style={{...text,color:theme.danger}}>{saveError}</Text>}

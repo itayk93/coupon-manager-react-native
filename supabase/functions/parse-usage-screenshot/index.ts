@@ -81,6 +81,7 @@ Deno.serve(async (req: Request) => {
         headers: { Authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
         body: JSON.stringify({
           model: MODEL,
+          store: false,
           reasoning_effort: "minimal",
           max_completion_tokens: 300,
           response_format: { type: "json_schema", json_schema: { name: "coupon_code_verification", strict: true, schema: verificationSchema } },
@@ -106,6 +107,7 @@ Deno.serve(async (req: Request) => {
       headers: { Authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
       body: JSON.stringify({
         model: MODEL,
+          store: false,
         reasoning_effort: "minimal",
         // Keep generous output headroom. `minimal` normally spends few or no
         // reasoning tokens, while the higher cap still prevents truncation if
@@ -142,7 +144,6 @@ Deno.serve(async (req: Request) => {
       console.error("parse-usage-screenshot: no usages", JSON.stringify({
         finishReason,
         completionTokens: payload.usage?.completion_tokens ?? null,
-        content: (payload.choices?.[0]?.message?.content || "").slice(0, 500),
       }));
       return jsonResponse({
         error: finishReason === "length"

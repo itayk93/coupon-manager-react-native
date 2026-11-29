@@ -20,6 +20,7 @@ export type NotificationTypeId =
   | "idle_money"
   | "share_received"
   | "balance_updated"
+  | "purchase_recorded"
   | "coupon_finished"
   | "coupon_milestone"
   | "expired_unused"
@@ -44,6 +45,7 @@ export type NotificationTypeMeta = {
 };
 
 export const NOTIFICATION_TYPES: NotificationTypeMeta[] = [
+  {id:'purchase_recorded',label:'רכישה באמצעות קופונים',description:'התראה אחת לכל רכישה מפורשת',sample:'הרכישה עודכנה, פרטי כל הקופונים במקום אחד',defaults:{email:false,push:true,in_app:true},explanation:{what:'סיכום אחד עם כל הקופונים שמומשו ברכישה אחת.',when:'אחרי שמירת רכישה עם מזהה מפורש, לא לפי קרבה בזמן.',where:'קישור לפירוט הרכישה באפליקציה.'}},
   {
     id: "multipass_summary",
     label: "סיכום עדכון Multipass",

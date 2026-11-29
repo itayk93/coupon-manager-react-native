@@ -98,6 +98,11 @@
               "scheme": "https",
               "host": "coupons.itaykarkason.com",
               "pathPrefix": "/s/"
+            },
+            {
+              "scheme": "https",
+              "host": "coupons.itaykarkason.com",
+              "pathPrefix": "/purchase"
             }
           ],
           "category": [
@@ -192,7 +197,8 @@
         "expo-notifications",
         {
           "icon": "./assets/notification-icon.png",
-          "color": "#1f6fd1"
+          "color": "#1f6fd1",
+          "enableBackgroundRemoteNotifications": true
         }
       ],
       "./plugins/withQuotedBundleScript",

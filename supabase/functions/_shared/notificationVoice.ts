@@ -44,10 +44,12 @@ const SYSTEM_PROMPT = `אתה כותב את ההתראות של "קופון מא
 החזר JSON בלבד: {"title": "...", "body": "..."}`;
 
 /** Kinds sent exactly as the catalogue writes them. */
-const FIXED_WORDING: ReadonlySet<NotificationTypeId> = new Set<NotificationTypeId>(['usage_detected']);
+const FIXED_WORDING: ReadonlySet<NotificationTypeId> = new Set<NotificationTypeId>(['usage_detected','purchase_recorded','multipass_summary']);
 
 /** What the model may say about each kind, in a line it cannot contradict. */
 const INTENT: Record<NotificationTypeId, string> = {
+  multipass_summary: 'סיכום הבדיקה היומית, ניסוח קבוע ללא AI.',
+  purchase_recorded: 'תיעוד רכישה מפורשת אחת, בניסוח קבוע ללא AI.',
   expiry: 'קופון עומד לפוג בקרוב. התזכורת דחופה אבל לא מלחיצה — יש עוד זמן לפעול.',
   monthly_summary: 'סיכום החודש שעבר. גאווה שקטה, בלי חגיגיות מוגזמת.',
   idle_money: 'יש כסף בארנק שלא נגעו בו הרבה זמן. תזכורת עדינה, בלי נזיפה.',

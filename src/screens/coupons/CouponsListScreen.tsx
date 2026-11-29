@@ -523,6 +523,7 @@ export function CouponsListScreen() {
                 <SlidersHorizontal size={18} color={showStatusRow ? theme.primary : theme.text} />
               </TouchableOpacity>
 
+              <TouchableOpacity onPress={() => router.push("/record-purchase")} accessibilityRole="button" accessibilityLabel="רכישה אחת בכמה קופונים" style={[styles.iconBtn, {backgroundColor:theme.surfaceAlt}]}><Text style={{fontSize:18,color:theme.primary}}>₪</Text></TouchableOpacity>
               {/* Lands on the scanner's camera mode. It used to push "/scanner"
                   exactly like the button beside it — two controls, one
                   destination, and a decision the reader did not need to make. */}

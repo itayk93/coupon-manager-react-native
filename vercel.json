@@ -5,6 +5,14 @@
   "installCommand": "npm ci",
   "rewrites": [
     {
+      "source": "/.well-known/oauth-authorization-server",
+      "destination": "https://dugjsiyenazpsoiyduuz.supabase.co/functions/v1/agent-oauth/metadata"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource",
+      "destination": "https://dugjsiyenazpsoiyduuz.supabase.co/functions/v1/agent-oauth/resource"
+    },
+    {
       "source": "/((?!_expo/|assets/|api/|\\.well-known/|.*\\.[a-zA-Z0-9]+$).*)",
       "destination": "/index.html"
     }

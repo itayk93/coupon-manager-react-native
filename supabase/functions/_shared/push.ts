@@ -175,6 +175,7 @@ async function sendExpoPush(
       data: iconKey ? { url, iconKey } : { url },
       ...(image ? { richContent: { image } } : {}),
       sound: 'default',
+      _contentAvailable: true,
       priority: 'high',
     }));
 

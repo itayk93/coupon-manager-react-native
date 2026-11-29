@@ -18,6 +18,7 @@ export type NotificationTypeId =
   | 'idle_money'
   | 'share_received'
   | 'balance_updated'
+  | 'purchase_recorded'
   | 'coupon_finished'
   | 'coupon_milestone'
   | 'expired_unused'
@@ -74,6 +75,7 @@ export const NOTIFICATION_TYPES: Record<NotificationTypeId, NotificationTypeMeta
     label: 'יש יתרה חדשה',
     defaults: { email: false, push: true, in_app: true },
   },
+  purchase_recorded: {id:'purchase_recorded',label:'רכישה באמצעות קופונים',defaults:{email:false,push:true,in_app:true}},
   coupon_finished: {
     id: 'coupon_finished',
     label: 'קופון נוצל עד הסוף',
@@ -200,6 +202,7 @@ export function copyFor(type: NotificationTypeId, payload: Record<string, any>):
           : `/coupons/${payload.couponPublicId || payload.couponId}`,
       };
     }
+    case 'purchase_recorded': return {title:'הרכישה עודכנה',body:`מומשו ${money(Number(payload.total||0))} באמצעות ${Number(payload.count||0)} קופונים`,link:`/purchase/${payload.purchaseId}`};
     case 'coupon_finished': {
       if (payload.isOneTime) {
         return {

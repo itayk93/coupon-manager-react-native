@@ -112,6 +112,7 @@ export function SettingsScreen() {
         showsVerticalScrollIndicator={false}
       >
         <AiConsentSettings/>
+        <TouchableOpacity accessibilityRole="button" onPress={() => router.push("/agent-connections")} style={{padding:18,marginBottom:20,borderRadius:14,borderWidth:1,borderColor:theme.border,backgroundColor:theme.card}}><Text style={{fontFamily:fonts.bodyBold,fontSize:17,color:theme.text,textAlign:"right"}}>חיבור סוכן אישי והרשאות גישה</Text></TouchableOpacity>
         {/* User Profile Card */}
         <TouchableOpacity
           activeOpacity={0.85}

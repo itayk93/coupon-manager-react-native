@@ -14,6 +14,7 @@ vi.mock('expo-task-manager', () => ({ defineTask: (_: string, task: () => Promis
 vi.mock('expo-background-task', () => ({ BackgroundTaskResult: { Success: 1, Failed: 2 }, registerTaskAsync: mocks.register, unregisterTaskAsync: mocks.unregister }));
 vi.mock('../../modules/coupon-widget', () => ({ isWidgetSupported: true }));
 vi.mock('@/lib/couponVault', () => ({ couponVault: mocks.list }));
+vi.mock('@/lib/loadCouponLedgerBalances', () => ({ loadCouponLedgerBalances: vi.fn(async (coupons:unknown) => coupons) }));
 vi.mock('@/lib/widgetSync', () => ({ syncWidget: mocks.sync }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: { getSession: async () => ({ data: { session: mocks.session }, error: null }) }, from: (table: string) => ({ select: () => table === 'companies' ? Promise.resolve({ data: [], error: null }) : { eq: () => ({ maybeSingle: async () => ({ data: { created_at: null }, error: null }) }) } }) } }));
 

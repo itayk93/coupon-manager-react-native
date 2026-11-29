@@ -111,6 +111,7 @@ async function callOpenAI(apiKey: string, messages: unknown[], useStrictSchema: 
         model: MODEL,
         reasoning_effort: 'minimal',
         max_completion_tokens: 2048,
+        store: false,
         messages,
         response_format: {
           type: 'json_schema',
@@ -121,6 +122,7 @@ async function callOpenAI(apiKey: string, messages: unknown[], useStrictSchema: 
         model: MODEL,
         reasoning_effort: 'minimal',
         max_completion_tokens: 2048,
+        store: false,
         messages: [
           { role: 'system', content: FALLBACK_JSON_PROMPT },
           messages[1],
@@ -327,7 +329,7 @@ Deno.serve(async (req: Request) => {
         const pageText = await readPublicWebPage(sourceUrl);
         inputText = combineCouponInput(inputText, sourceUrl, pageText);
       } catch (error) {
-        console.error('readPublicWebPage failed', sourceUrl, error);
+        console.error('readPublicWebPage failed');
         // The page content is a bonus (store list, balance link). If the caller
         // also sent coupon text, parse that instead of failing the whole request.
         // Only a bare URL share with no usable text is a hard error.
@@ -393,7 +395,7 @@ Deno.serve(async (req: Request) => {
         const s = result.response.status;
         if (result.response.ok || !(s === 429 || s >= 500)) break;
         if (/insufficient_quota/.test(result.rawText)) break;
-        console.error('OpenAI transient error, retrying', s, result.rawText);
+        console.error('OpenAI transient error, retrying', s);
         await new Promise((r) => setTimeout(r, delayMs));
         result = await callOpenAI(apiKey, messages, strict);
       }
@@ -404,14 +406,14 @@ Deno.serve(async (req: Request) => {
 
     // Fallback schema only helps when the strict schema was rejected (400).
     if (!openaiResp.ok && openaiResp.status === 400) {
-      console.error('OpenAI API strict-schema error', openaiResp.status, rawText);
+      console.error('OpenAI API strict-schema error', openaiResp.status);
       const fallbackResult = await callWithRetry(false);
       openaiResp = fallbackResult.response;
       rawText = fallbackResult.rawText;
     }
 
     if (!openaiResp.ok) {
-      console.error('OpenAI API fallback error', openaiResp.status, rawText);
+      console.error('OpenAI API fallback error', openaiResp.status);
       let message = 'שירות פענוח הקופונים נכשל מול ספק ה-AI. נסה שוב מאוחר יותר.';
       let providerError: string | null = null;
       try {
@@ -436,12 +438,7 @@ Deno.serve(async (req: Request) => {
 
     const data = JSON.parse(rawText);
     const outputText = data.choices?.[0]?.message?.content;
-    console.log('parse-coupon model output', JSON.stringify({
-      finish_reason: data.choices?.[0]?.finish_reason,
-      usage: data.usage,
-      outputText,
-      inputPreview: inputText.slice(0, 400),
-    }));
+    // Never log prompts, fetched URLs or model output: they may contain live voucher secrets.
     if (!outputText) return jsonResponse({ error: 'לא התקבל פלט מהמודל' }, 502);
 
     let coupons;
@@ -477,7 +474,7 @@ Deno.serve(async (req: Request) => {
     });
 
     if (coupons.length === 0) {
-      console.log('parse-coupon filtered to empty', outputText);
+      console.log('parse-coupon filtered to empty');
       return jsonResponse({ error: 'לא זוהו פרטי קופון אמיתיים בתמונה או בטקסט' }, 422);
     }
 

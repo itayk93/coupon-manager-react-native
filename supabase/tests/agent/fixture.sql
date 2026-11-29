@@ -1,0 +1,11 @@
+create role anon; create role authenticated; create role service_role;create schema cron;
+ create function cron.schedule(text,text,text)returns bigint language sql as 'select 1::bigint';
+ create table users(id integer primary key,is_deleted boolean default false);
+ create table coupon(id integer primary key,user_id integer references users(id),company text,value float8,used_value float8,status text,deleted_at timestamptz);
+ create table notifications(id serial primary key,user_id integer,title text,message text,type text,link text,timestamp timestamp,shown boolean,viewed boolean,hide_from_view boolean);
+ create table coupon_transaction(id integer,coupon_id integer,source text,reference_number text,transaction_date timestamp,usage_amount float8,recharge_amount float8,location text);
+ create table notification_preferences(user_id integer,in_app boolean,type_channels jsonb);
+ create table coupon_usage(id serial primary key,coupon_id integer,used_amount float8,action text,details text,place_name text,place_address text,timestamp timestamp);
+ create function app_user_id()returns integer language sql as $$select current_setting('app.test_user',true)::integer$$;
+ insert into users values(1,false),(2,false); insert into coupon values(1,1,'A',100,10,'פעיל',null),(2,1,'B',100,20,'פעיל',null),(3,2,'C',100,0,'פעיל',null);
+ set app.test_user='1';
