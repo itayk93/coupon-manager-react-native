@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, AppState, Image, StyleSheet, View } from "react-native";
+import { AccessibilityInfo, AppState, Image, Pressable, StyleSheet, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 
 /**
@@ -43,6 +43,7 @@ const ROW: Record<MascotState, number> = {
 /** One resident atlas avoids image loading and decode churn between frames. */
 export function MascotAnimation({
   size = 132, state = "calm", speed = 1, loop = true, onFinish, reduceMotion, accessibilityLabel,
+  interactive = false, onTap, tapState = "talking",
 }: {
   size?: number;
   state?: MascotState;
@@ -56,6 +57,14 @@ export function MascotAnimation({
   onFinish?: () => void;
   reduceMotion?: boolean;
   accessibilityLabel?: string;
+  /** True lets the viewer tap him: he answers with the `tapState` action
+   *  played once, then returns to whatever state he was in. Off by default,
+   *  so existing placements keep their exact behavior. */
+  interactive?: boolean;
+  /** Extra hook for the caller, fired on every tap. */
+  onTap?: () => void;
+  /** What he does when tapped. `talking` is the wave; any atlas state works. */
+  tapState?: MascotState;
 }) {
   const [focused, setFocused] = useState(false);
   useFocusEffect(useCallback(() => {
@@ -65,11 +74,26 @@ export function MascotAnimation({
   const [systemReduced, setSystemReduced] = useState(true);
   const [active, setActive] = useState(AppState.currentState === "active");
   const [loadedRow, setLoadedRow] = useState<number | null>(null);
+  const [tapPlaying, setTapPlaying] = useState(false);
+  const tapRef = useRef(false);
   const [step, setStep] = useState(0);
   const [resume, setResume] = useState(0);
   const finish = useRef(onFinish);
   useEffect(() => { finish.current = onFinish; }, [onFinish]);
-  const row = ROW[state];
+  // The tap overlay ends by handing control back to the caller's state; only
+  // the caller's own one-shot ever reaches its onFinish.
+  const finished = useRef(() => {
+    if (tapRef.current) {
+      tapRef.current = false;
+      setTapPlaying(false);
+      return;
+    }
+    finish.current?.();
+  });
+  // A tap overlays the requested state with the tap action as a one-shot.
+  const activeState = tapPlaying ? tapState : state;
+  const activeLoop = tapPlaying ? false : loop;
+  const row = ROW[activeState];
   const paused = systemReduced || reduceMotion === true || !active || !focused || loadedRow !== row;
 
   useEffect(() => {
@@ -91,15 +115,19 @@ export function MascotAnimation({
     return () => { alive = false; motion.remove(); app.remove(); };
   }, []);
 
-  const fps = (STATE_FPS[state] ?? DEFAULT_FPS) * (Number.isFinite(speed) && speed > 0 ? speed : 1);
+  const fps = (STATE_FPS[activeState] ?? DEFAULT_FPS) * (Number.isFinite(speed) && speed > 0 ? speed : 1);
   useEffect(() => {
     setStep(0);
     if (paused) {
+      // The row for the current state is still decoding; onLoad flips
+      // `paused` and this effect runs again. A one-shot must not report its
+      // finish here, or a tap overlay would end before its first frame.
+      if (loadedRow !== row) return;
       // A held one-shot still has to report that it is over, or a caller
       // waiting to move on waits forever. Deferred so the caller never gets
       // the callback during its own render.
-      if (!loop) {
-        const settle = setTimeout(() => finish.current?.(), 0);
+      if (!activeLoop) {
+        const settle = setTimeout(() => finished.current(), 0);
         return () => clearTimeout(settle);
       }
       return;
@@ -109,25 +137,33 @@ export function MascotAnimation({
     // the action or accumulating delayed callbacks.
     const timer = setInterval(() => {
       const elapsed = Math.floor((performance.now() - started) * fps / 1000);
-      if (loop) { setStep(elapsed % FRAME_COUNT); return; }
+      if (activeLoop) { setStep(elapsed % FRAME_COUNT); return; }
       if (elapsed < FRAME_COUNT - 1) { setStep(elapsed); return; }
       setStep(FRAME_COUNT - 1);
       clearInterval(timer);
-      finish.current?.();
+      finished.current();
     }, 1000 / fps);
     return () => clearInterval(timer);
-  }, [paused, state, fps, loop]);
+  }, [paused, activeState, fps, activeLoop, loadedRow, row]);
 
   // A loop that cannot move rests on its opening pose. A one-shot rests on its
   // closing one: someone who asked for no motion should still see the outcome,
   // and for `relieved` the outcome is the whole point of playing it.
-  const frame = paused ? (loop ? 0 : FRAME_COUNT - 1) : step;
+  const frame = paused ? (activeLoop ? 0 : FRAME_COUNT - 1) : step;
   const column = frame % GRID;
   const frameRow = Math.floor(frame / GRID);
-  return (
-    <View accessible={Boolean(accessibilityLabel)}
-      accessibilityRole={accessibilityLabel ? "image" : undefined}
-      accessibilityLabel={accessibilityLabel}
+  const handleTap = () => {
+    onTap?.();
+    // A second tap while the answer is still playing is left alone, so the
+    // wave finishes instead of stuttering back to its first frame.
+    if (tapRef.current) return;
+    tapRef.current = true;
+    setTapPlaying(true);
+  };
+  const viewport = (
+    <View accessible={!interactive && Boolean(accessibilityLabel)}
+      accessibilityRole={!interactive && accessibilityLabel ? "image" : undefined}
+      accessibilityLabel={!interactive ? accessibilityLabel : undefined}
       accessibilityElementsHidden={!accessibilityLabel}
       importantForAccessibility={accessibilityLabel ? "auto" : "no-hide-descendants"}
       pointerEvents="none" style={[styles.viewport, { width: size, height: size }]}>
@@ -137,6 +173,14 @@ export function MascotAnimation({
           transform: [{ translateX: -column * size }, { translateY: -frameRow * size }] }} />
     </View>
   );
+  if (!interactive) return viewport;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel}
+      onPress={handleTap} style={{ width: size, height: size }}>
+      {viewport}
+    </Pressable>
+  );
 }
 
 const styles = StyleSheet.create({ viewport: { overflow: "hidden", direction: "ltr", flexShrink: 0 } });
+
