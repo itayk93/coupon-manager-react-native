@@ -48,6 +48,7 @@ describe("recordedUsageIsland", () => {
     expect(recordedUsageIsland({ company: "Wolt", count: 2, amount: 80, remaining: 120, fullyUsed: false })).toEqual({
       title: "עדכנו 2 שימושים בWolt",
       message: "\u2066\u20aa\u00a080\u2069 · נשארו \u2066\u20aa\u00a0120\u2069",
+      mascotState: "approve",
     });
   });
 
@@ -62,6 +63,7 @@ describe("recordedUsageIsland", () => {
     expect(recordedUsageIsland({ company: "", count: 1, amount: null, remaining: 30, fullyUsed: false })).toEqual({
       title: "עדכנו שימוש",
       message: "נשארו \u2066\u20aa\u00a030\u2069",
+      mascotState: "approve",
     });
   });
 });
