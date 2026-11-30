@@ -187,7 +187,7 @@ function Hero({ summary }: { summary: MilestoneSummary }) {
 
   return (
     <View style={[styles.hero, { backgroundColor: theme.primaryTint, borderColor: theme.cardBorder }]}>
-      <Kuponi state="cheering" size="large" />
+      <Kuponi state="hop" size="large" />
       <SpeechBubble
         tail="up"
         isHeading
