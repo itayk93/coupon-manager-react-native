@@ -40,6 +40,9 @@
   },
   "submit": {
     "production": {
+      "ios": {
+        "ascAppId": "6840858198"
+      },
       "android": {
         "track": "internal",
         "releaseStatus": "draft"
