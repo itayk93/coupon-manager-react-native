@@ -13,6 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Building2, ChevronDown, ChevronLeft, Plus, X } from "lucide-react-native";
 import { Header } from "@/components/ui/Header";
+import { Kuponi } from "@/components/ui/Kuponi";
 import { Input } from "@/components/ui/input";
 import { DateField } from "@/components/ui/DateField";
 import { AppSwitch } from "@/components/ui/AppSwitch";
@@ -364,6 +365,9 @@ function CouponForm({
                 { backgroundColor: theme.surfaceAlt, borderColor: theme.warning },
               ]}
             >
+              {/* The server said this exact code already lives in the wallet;
+                  the shake is his answer, not decoration. */}
+              <Kuponi state="shake" size="small" loop={false} />
               <Text style={[styles.duplicateTitle, { color: theme.text }]}>
                 {duplicates.some((c) => c.status === "נוצל")
                   ? "כבר השתמשת בקופון עם הקוד הזה"
