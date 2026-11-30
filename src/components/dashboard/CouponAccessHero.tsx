@@ -235,9 +235,10 @@ export function CouponAccessHero({ coupons, isLoading }: CouponAccessHeroProps) 
           bottom of the screen rather than presenting the balance. */}
       <View
         style={[styles.mascotLayer, { width: mascotSize, height: topRowHeight }]}
-        pointerEvents="none"
+        pointerEvents="box-none"
       >
         <MascotAnimation
+          interactive
           size={mascotSize}
           state={MASCOT_ROW[mascotState]}
           speed={mascotSpeed}
@@ -394,3 +395,4 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 });
+
