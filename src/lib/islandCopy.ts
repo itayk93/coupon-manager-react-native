@@ -2,7 +2,7 @@ import type { ParsedCoupon } from "@/types/coupon";
 import { formatDateShort } from "@/lib/formatDate";
 import { formatIls, formatIlsCompact } from "@/lib/formatIls";
 
-export type IslandCopy = { title: string; message?: string };
+export type IslandCopy = { title: string; message?: string; mascotState?: "approve" };
 
 /** Whole amounts read better without agorot; a 199.90 voucher keeps them. */
 function amount(value: number): string {
@@ -71,5 +71,8 @@ export function recordedUsageIsland(usage: {
   return {
     title,
     message: usage.amount && usage.amount > 0 ? `${amount(usage.amount)} · ${after}` : after,
+    // Partial usage is a confirmation: the balance dropped and stayed positive.
+    // Full usage belongs to the celebration overlay, so the island stays copy-only.
+    mascotState: usage.fullyUsed || usage.remaining <= 0 ? undefined : "approve",
   };
 }
