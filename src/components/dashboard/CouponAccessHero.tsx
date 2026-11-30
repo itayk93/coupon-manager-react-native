@@ -49,6 +49,7 @@ const MASCOT_ROW: Record<HomeMascotState, MascotState> = {
   concerned: "concerned",
   panic: "concerned",
   empty: "talking",
+  dormant: "snooze",
 };
 
 /**
