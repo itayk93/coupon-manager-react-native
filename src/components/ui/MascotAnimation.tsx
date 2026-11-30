@@ -17,7 +17,8 @@ import { useFocusEffect } from "expo-router";
 export type MascotState =
   | "calm" | "talking" | "scanning" | "cheering"
   | "concerned" | "worried" | "alarmed"
-  | "relieved" | "six-seven";
+  | "relieved" | "six-seven"
+  | "foottap" | "snooze" | "trophy" | "approve" | "nod" | "hop";
 const ATLASES = [
   require("../../../assets/mascot/3d/scan-smooth.webp"),
   require("../../../assets/mascot/3d/greeting-smooth.webp"),
@@ -27,6 +28,12 @@ const ATLASES = [
   require("../../../assets/mascot/3d/worried-smooth.webp"),
   require("../../../assets/mascot/3d/alarmed-smooth.webp"),
   require("../../../assets/mascot/3d/relieved-smooth.webp"),
+  require("../../../assets/mascot/3d/foottap-smooth.webp"),
+  require("../../../assets/mascot/3d/snooze-smooth.webp"),
+  require("../../../assets/mascot/3d/trophy-smooth.webp"),
+  require("../../../assets/mascot/3d/approve-smooth.webp"),
+  require("../../../assets/mascot/3d/nod-smooth.webp"),
+  require("../../../assets/mascot/3d/hop-smooth.webp"),
 ];
 const FRAME_COUNT = 36;
 const GRID = 6;
@@ -34,10 +41,12 @@ const DEFAULT_FPS = 24;
 const STATE_FPS: Record<MascotState, number> = {
   calm: 18, scanning: 18, concerned: 16, worried: 18,
   talking: 24, cheering: 24, alarmed: 24, relieved: 24, "six-seven": 24,
+  foottap: 18, snooze: 12, trophy: 24, approve: 18, nod: 18, hop: 18,
 };
 const ROW: Record<MascotState, number> = {
   calm: 0, scanning: 0, talking: 1, cheering: 2, concerned: 3, "six-seven": 4,
   worried: 5, alarmed: 6, relieved: 7,
+  foottap: 8, snooze: 9, trophy: 10, approve: 11, nod: 12, hop: 13,
 };
 
 /** One resident atlas avoids image loading and decode churn between frames. */
