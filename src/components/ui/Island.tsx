@@ -1,5 +1,6 @@
 import React from "react";
 import { AccessibilityInfo, Animated, Easing, Image, Platform, Pressable, StyleSheet, Text, View, type ImageSourcePropType } from "react-native";
+import { MascotAnimation, type MascotState } from "@/components/ui/MascotAnimation";
 import { initialWindowMetrics, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Sparkles } from "lucide-react-native";
 import { useAppTheme } from "@/contexts/ThemeContext";
@@ -26,6 +27,9 @@ export type IslandPayload = {
   onPress?: () => void;
   /** Kuponi's face for a push; without one the card shows the smart-parser sparkle. */
   face?: ImageSourcePropType;
+  /** A one-shot Kuponi performance instead of a static face, for moments his
+   *  motion is the confirmation itself (see docs/mascot/STATE-LAW.md). */
+  mascotState?: MascotState;
 };
 
 type Listener = (island: IslandPayload) => void;
@@ -80,7 +84,9 @@ function IslandCard({ island }: { island: IslandPayload }) {
   const { theme } = useAppTheme();
   return (
     <View style={styles.card}>
-      {island.face ? (
+      {island.mascotState ? (
+        <MascotAnimation state={island.mascotState} size={40} loop={false} />
+      ) : island.face ? (
         <Image source={island.face} style={styles.face} />
       ) : (
         <View style={[styles.badge, { backgroundColor: theme.primaryTint }]}>
