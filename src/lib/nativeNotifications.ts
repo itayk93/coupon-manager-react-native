@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 export const ANDROID_CHANNEL_ID = "expiry-alerts";
 const PUSH_REGISTERED_KEY = "native-push:registered:v1";
+const PUSH_DISABLED_KEY = "native-push:disabled:v1";
 
 /**
  * Shows a notification that arrived while the app is open in the app's own
@@ -176,14 +177,45 @@ export async function subscribeToNativePush() {
   });
 
   await AsyncStorage.setItem(PUSH_REGISTERED_KEY, "true");
+  await AsyncStorage.removeItem(PUSH_DISABLED_KEY);
   const { clearLocalExpiryAlerts } = await import("./localExpiryAlerts");
   await clearLocalExpiryAlerts();
 
   return expoToken;
 }
 
+/**
+ * Re-register a device that already granted notification permission, without
+ * asking anything again. Expo tokens rotate (reinstall, OS restore, a new
+ * build) and the server row is the only thing send-expiry-alerts can aim at,
+ * so every app launch re-asserts it; the upsert on the server makes repeat
+ * calls free. A user who switched the toggle off stays off. Failures (signed
+ * out, offline, a build without the push entitlement) are swallowed — the
+ * next launch retries.
+ */
+export async function syncNativePushRegistration(): Promise<void> {
+  if (!isNativePushSupported()) return;
+  try {
+    if ((await AsyncStorage.getItem(PUSH_DISABLED_KEY)) === "true") return;
+    const settings = await Notifications.getPermissionsAsync();
+    if (settings.status !== "granted") return;
+    const expoToken = await fetchExpoToken();
+    if (!expoToken) return;
+    await invokePushFunction({
+      action: "subscribe-expo",
+      expo_token: expoToken,
+      platform: Platform.OS,
+    });
+    await AsyncStorage.setItem(PUSH_REGISTERED_KEY, "true");
+  } catch {
+    // Signed out or offline — the next launch tries again.
+  }
+}
+
 export async function unsubscribeFromNativePush() {
   if (!isNativePushSupported()) return;
+  // An explicit off survives token rotation and the launch-time re-sync below.
+  await AsyncStorage.setItem(PUSH_DISABLED_KEY, "true");
 
   // Revoking the OS permission makes the token unreadable. Turning the switch
   // off must still work in that state, so a failure here is not fatal.
