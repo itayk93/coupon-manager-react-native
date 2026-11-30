@@ -14,12 +14,14 @@ import { couponRemainingValue, isSpendableCoupon } from "./couponTotals";
  */
 
 /** Four states are enough for the first version: no room, no XP, no wardrobe. */
-export type HomeMascotState = "happy" | "concerned" | "panic" | "empty";
+export type HomeMascotState = "happy" | "concerned" | "panic" | "empty" | "dormant";
 
 /** Outside this many days a coupon is not worth mentioning on the home screen. */
 export const HOME_HERO_WINDOW_DAYS = 14;
 /** "This week" for the headline's purposes. */
 export const HOME_HERO_WEEK_DAYS = 7;
+/** A wallet untouched this long reads as asleep rather than calm. */
+export const DORMANT_DAYS = 21;
 
 export type HomeHeroSummary = {
   state: HomeMascotState;
@@ -122,6 +124,30 @@ export function homeHeroSummary(
       nearestDays,
       urgentCount: expiring.length,
       linksToExpiring: true,
+    };
+  }
+
+  // A wallet nothing has touched in three weeks is asleep, not calm: nothing
+  // added, nothing used, not even a peek at a code. `date_added` and
+  // `last_code_view` are the coupon row's own timestamps, and `used_value` its
+  // own counter, so this rung is money-derived like every other one. Usage
+  // writes no timestamp back to the row, so a wallet with any usage at all
+  // stays "happy" rather than guessing.
+  const dormantMs = DORMANT_DAYS * 24 * 60 * 60 * 1000;
+  const dormant = spendable.every((coupon) => {
+    if ((coupon.used_value ?? 0) > 0) return false;
+    const added = Date.parse(coupon.date_added ?? "") || 0;
+    const peeked = Date.parse(coupon.last_code_view ?? "") || 0;
+    const newest = Math.max(added, peeked);
+    return newest > 0 && now.getTime() - newest > dormantMs;
+  });
+  if (dormant) {
+    return {
+      state: "dormant",
+      message: "הכול רגוע... הקופונים מנמנמים 😴",
+      nearestDays: null,
+      urgentCount: 0,
+      linksToExpiring: false,
     };
   }
 
