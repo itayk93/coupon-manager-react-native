@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Header } from "@/components/ui/Header";
-import { Kuponi } from "@/components/ui/Kuponi";
+import { Kuponi, type KuponiState } from "@/components/ui/Kuponi";
 import { SpeechBubble, SPEECH_TAIL_CLEARANCE, SPEECH_TAIL_DROP } from "@/components/ui/SpeechBubble";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { KuponiLoading } from "@/components/ui/KuponiLoading";
@@ -118,6 +118,11 @@ export function AtRiskScreen() {
   // The loudest coupon on the page sets how hard he plays it.
   const worst = atRisk[0]?.days ?? null;
   const kuponi = EXPIRY_PERFORMANCE[expiryLevel(worst)];
+  // At the alarm rung (expires today or tomorrow) he performs the foot-tap
+  // here: the same urgency as `alarmed`, embodied as impatience. The ladder
+  // itself stays one face per rung; this screen owns the performance.
+  const kuponiState: KuponiState =
+    expiryLevel(worst) === "alarm" ? "foottap" : kuponi.state;
 
   // What is happening, in the words it happens in. "Money on the line" is a
   // gambling figure — it is what you stand to lose on a bet you chose to make
@@ -158,7 +163,7 @@ export function AtRiskScreen() {
             />
             <View style={styles.mascot}>
               <Kuponi
-                state={speaking ? "talking" : kuponi.state}
+                state={speaking ? "talking" : kuponiState}
                 speed={kuponi.speed}
                 size={SPRITE.size}
               />
@@ -210,3 +215,4 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
 });
+
