@@ -17,5 +17,9 @@
       <string>Heebo_700Bold.ttf</string>
       <string>Heebo_800ExtraBold.ttf</string>
     </array>
-  </dict>
+      <key>CFBundleVersion</key>
+    <string>2</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0.0</string>
+</dict>
 </plist>

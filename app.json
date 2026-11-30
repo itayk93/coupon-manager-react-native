@@ -31,7 +31,8 @@
       },
       "associatedDomains": [
         "applinks:coupons.itaykarkason.com"
-      ]
+      ],
+      "buildNumber": "2"
     },
     "android": {
       "versionCode": 1,

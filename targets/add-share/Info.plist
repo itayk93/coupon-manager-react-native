@@ -28,5 +28,9 @@
       <key>NSExtensionPointIdentifier</key>
       <string>com.apple.ui-services</string>
     </dict>
-  </dict>
+    <key>CFBundleVersion</key>
+  <string>2</string>
+  <key>CFBundleShortVersionString</key>
+  <string>1.0.0</string>
+</dict>
 </plist>
