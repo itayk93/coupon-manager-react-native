@@ -18,6 +18,7 @@
         ]
       },
       "infoPlist": {
+        "NSMotionUsageDescription": "האפליקציה משתמשת בחיישני התנועה כדי להציג אפקט ברק בכרטיסי קופונים בעת הטיית המכשיר.",
         "NSCameraUsageDescription": "אפליקציה זו זקוקה לגישה למצלמה כדי לסרוק קודי קופון וברקודים.",
         "NSFaceIDUsageDescription": "אפליקציה זו משתמשת ב-Face ID כדי לפתוח את הארנק שלך בצורה מאובטחת.",
         "NSLocationWhenInUseUsageDescription": "האפליקציה משתמשת במיקום שלך כדי לרשום את המקום שבו השתמשת בקופון.",
@@ -32,7 +33,7 @@
       "associatedDomains": [
         "applinks:coupons.itaykarkason.com"
       ],
-      "buildNumber": "2"
+      "buildNumber": "3"
     },
     "android": {
       "versionCode": 1,
@@ -182,7 +183,7 @@
       [
         "expo-sensors",
         {
-          "motionPermission": false
+          "motionPermission": "האפליקציה משתמשת בחיישני התנועה כדי להציג אפקט ברק בכרטיסי קופונים בעת הטיית המכשיר."
         }
       ],
       [
