@@ -516,7 +516,7 @@ export function BarcodeScannerScreen() {
                     ]}
                   >
                     <Kuponi
-                      state="scanning"
+                      state="scanlook"
                       size="small"
                     />
                     <Text
