@@ -37,7 +37,8 @@ export function CelebrationOverlay({
   /** The short line under the figure, e.g. "חסכת". */
   amountCaption?: string;
   /** A one-shot Kuponi plays before he settles into cheering. `relieved` on a
-   *  rescue: he was worried about this coupon, and now he is not. */
+   *  rescue: he was worried about this coupon, and now he is not. `trophy` on
+   *  a redemption: the coupon is fully used, and he lifts it like one. */
   intro?: KuponiState;
   onDone: () => void;
 }) {
@@ -134,7 +135,7 @@ export function RedemptionCelebrationHost() {
       amountCaption={scene.kind === "rescue" ? "הצלת" : "חסכת"}
       // A rescue is the one moment he has something to let go of: he has been
       // worried about this coupon's date, and it just stopped being a problem.
-      intro={scene.kind === "rescue" ? "relieved" : undefined}
+      intro={scene.kind === "rescue" ? "relieved" : "trophy"}
       onDone={clear}
     />
   );
