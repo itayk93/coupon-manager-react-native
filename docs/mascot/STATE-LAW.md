@@ -38,6 +38,9 @@
 | `trophy` | מימוש או מכירה הושלמו (לא rescue) | `CelebrationOverlay` | פעם אחת, ואז `cheering` |
 | `approve` | שימוש חלקי נרשם: היתרה ירדה ונשארה חיובית | `recordedUsageIsland` | פעם אחת |
 | `hop` | אבן דרך כספית נחצתה | `MilestonesScreen` | כן, כמו ה־`cheering` שהחליף |
+| `shake` | השרת מסרב להוספה: אותו קוד כבר קיים בארנק | `AddEditCouponScreen` | פעם אחת, ואז נח |
+| `scanlook` | המשתמש יזם סריקה; ה־AI בודק חברה, קוד וסכומים | `BarcodeScannerScreen` | כן, כל עוד הבדיקה רצה |
+| `expired` | קופונים פגו ולא טופלו (`statusStats.expired > 0`) | `StatisticsScreen` | פעם אחת, ואז נשאר שקוע |
 
 ### סולם ההסלמה
 
@@ -84,7 +87,8 @@ export type MascotState =
   | "calm" | "talking" | "scanning" | "cheering"
   | "concerned" | "worried" | "alarmed"
   | "relieved" | "six-seven"
-  | "foottap" | "snooze" | "trophy" | "approve" | "nod" | "hop";
+  | "foottap" | "snooze" | "trophy" | "approve" | "nod" | "hop"
+  | "shake" | "scanlook" | "expired";
 ```
 
 `thinking` ו־`success` לא חזרו — הם היו שמות שניים ל־`scanning` ול־`cheering`.
@@ -114,13 +118,14 @@ export type MascotState =
 |---|---|---|
 | `CouponAccessHero.tsx` | נגזר מ־`expiryLevel`; **מרונדר רק כשיש דחיפות** | תפוגות |
 | `ExpiringCouponsBanner.tsx` | `concerned` / `calm`, עוצמה מ־`expiryEmphasis` | ימים לתפוגה |
-| `StatisticsScreen.tsx` | נגזר מ־`savingsStory` | מגמת חיסכון, קופונים שפגו |
+| `StatisticsScreen.tsx` | נגזר מ־`savingsStory`; קופונים שפגו ← `expired` | מגמת חיסכון, קופונים שפגו |
 | `CouponDetailScreen.tsx` | `cheering` / `scanning` | שימוש נשמר · חיפוש שהמשתמש יזם |
 | `DashboardScreen.tsx` | `cheering` | קופון נשמר בארנק |
 | `CelebrationBanner.tsx` | סצנה מ־`currentCelebration` | אבן דרך כספית |
 | `SaleCelebration.tsx` | `cheering` | מכירה הושלמה |
 | `SixSevenCelebration.tsx` | `six-seven` | 67 קופונים |
-| `BarcodeScannerScreen.tsx` | `scanning` / `talking` | פענוח שהמשתמש יזם |
+| `BarcodeScannerScreen.tsx` | `scanlook` / `talking` | בדיקת ה־AI אחרי סריקה שהמשתמש יזם |
+| `AddEditCouponScreen.tsx` | `shake` | השרת מצא כפילות בקוד |
 | `OnboardingScreen.tsx` | משתנה | תגובה לתשובות המשתמש |
 | `EmptyState.tsx` | `talking` | הוא מסביר מה חסר |
 | `KuponiLoading.tsx` | `calm` | ממתין יחד עם המשתמש |
