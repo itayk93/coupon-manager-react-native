@@ -30,6 +30,7 @@ import {
 } from "@/hooks/useNotificationPreferences";
 import { usePwaNotifications } from "@/hooks/usePwaNotifications";
 import { KuponiLoading } from "@/components/ui/KuponiLoading";
+import { Kuponi } from "@/components/ui/Kuponi";
 import { useNativeNotifications } from "@/hooks/useNativeNotifications";
 import {
   NOTIFICATION_WINDOWS as WINDOW_OPTIONS,
@@ -189,6 +190,9 @@ export function NotificationSettingsScreen() {
   const setMarketingOptOut = useSetOptOut();
 
   const [windowError, setWindowError] = useState<string | null>(null);
+  // Re-keyed on every reminder window switched on, so the bell plays once
+  // per change and then leaves the screen exactly as it was.
+  const [ringKey, setRingKey] = useState(0);
 
   useEffect(() => {
     if (!user || !prefs || !token || !unsubscribeType || handledLink.current === token) return;
@@ -243,6 +247,7 @@ export function NotificationSettingsScreen() {
     }
 
     setWindowError(null);
+    if (!current.includes(days)) setRingKey((k) => k + 1);
     updatePrefs.mutate({ windows: next.sort((a, b) => b - a) });
   };
 
@@ -385,6 +390,15 @@ export function NotificationSettingsScreen() {
           <Text style={[styles.hint, { color: theme.textSubtle }]}>
             כמה זמן לפני שקופון פג לשלוח תזכורת?
           </Text>
+          {ringKey > 0 ? (
+            <Kuponi
+              key={ringKey}
+              state="ring"
+              size="small"
+              loop={false}
+              onFinish={() => setRingKey(0)}
+            />
+          ) : null}
           {WINDOW_OPTIONS.map((option) => {
             const selected = (prefs.windows || []).includes(option.value);
             return (
