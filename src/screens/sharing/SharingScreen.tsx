@@ -316,6 +316,22 @@ export function SharingScreen() {
               />
             )
           ) : myShares.length > 0 ? (
+            <>
+            {myShares.some((s: any) => s.status === "pending") ? (
+              <View
+                style={[
+                  styles.pendingBanner,
+                  { backgroundColor: theme.surfaceAlt, borderColor: theme.cardBorder },
+                ]}
+              >
+                {/* A pending outgoing share is money waiting on the friend's
+                    answer, so he waits with it. */}
+                <Kuponi state="clock" size="small" />
+                <Text style={[styles.pendingBannerText, { color: theme.textMuted }]}>
+                  השיתוף ממתין לאישור — היתרה עדיין שלך
+                </Text>
+              </View>
+            ) : null}
             <ResponsiveGrid minItemWidth={300} maxColumns={2}>
               {myShares.map((item: any) => {
                 return (
@@ -374,6 +390,7 @@ export function SharingScreen() {
                 );
               })}
             </ResponsiveGrid>
+            </>
           ) : (
             <EmptyState
               largeVisual
@@ -507,6 +524,22 @@ export function SharingScreen() {
 }
 
 const styles = StyleSheet.create({
+  pendingBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 16,
+    paddingVertical: 4,
+    paddingHorizontal: 12,
+    marginBottom: 12,
+  },
+  pendingBannerText: {
+    flex: 1,
+    fontSize: 14,
+    textAlign: "right",
+    writingDirection: "rtl",
+  },
   pickerHint: {
     fontFamily: fonts.body,
     fontSize: 12,
