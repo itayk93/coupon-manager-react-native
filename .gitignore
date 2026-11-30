@@ -103,3 +103,6 @@ assets/mascot/3d/source/*
 !assets/mascot/3d/source/six-seven-keyframes.png
 !assets/mascot/3d/source/escalation-keyframes.png
 !assets/mascot/3d/source/relief-keyframes.png
+
+# mascot rig render output (scripts/mascot_rig/produce_extra47.py)
+/build/
