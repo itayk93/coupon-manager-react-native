@@ -41,6 +41,10 @@
 | `shake` | השרת מסרב להוספה: אותו קוד כבר קיים בארנק | `AddEditCouponScreen` | פעם אחת, ואז נח |
 | `scanlook` | המשתמש יזם סריקה; ה־AI בודק חברה, קוד וסכומים | `BarcodeScannerScreen` | כן, כל עוד הבדיקה רצה |
 | `expired` | קופונים פגו ולא טופלו (`statusStats.expired > 0`) | `StatisticsScreen` | פעם אחת, ואז נשאר שקוע |
+| `snip` | קופון חדש נשמר בארנק — היתרה גדלה | `HomeScreen` ← `saved=1` | פעם אחת, ואז חוזר למצב הסיכום |
+| `gift` | קופון שהתקבל במתנה נשמר (`isReceivedCoupon`) | `HomeScreen` ← `saved=1` | פעם אחת |
+| `ring` | נקבע חלון תזכורת תפוגה — הגנה על כסף מפני פקיעה | `NotificationSettingsScreen` | פעם אחת לכל שינוי |
+| `clock` | שיתוף יוצא ממתין לאישור (`status === "pending"`) | `SharingScreen` | כן — ההמתנה עצמה היא המסר |
 
 ### סולם ההסלמה
 
