@@ -9,7 +9,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { scrollTo } from "react-native-reanimated";
 import { GestureDetector } from "react-native-gesture-handler";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { ChevronLeft, Sparkles } from "lucide-react-native";
 import { CouponAccessHero } from "@/components/dashboard/CouponAccessHero";
 import { CouponSection } from "@/components/dashboard/CouponSection";
@@ -49,6 +49,7 @@ const MAX_SECTION_CARDS = 4;
 
 export function HomeScreen() {
   const router = useRouter();
+  const searchParams = useLocalSearchParams<{ saved?: string; savedCouponId?: string }>();
   const { theme } = useAppTheme();
   const { data: coupons = [], isLoading, refetch, isRefetching } = useCoupons();
   const { data: usageStats } = useCouponUsageStats(coupons);
@@ -176,7 +177,15 @@ export function HomeScreen() {
               search. */}
           <OnboardingBanner />
 
-          <CouponAccessHero coupons={coupons} isLoading={isLoading} />
+          <CouponAccessHero
+            coupons={coupons}
+            isLoading={isLoading}
+            justSavedCoupon={
+              searchParams.saved === "1"
+                ? coupons.find((c) => String(c.id) === String(searchParams.savedCouponId)) ?? null
+                : null
+            }
+          />
 
           {/* The fast path, as high as the screen allows. Someone opening this
               app is usually at a till: they know the shop and need the barcode,
