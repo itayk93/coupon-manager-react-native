@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -16,6 +16,7 @@ import { fonts, radii } from "@/lib/theme";
 import { EXPIRY_PERFORMANCE, expiryLevel } from "@/lib/expiryUrgency";
 import { formatIls } from "@/lib/formatIls";
 import { isSpendableCoupon, totalRemainingValue } from "@/lib/couponTotals";
+import { isReceivedCoupon } from "@/lib/couponSavings";
 import type { DecryptedCoupon } from "@/hooks/useCoupons";
 import { homeHeroSummary, type HomeMascotState } from "@/lib/homeHero";
 
@@ -66,9 +67,13 @@ const SEARCH_GAP = 10;
 type CouponAccessHeroProps = {
   coupons: DecryptedCoupon[];
   isLoading?: boolean;
+  /** Set when the add flow just landed a coupon in the wallet: he clips it
+   *  (or pops a gift box for a received one) once, then goes back to the
+   *  summary state. */
+  justSavedCoupon?: DecryptedCoupon | null;
 };
 
-export function CouponAccessHero({ coupons, isLoading }: CouponAccessHeroProps) {
+export function CouponAccessHero({ coupons, isLoading, justSavedCoupon }: CouponAccessHeroProps) {
   const router = useRouter();
   const { theme } = useAppTheme();
   const { width, isTablet } = useResponsive();
@@ -77,6 +82,14 @@ export function CouponAccessHero({ coupons, isLoading }: CouponAccessHeroProps) 
   // is centred in it, so however tall the bubble grew, he stays level with its
   // middle.
   const [topRowHeight, setTopRowHeight] = useState(TOP_ROW_HEIGHT);
+  // The save confirmation is a one-shot over the summary state, driven by the
+  // coupon that actually landed, not by the screen loading.
+  const [savedPlaying, setSavedPlaying] = useState(Boolean(justSavedCoupon));
+  useEffect(() => {
+    if (justSavedCoupon) setSavedPlaying(true);
+  }, [justSavedCoupon]);
+  const savedState: MascotState =
+    justSavedCoupon && isReceivedCoupon(justSavedCoupon) ? "gift" : "snip";
 
   // Narrow phones give the bubble the room instead of the character; tablets do
   // not get a giant mascot, they get the same one with more text beside it.
@@ -241,7 +254,16 @@ export function CouponAccessHero({ coupons, isLoading }: CouponAccessHeroProps) 
         <MascotAnimation
           interactive
           size={mascotSize}
-          state={MASCOT_ROW[mascotState]}
+          state={savedPlaying ? savedState : MASCOT_ROW[mascotState]}
+          loop={!savedPlaying}
+          onFinish={
+            savedPlaying
+              ? () => {
+                  setSavedPlaying(false);
+                  router.setParams({ saved: "0" });
+                }
+              : undefined
+          }
           speed={mascotSpeed}
           accessibilityLabel={
             waiting || empty
