@@ -139,7 +139,7 @@ export function StatisticsScreen() {
     }
     if (statusStats.expired > 0) {
       return {
-        state: "concerned" as const,
+        state: "expired" as const,
         title: `${statusStats.expired} קופונים פגו`,
         text: "שווה לבדוק את הקופונים הפעילים לפני התאריך הבא.",
       };
@@ -183,6 +183,7 @@ export function StatisticsScreen() {
           <Kuponi
             state={savingsStory.state}
             size="small"
+            loop={savingsStory.state !== "expired"}
           />
           <View style={styles.mascotStoryCopy}>
             <Text style={[styles.mascotStoryTitle, { color: theme.text }]}>{savingsStory.title}</Text>
