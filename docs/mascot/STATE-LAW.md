@@ -33,6 +33,11 @@
 | `scanning` | **המשתמש** יזם עבודה: סריקה, פענוח, חיפוש בית עסק | `parseCoupon.isPending`, חיפוש מרצ'נטים | כן, כל עוד העבודה רצה |
 | `cheering` | כסף נחסך, נוצל עד הסוף, או ניצל מתפוגה | `redemptionCelebration`, `pickCelebration` | פעם אחת, ואז נח |
 | `concerned` | תפוגה בטווח הסכנה | `expiryLevel`, `EXPIRY_PERFORMANCE` | רק מתחת ל־48 שעות |
+| `snooze` | הארנק ישן: 21+ ימים בלי קופון חדש, בלי שימוש, בלי הצצה בקוד | `homeHeroSummary` → `dormant` | כן — הישימה עצמה היא המסר |
+| `foottap` | תפוגה בטווח אזעקה (0–1 ימים), אחרי שהמשפט על הסכום נאמר | `AtRiskScreen`, דרגת `alarm` | פעם אחת, ואז חוזר ל־`alarmed` |
+| `trophy` | מימוש או מכירה הושלמו (לא rescue) | `CelebrationOverlay` | פעם אחת, ואז `cheering` |
+| `approve` | שימוש חלקי נרשם: היתרה ירדה ונשארה חיובית | `recordedUsageIsland` | פעם אחת |
+| `hop` | אבן דרך כספית נחצתה | `MilestonesScreen` | כן, כמו ה־`cheering` שהחליף |
 
 ### סולם ההסלמה
 
@@ -78,7 +83,8 @@
 export type MascotState =
   | "calm" | "talking" | "scanning" | "cheering"
   | "concerned" | "worried" | "alarmed"
-  | "relieved" | "six-seven";
+  | "relieved" | "six-seven"
+  | "foottap" | "snooze" | "trophy" | "approve" | "nod" | "hop";
 ```
 
 `thinking` ו־`success` לא חזרו — הם היו שמות שניים ל־`scanning` ול־`cheering`.
@@ -90,8 +96,13 @@ export type MascotState =
 
 הוא מנוגן במקום אחד בלבד: `CelebrationOverlay` כשהמימוש הוא `rescue`.
 
-`homeHero.ts` שומר טיפוס משלו (`HomeMascotState`, כולל `panic`) כאוצר מילים
-פנימי לקביעת הכותרת; `CouponAccessHero` ממפה אותו ל־`concerned`.
+`homeHero.ts` שומר טיפוס משלו (`HomeMascotState`, כולל `panic` ו־`dormant`)
+כאוצר מילים פנימי לקביעת הכותרת; `CouponAccessHero` ממפה `dormant` ל־`snooze`
+ואת השאר ל־`concerned`.
+
+**`nod` מחכה למשטח חוקי.** האטלס שלו באפליקציה, אבל הרגע הטבעי שלו — "שימוש
+נשמר" — מכוסה כבר על ידי ה־`approve` של האיילנד, ומשטח שני לאותו רגע היה
+מפיל את מבחן השקט. הוא יחובר כשיימצא אירוע דאטה נפרד שמצדיק אותו.
 
 ---
 
@@ -113,10 +124,12 @@ export type MascotState =
 | `OnboardingScreen.tsx` | משתנה | תגובה לתשובות המשתמש |
 | `EmptyState.tsx` | `talking` | הוא מסביר מה חסר |
 | `KuponiLoading.tsx` | `calm` | ממתין יחד עם המשתמש |
-| `AtRiskScreen.tsx` | `talking` בכניסה, ואז נגזר מ־`expiryLevel` | הוא מוסר את הסכום שעומד לפוג, ואז חוזר לפרצוף שהתאריך נותן לו |
-| `MilestonesScreen.tsx` | `cheering` | אבני דרך שנחצו |
+| `AtRiskScreen.tsx` | `talking` בכניסה, `foottap` בדרגת אזעקה, ואז נגזר מ־`expiryLevel` | הוא מוסר את הסכום שעומד לפוג, דופק ברגל כשהמועד מחר, ואז חוזר לפרצוף שהתאריך נותן לו |
+| `MilestonesScreen.tsx` | `hop` | אבני דרך שנחצו |
+| `Island` (מתוך `QuickUsageModal`) | `approve` | שימוש חלקי נרשם והיתרה נשארה חיובית |
+| `CouponAccessHero.tsx` | `snooze` כשהארנק ישן (`dormant`) | 21+ ימים בלי תנועה בארנק |
 | `MonthlyRecapScreen.tsx` | `cheering` / `concerned` | חודש נקי מול כסף שפג |
-| `CelebrationOverlay.tsx` | `cheering` | מכירה או מימוש שהושלמו |
+| `CelebrationOverlay.tsx` | `trophy` כפתיחה, ואז `cheering` | מכירה או מימוש שהושלמו |
 
 ### תוקנו
 
