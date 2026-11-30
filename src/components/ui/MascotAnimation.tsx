@@ -18,7 +18,8 @@ export type MascotState =
   | "calm" | "talking" | "scanning" | "cheering"
   | "concerned" | "worried" | "alarmed"
   | "relieved" | "six-seven"
-  | "foottap" | "snooze" | "trophy" | "approve" | "nod" | "hop";
+  | "foottap" | "snooze" | "trophy" | "approve" | "nod" | "hop"
+  | "shake" | "scanlook" | "expired";
 const ATLASES = [
   require("../../../assets/mascot/3d/scan-smooth.webp"),
   require("../../../assets/mascot/3d/greeting-smooth.webp"),
@@ -34,6 +35,9 @@ const ATLASES = [
   require("../../../assets/mascot/3d/approve-smooth.webp"),
   require("../../../assets/mascot/3d/nod-smooth.webp"),
   require("../../../assets/mascot/3d/hop-smooth.webp"),
+  require("../../../assets/mascot/3d/shake-smooth.webp"),
+  require("../../../assets/mascot/3d/scanlook-smooth.webp"),
+  require("../../../assets/mascot/3d/expired-smooth.webp"),
 ];
 const FRAME_COUNT = 36;
 const GRID = 6;
@@ -42,11 +46,13 @@ const STATE_FPS: Record<MascotState, number> = {
   calm: 18, scanning: 18, concerned: 16, worried: 18,
   talking: 24, cheering: 24, alarmed: 24, relieved: 24, "six-seven": 24,
   foottap: 18, snooze: 12, trophy: 24, approve: 18, nod: 18, hop: 18,
+  shake: 18, scanlook: 18, expired: 16,
 };
 const ROW: Record<MascotState, number> = {
   calm: 0, scanning: 0, talking: 1, cheering: 2, concerned: 3, "six-seven": 4,
   worried: 5, alarmed: 6, relieved: 7,
   foottap: 8, snooze: 9, trophy: 10, approve: 11, nod: 12, hop: 13,
+  shake: 14, scanlook: 15, expired: 16,
 };
 
 /** One resident atlas avoids image loading and decode churn between frames. */
