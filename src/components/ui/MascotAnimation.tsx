@@ -11,6 +11,11 @@ import { useFocusEffect } from "expo-router";
  * missing steps have since been drawn: `worried` and `alarmed` are the two
  * rungs above `concerned`, mapped in `EXPIRY_PERFORMANCE`.
  *
+ * The second accessory set: `snip` clips a fresh save, `ring` sets an
+ * expiry reminder, `gift` marks a coupon received as a gift, and `clock`
+ * waits on a pending outgoing share. `clock` loops; the other three play
+ * once and hold.
+ *
  * `relieved` is the odd one out — a forward sequence, not a loop. It plays
  * once and holds its last frame; see the `loop` prop below.
  */
@@ -19,7 +24,8 @@ export type MascotState =
   | "concerned" | "worried" | "alarmed"
   | "relieved" | "six-seven"
   | "foottap" | "snooze" | "trophy" | "approve" | "nod" | "hop"
-  | "shake" | "scanlook" | "expired";
+  | "shake" | "scanlook" | "expired"
+  | "snip" | "ring" | "gift" | "clock";
 const ATLASES = [
   require("../../../assets/mascot/3d/scan-smooth.webp"),
   require("../../../assets/mascot/3d/greeting-smooth.webp"),
@@ -38,6 +44,10 @@ const ATLASES = [
   require("../../../assets/mascot/3d/shake-smooth.webp"),
   require("../../../assets/mascot/3d/scanlook-smooth.webp"),
   require("../../../assets/mascot/3d/expired-smooth.webp"),
+  require("../../../assets/mascot/3d/snip-smooth.webp"),
+  require("../../../assets/mascot/3d/ring-smooth.webp"),
+  require("../../../assets/mascot/3d/gift-smooth.webp"),
+  require("../../../assets/mascot/3d/clock-smooth.webp"),
 ];
 const FRAME_COUNT = 36;
 const GRID = 6;
@@ -47,12 +57,14 @@ const STATE_FPS: Record<MascotState, number> = {
   talking: 24, cheering: 24, alarmed: 24, relieved: 24, "six-seven": 24,
   foottap: 18, snooze: 12, trophy: 24, approve: 18, nod: 18, hop: 18,
   shake: 18, scanlook: 18, expired: 16,
+  snip: 20, ring: 18, gift: 18, clock: 16,
 };
 const ROW: Record<MascotState, number> = {
   calm: 0, scanning: 0, talking: 1, cheering: 2, concerned: 3, "six-seven": 4,
   worried: 5, alarmed: 6, relieved: 7,
   foottap: 8, snooze: 9, trophy: 10, approve: 11, nod: 12, hop: 13,
   shake: 14, scanlook: 15, expired: 16,
+  snip: 17, ring: 18, gift: 19, clock: 20,
 };
 
 /** One resident atlas avoids image loading and decode churn between frames. */
