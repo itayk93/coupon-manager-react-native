@@ -1,0 +1,621 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type DimensionValue,
+  AccessibilityInfo,
+  Platform,
+  Pressable,
+  Share,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
+import * as Haptics from "expo-haptics";
+import Animated, {
+  Easing,
+  FadeIn,
+  FadeInDown,
+  FadeInUp,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withTiming,
+} from "react-native-reanimated";
+import { Award, Coins, Gift, Medal, Pause, Share2, ShieldAlert, Sparkles, TrendingUp, X } from "lucide-react-native";
+import { Kuponi } from "@/components/ui/Kuponi";
+import { IlsAmount } from "@/components/ui/IlsAmount";
+import type { RecapStory, ScenePalette, StoryScene } from "@/lib/recapStory";
+import { fonts } from "@/lib/theme";
+
+const TICK_MS = 50;
+const SCENE_MS = 4200;
+
+function hapticSelect() {
+  if (Platform.OS !== "web") void Haptics.selectionAsync().catch(() => {});
+}
+function hapticSuccess() {
+  if (Platform.OS !== "web") void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+}
+
+/** Slowly drifting shapes that keep every scene alive between beats. */
+function Ambient({ palette, reducedMotion }: { palette: ScenePalette; reducedMotion: boolean }) {
+  const drift1 = useSharedValue(0);
+  const drift2 = useSharedValue(0);
+  const spin = useSharedValue(0);
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    drift1.value = withRepeat(withTiming(1, { duration: 5200, easing: Easing.inOut(Easing.quad) }), -1, true);
+    drift2.value = withRepeat(withTiming(1, { duration: 6800, easing: Easing.inOut(Easing.quad) }), -1, true);
+    spin.value = withRepeat(withTiming(360, { duration: 16000, easing: Easing.linear }), -1, false);
+  }, [drift1, drift2, reducedMotion, spin]);
+
+  const s1 = useAnimatedStyle(() => ({
+    transform: [{ translateY: drift1.value * -26 }, { translateX: drift1.value * 14 }],
+  }));
+  const s2 = useAnimatedStyle(() => ({
+    transform: [{ translateY: drift2.value * 30 }, { translateX: drift2.value * -18 }],
+  }));
+  const s3 = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.value}deg` }] }));
+
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Animated.View style={[styles.blob, styles.blobTop, { backgroundColor: palette.accent, opacity: 0.14 }, s1]} />
+      <Animated.View style={[styles.blob, styles.blobBottom, { backgroundColor: palette.accent, opacity: 0.1 }, s2]} />
+      <Animated.View style={[styles.ring, { borderColor: palette.accent, opacity: 0.22 }, s3]} />
+    </View>
+  );
+}
+
+function CoinRain({ active, reducedMotion }: { active: boolean; reducedMotion: boolean }) {
+  const drops = useMemo(() => Array.from({ length: 9 }, (_, i) => 8 + ((i * 19) % 84)), []);
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      {drops.map((leftPct, i) => {
+        if (reducedMotion || !active) return null;
+        return (
+          <Animated.View
+            key={i}
+            entering={FadeInDown.delay(350 + i * 160).duration(900).withInitialValues({
+              transform: [{ translateY: -60 }],
+              opacity: 0,
+            })}
+            style={[styles.coinDrop, { left: `${leftPct}%` }]}
+          >
+            <Coins size={16 + (i % 3) * 4} color="#fde047" />
+          </Animated.View>
+        );
+      })}
+    </View>
+  );
+}
+
+function CompareBars({ scene, active, reducedMotion }: { scene: Extract<StoryScene, { kind: "compare" }>; active: boolean; reducedMotion: boolean }) {
+  const max = Math.max(1, scene.current, scene.previous);
+  const curH = Math.max(10, Math.round((scene.current / max) * 150));
+  const prevH = Math.max(10, Math.round((scene.previous / max) * 150));
+  const cur = useSharedValue(reducedMotion ? curH : 8);
+  const prev = useSharedValue(reducedMotion ? prevH : 8);
+
+  useEffect(() => {
+    if (!active) return;
+    prev.value = reducedMotion ? prevH : withTiming(prevH, { duration: 700, easing: Easing.out(Easing.cubic) });
+    cur.value = reducedMotion ? curH : withDelay(350, withTiming(curH, { duration: 700, easing: Easing.out(Easing.cubic) }));
+  }, [active, cur, curH, prev, prevH, reducedMotion]);
+
+  const curStyle = useAnimatedStyle(() => ({ height: cur.value }));
+  const prevStyle = useAnimatedStyle(() => ({ height: prev.value }));
+
+  return (
+    <View style={styles.barsRow}>
+      <View style={styles.barCol}>
+        <Text style={[styles.barAmount, { color: scene.palette.muted }]}>₪{scene.previous}</Text>
+        <View style={styles.barTrack}>
+          <Animated.View style={[styles.barFill, { backgroundColor: "rgba(255,255,255,0.28)" }, prevStyle]} />
+        </View>
+        <Text style={[styles.barLabel, { color: scene.palette.muted }]}>{scene.previousLabel}</Text>
+      </View>
+      <View style={styles.barCol}>
+        <Text style={[styles.barAmount, { color: scene.palette.onBackground }]}>₪{scene.current}</Text>
+        <View style={styles.barTrack}>
+          <Animated.View style={[styles.barFill, { backgroundColor: scene.palette.accent }, curStyle]} />
+        </View>
+        <Text style={[styles.barLabel, { color: scene.palette.onBackground }]}>{scene.currentLabel}</Text>
+      </View>
+    </View>
+  );
+}
+
+function YearBars({ scene, active, reducedMotion }: { scene: Extract<StoryScene, { kind: "yearChart" }>; active: boolean; reducedMotion: boolean }) {
+  const max = Math.max(1, ...scene.months.map((m) => m.saved));
+  return (
+    <View style={styles.yearBarsRow}>
+      {scene.months.map((m, i) => {
+        const pct = Math.max(4, Math.round((m.saved / max) * 100));
+        const fill = (
+          <View
+            style={[
+              styles.yearBarFill,
+              {
+                height: `${pct}%`,
+                backgroundColor: m.isBest ? scene.palette.accent : "rgba(255,255,255,0.32)",
+                opacity: m.saved > 0 ? 1 : 0.25,
+              },
+            ]}
+          />
+        );
+        return (
+          <View key={m.shortLabel + i} style={styles.yearBarCol}>
+            <View style={styles.yearBarTrack}>
+              {reducedMotion || !active ? (
+                fill
+              ) : (
+                <Animated.View entering={FadeInUp.delay(150 + i * 90).duration(450)} style={styles.yearBarGrow}>
+                  {fill}
+                </Animated.View>
+              )}
+            </View>
+            <Text style={[styles.yearBarLabel, { color: scene.palette.muted }]}>{m.shortLabel}</Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+function SceneContent({
+  scene,
+  reducedMotion,
+  onShare,
+  onShowHistory,
+  onShowAtRisk,
+}: {
+  scene: StoryScene;
+  reducedMotion: boolean;
+  onShare: () => void;
+  onShowHistory?: () => void;
+  onShowAtRisk?: () => void;
+}) {
+  const enter = (delay = 0) =>
+    reducedMotion ? undefined : FadeInUp.delay(delay).duration(380).springify().damping(16);
+
+  switch (scene.kind) {
+    case "intro":
+      return (
+        <View style={styles.center}>
+          <Animated.View entering={enter(0)}>
+            <Kuponi state={scene.mascot} size="large" />
+          </Animated.View>
+          <Animated.Text entering={enter(200)} style={[styles.megaTitle, { color: scene.palette.onBackground }]}>
+            {scene.title}
+          </Animated.Text>
+          <Animated.Text entering={enter(400)} style={[styles.introSub, { color: scene.palette.muted }]}>
+            {scene.subtitle}
+          </Animated.Text>
+        </View>
+      );
+
+    case "hero":
+      return (
+        <View style={styles.center}>
+          <CoinRain active={!reducedMotion && scene.amount > 0} reducedMotion={reducedMotion} />
+          <Animated.View entering={enter(0)}>
+            <Kuponi state={scene.mascot} size="medium" />
+          </Animated.View>
+          {scene.best && (
+            <Animated.View entering={enter(150)} style={styles.bestBadge}>
+              <Sparkles size={15} color="#422006" />
+              <Text style={styles.bestBadgeText}>שיא אישי!</Text>
+            </Animated.View>
+          )}
+          <Animated.Text entering={enter(250)} style={[styles.kicker, { color: scene.palette.accent }]}>
+            {scene.kicker}
+          </Animated.Text>
+          <Animated.View entering={enter(350)}>
+            {scene.amount > 0 ? (
+              <IlsAmount
+                value={scene.amount}
+                animate={!reducedMotion}
+                countFromZero={!reducedMotion}
+                style={[styles.giant, { color: scene.palette.onBackground }]}
+                currencyStyle={{ ...styles.giantCurrency, color: scene.palette.accent }}
+              />
+            ) : null}
+          </Animated.View>
+          {scene.subline && (
+            <Animated.Text entering={enter(600)} style={[styles.introSub, { color: scene.palette.muted }]}>
+              {scene.subline}
+            </Animated.Text>
+          )}
+        </View>
+      );
+
+    case "gifts":
+      return (
+        <View style={styles.center}>
+          <Animated.View entering={enter(0)}>
+            <Kuponi state={scene.mascot} size="medium" />
+          </Animated.View>
+          <Animated.View entering={enter(200)} style={styles.giftChip}>
+            <Gift size={16} color="#3b0764" />
+            <Text style={styles.giftChipText}>{scene.line}</Text>
+          </Animated.View>
+          <Animated.View entering={enter(350)}>
+            <IlsAmount
+              value={scene.amount}
+              animate={!reducedMotion}
+              countFromZero={!reducedMotion}
+              style={[styles.giant, { color: scene.palette.onBackground }]}
+              currencyStyle={{ ...styles.giantCurrency, color: scene.palette.accent }}
+            />
+          </Animated.View>
+        </View>
+      );
+
+    case "compare":
+      return (
+        <View style={styles.center}>
+          <Animated.View entering={enter(0)}>
+            <TrendingUp size={30} color={scene.palette.accent} />
+          </Animated.View>
+          <CompareBars scene={scene} active reducedMotion={reducedMotion} />
+          <Animated.Text entering={enter(700)} style={[styles.compareLine, { color: scene.palette.onBackground }]}>
+            {scene.line}
+          </Animated.Text>
+        </View>
+      );
+
+    case "topCompany":
+      return (
+        <View style={styles.center}>
+          <Animated.Text entering={enter(0)} style={[styles.kicker, { color: scene.palette.accent }]}>
+            {scene.line}
+          </Animated.Text>
+          <Animated.View entering={enter(200)} style={[styles.rankCircle, { borderColor: scene.palette.accent }]}>
+            <Text style={[styles.rankOne, { color: scene.palette.accent }]}>1</Text>
+          </Animated.View>
+          <Animated.Text entering={enter(400)} style={[styles.companyName, { color: scene.palette.onBackground }]}>
+            {scene.company}
+          </Animated.Text>
+          {scene.amount > 0 && (
+            <Animated.View entering={enter(550)}>
+              <IlsAmount
+                value={scene.amount}
+                animate={!reducedMotion}
+                countFromZero={!reducedMotion}
+                style={[styles.companyAmount, { color: scene.palette.accent }]}
+                currencyStyle={{ color: scene.palette.accent }}
+              />
+            </Animated.View>
+          )}
+        </View>
+      );
+
+    case "stats":
+      return (
+        <View style={styles.centerWide}>
+          {scene.rows.map((row, i) => (
+            <Animated.View key={row.label} entering={enter(i * 260)} style={styles.statRow}>
+              <Text style={[styles.statValue, { color: scene.palette.accent }]}>{row.value}</Text>
+              <Text style={[styles.statLabel, { color: scene.palette.onBackground }]}>{row.label}</Text>
+            </Animated.View>
+          ))}
+        </View>
+      );
+
+    case "personality":
+      return (
+        <View style={styles.center}>
+          <Animated.Text entering={enter(0)} style={[styles.kicker, { color: scene.palette.accent }]}>
+            התואר שלך
+          </Animated.Text>
+          <Animated.View entering={enter(200)}>
+            <Kuponi state={scene.mascot} size="large" />
+          </Animated.View>
+          <Animated.Text entering={enter(400)} style={[styles.personaTitle, { color: scene.palette.onBackground }]}>
+            {scene.title}
+          </Animated.Text>
+          <Animated.Text entering={enter(600)} style={[styles.introSub, { color: scene.palette.muted }]}>
+            {scene.line}
+          </Animated.Text>
+        </View>
+      );
+
+    case "lost":
+      return (
+        <View style={styles.center}>
+          {scene.clean ? (
+            <>
+              <Animated.View entering={enter(0)} style={styles.medalCircle}>
+                <Medal size={46} color="#fde047" />
+              </Animated.View>
+              <Animated.Text entering={enter(250)} style={[styles.megaTitle, { color: scene.palette.onBackground }]}>
+                חודש נקי!
+              </Animated.Text>
+              <Animated.Text entering={enter(450)} style={[styles.introSub, { color: scene.palette.muted }]}>
+                {scene.line}
+              </Animated.Text>
+            </>
+          ) : (
+            <>
+              <Animated.View entering={enter(0)}>
+                <Kuponi state={scene.mascot} size="medium" />
+              </Animated.View>
+              <Animated.View entering={enter(200)} style={styles.lostPill}>
+                <ShieldAlert size={18} color="#fecaca" />
+                <Text style={styles.lostTitle}>₪{scene.lostValue} פגו בלי שנוצלו</Text>
+              </Animated.View>
+              <Animated.Text entering={enter(400)} style={[styles.introSub, { color: scene.palette.muted }]}>
+                {scene.line}
+              </Animated.Text>
+              {onShowAtRisk && (
+                <Animated.View entering={enter(600)}>
+                  <TouchableOpacity onPress={onShowAtRisk} style={styles.ghostBtn} accessibilityRole="button">
+                    <Text style={styles.ghostBtnText}>מה בסכנה עכשיו</Text>
+                  </TouchableOpacity>
+                </Animated.View>
+              )}
+            </>
+          )}
+        </View>
+      );
+
+    case "yearChart":
+      return (
+        <View style={styles.centerWide}>
+          <Animated.View entering={enter(0)} style={styles.crownRow}>
+            <Award size={20} color={scene.palette.accent} />
+            <Text style={[styles.kicker, { color: scene.palette.accent }]}>השנה בחודשים</Text>
+          </Animated.View>
+          <YearBars scene={scene} active reducedMotion={reducedMotion} />
+          <Animated.Text entering={enter(300 + scene.months.length * 90)} style={[styles.compareLine, { color: scene.palette.onBackground }]}>
+            {scene.line}
+          </Animated.Text>
+        </View>
+      );
+
+    case "closing":
+      return (
+        <View style={styles.center}>
+          <Animated.Text entering={enter(0)} style={[styles.megaTitle, { color: scene.palette.onBackground }]}>
+            {scene.title}
+          </Animated.Text>
+          <Animated.View entering={enter(250)} style={[styles.summaryCard, { borderColor: scene.palette.accent }]}>
+            {scene.lines.map((line) => (
+              <Text key={line} style={[styles.summaryLine, { color: scene.palette.onBackground }]}>
+                {line}
+              </Text>
+            ))}
+          </Animated.View>
+          <Animated.View entering={enter(500)} style={styles.closingActions}>
+            <TouchableOpacity onPress={onShare} style={[styles.shareBtn, { backgroundColor: scene.palette.accent }]} accessibilityRole="button" accessibilityLabel="שיתוף הסיכום">
+              <Share2 size={17} color="#042f2e" />
+              <Text style={styles.shareBtnText}>שתף את הסיכום</Text>
+            </TouchableOpacity>
+            {onShowHistory && (
+              <TouchableOpacity onPress={onShowHistory} style={styles.ghostBtn} accessibilityRole="button">
+                <Text style={styles.ghostBtnText}>לסיכומים הקודמים</Text>
+              </TouchableOpacity>
+            )}
+          </Animated.View>
+        </View>
+      );
+  }
+}
+
+export function RecapStoryPlayer({
+  story,
+  onClose,
+  onShowHistory,
+  onShowAtRisk,
+}: {
+  story: RecapStory;
+  onClose: () => void;
+  onShowHistory?: () => void;
+  onShowAtRisk?: () => void;
+}) {
+  const [stage, setStage] = useState(0);
+  const [elapsed, setElapsed] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const total = story.scenes.length;
+  const scene = story.scenes[Math.min(stage, total - 1)];
+  const heroDone = useRef(false);
+
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled().then(setReducedMotion).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    setStage(0);
+    setElapsed(0);
+    heroDone.current = false;
+  }, [story]);
+
+  // Story clock: fills the active bar, then advances.
+  useEffect(() => {
+    if (paused) return;
+    const timer = setInterval(() => {
+      setElapsed((prev) => {
+        if (prev + TICK_MS >= SCENE_MS) {
+          setStage((s) => Math.min(s + 1, total - 1));
+          return 0;
+        }
+        return prev + TICK_MS;
+      });
+    }, TICK_MS);
+    return () => clearInterval(timer);
+  }, [paused, stage, total]);
+
+  useEffect(() => {
+    if (!heroDone.current && scene.kind === "hero" && !reducedMotion) {
+      heroDone.current = true;
+      hapticSuccess();
+    }
+  }, [scene.kind, reducedMotion]);
+
+  const goNext = useCallback(() => {
+    hapticSelect();
+    setElapsed(0);
+    setStage((s) => Math.min(s + 1, total - 1));
+  }, [total]);
+
+  const goPrev = useCallback(() => {
+    hapticSelect();
+    setElapsed(0);
+    setStage((s) => Math.max(s - 1, 0));
+  }, []);
+
+  const share = useCallback(() => {
+    hapticSelect();
+    void Share.share({ message: story.shareText }).catch(() => {});
+  }, [story.shareText]);
+
+  const fillFor = (idx: number): DimensionValue => {
+    if (idx < stage) return "100%";
+    if (idx > stage) return "0%";
+    return `${Math.min(100, Math.round((elapsed / SCENE_MS) * 100))}%`;
+  };
+
+  return (
+    <View style={styles.root}>
+      <LinearGradient colors={scene.palette.background} style={StyleSheet.absoluteFill} />
+      <Ambient palette={scene.palette} reducedMotion={reducedMotion} />
+      <SafeAreaView style={styles.safe}>
+        <View style={styles.progressRow}>
+          {story.scenes.map((s, idx) => (
+            <View key={`${s.kind}-${idx}`} style={styles.progressTrack}>
+              <View style={[styles.progressFill, { width: fillFor(idx), backgroundColor: scene.palette.onBackground }]} />
+            </View>
+          ))}
+        </View>
+
+        <View style={styles.topBar}>
+          <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="סגור" style={styles.iconBtn}>
+            <X size={20} color={scene.palette.muted} />
+          </TouchableOpacity>
+          {paused && <Pause size={14} color={scene.palette.muted} />}
+          <Text style={[styles.pill, { color: scene.palette.accent, borderColor: scene.palette.accent }]}>{story.pill}</Text>
+        </View>
+
+        <View style={styles.stageWrap}>
+          {/* RTL: a tap on the left moves forward, on the right goes back */}
+          <Pressable style={styles.tapRight} onPress={goPrev} accessibilityLabel="קלף קודם" />
+          <Pressable
+            style={styles.tapLeft}
+            onPress={stage < total - 1 ? goNext : undefined}
+            onLongPress={() => setPaused(true)}
+            onPressOut={() => setPaused(false)}
+            accessibilityLabel="קלף הבא"
+          />
+          <View style={styles.sceneHolder} pointerEvents="box-none" key={`${story.key}-${stage}`}>
+            <SceneContent
+              scene={scene}
+              reducedMotion={reducedMotion}
+              onShare={share}
+              onShowHistory={onShowHistory}
+              onShowAtRisk={onShowAtRisk}
+            />
+          </View>
+        </View>
+
+        <Text style={[styles.hint, { color: scene.palette.muted }]}>
+          הקש בצד שמאל להמשך · לחיצה ארוכה להשהיה
+        </Text>
+      </SafeAreaView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: "#0b1035" },
+  safe: { flex: 1, paddingHorizontal: 18, paddingTop: 8, paddingBottom: 16 },
+  progressRow: { flexDirection: "row-reverse", gap: 5, marginBottom: 10 },
+  progressTrack: { flex: 1, height: 3, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.22)", overflow: "hidden" },
+  progressFill: { height: "100%" },
+  topBar: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", marginBottom: 6, zIndex: 10 },
+  iconBtn: { padding: 8 },
+  pill: {
+    fontFamily: fonts.bodyBold,
+    fontSize: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    overflow: "hidden",
+  },
+  stageWrap: { flex: 1, position: "relative" },
+  tapRight: { position: "absolute", top: 0, bottom: 70, right: 0, width: "32%", zIndex: 5 },
+  tapLeft: { position: "absolute", top: 0, bottom: 70, left: 0, width: "68%", zIndex: 5 },
+  sceneHolder: { flex: 1, zIndex: 6, pointerEvents: "box-none" },
+  hint: { fontFamily: fonts.body, fontSize: 11, textAlign: "center", opacity: 0.75, marginTop: 4 },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 16, paddingHorizontal: 8 },
+  centerWide: { flex: 1, justifyContent: "center", gap: 20, paddingHorizontal: 6 },
+  megaTitle: { fontFamily: fonts.display, fontSize: 34, fontWeight: "800", textAlign: "center", writingDirection: "rtl" },
+  kicker: { fontFamily: fonts.bodyBold, fontSize: 17, textAlign: "center", writingDirection: "rtl" },
+  introSub: { fontFamily: fonts.body, fontSize: 15, textAlign: "center", writingDirection: "rtl", maxWidth: 300 },
+  giant: { fontFamily: fonts.display, fontSize: 86, fontWeight: "800", textAlign: "center" },
+  giantCurrency: { fontSize: 44 },
+  bestBadge: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#fde047",
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+    borderRadius: 999,
+    transform: [{ rotate: "-4deg" }],
+  },
+  bestBadgeText: { fontFamily: fonts.bodyBold, fontSize: 13, color: "#422006" },
+  giftChip: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 7,
+    backgroundColor: "#f0abfc",
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
+    maxWidth: 320,
+  },
+  giftChipText: { fontFamily: fonts.bodyBold, fontSize: 13, color: "#3b0764", textAlign: "center", flexShrink: 1 },
+  compareLine: { fontFamily: fonts.bodyBold, fontSize: 16, textAlign: "center", writingDirection: "rtl", maxWidth: 300 },
+  barsRow: { flexDirection: "row-reverse", gap: 44, alignItems: "flex-end" },
+  barCol: { alignItems: "center", gap: 8 },
+  barAmount: { fontFamily: fonts.bodyBold, fontSize: 14 },
+  barTrack: { width: 56, height: 158, justifyContent: "flex-end", alignItems: "center" },
+  barFill: { width: 46, borderRadius: 14 },
+  barLabel: { fontFamily: fonts.body, fontSize: 13 },
+  rankCircle: { width: 96, height: 96, borderRadius: 48, borderWidth: 3, alignItems: "center", justifyContent: "center" },
+  rankOne: { fontFamily: fonts.display, fontSize: 44, fontWeight: "800" },
+  companyName: { fontFamily: fonts.display, fontSize: 34, fontWeight: "800", textAlign: "center", writingDirection: "rtl" },
+  companyAmount: { fontFamily: fonts.display, fontSize: 28, fontWeight: "700", textAlign: "center" },
+  statRow: { flexDirection: "row-reverse", alignItems: "baseline", justifyContent: "space-between", paddingHorizontal: 12 },
+  statValue: { fontFamily: fonts.display, fontSize: 52, fontWeight: "800" },
+  statLabel: { fontFamily: fonts.bodyBold, fontSize: 17, writingDirection: "rtl" },
+  personaTitle: { fontFamily: fonts.display, fontSize: 30, fontWeight: "800", textAlign: "center", writingDirection: "rtl" },
+  medalCircle: { width: 92, height: 92, borderRadius: 46, backgroundColor: "rgba(253, 224, 71, 0.18)", alignItems: "center", justifyContent: "center" },
+  lostPill: { flexDirection: "row-reverse", alignItems: "center", gap: 8, backgroundColor: "rgba(239, 68, 68, 0.2)", paddingHorizontal: 16, paddingVertical: 9, borderRadius: 14 },
+  lostTitle: { fontFamily: fonts.bodyBold, fontSize: 17, color: "#fecaca" },
+  crownRow: { flexDirection: "row-reverse", alignItems: "center", gap: 8, justifyContent: "center" },
+  yearBarsRow: { flexDirection: "row-reverse", alignItems: "flex-end", justifyContent: "space-between", height: 190, paddingHorizontal: 4 },
+  yearBarCol: { alignItems: "center", gap: 5, flex: 1 },
+  yearBarTrack: { height: 150, width: "70%", justifyContent: "flex-end" },
+  yearBarGrow: { width: "100%", justifyContent: "flex-end" },
+  yearBarFill: { width: "100%", borderTopLeftRadius: 6, borderTopRightRadius: 6 },
+  yearBarLabel: { fontFamily: fonts.body, fontSize: 10 },
+  summaryCard: { borderWidth: 1.5, borderRadius: 18, paddingVertical: 16, paddingHorizontal: 22, gap: 8, alignItems: "center", backgroundColor: "rgba(255,255,255,0.07)" },
+  summaryLine: { fontFamily: fonts.bodyBold, fontSize: 15, textAlign: "center", writingDirection: "rtl" },
+  closingActions: { gap: 10, alignItems: "center" },
+  shareBtn: { flexDirection: "row-reverse", alignItems: "center", gap: 8, paddingHorizontal: 22, paddingVertical: 12, borderRadius: 14 },
+  shareBtnText: { fontFamily: fonts.bodyBold, fontSize: 15, color: "#042f2e" },
+  ghostBtn: { backgroundColor: "rgba(255,255,255,0.14)", paddingHorizontal: 18, paddingVertical: 10, borderRadius: 14 },
+  ghostBtnText: { fontFamily: fonts.bodyBold, fontSize: 14, color: "#ffffff" },
+  blob: { position: "absolute", width: 210, height: 210, borderRadius: 105 },
+  blobTop: { top: -60, left: -50 },
+  blobBottom: { bottom: -70, right: -60 },
+  ring: { position: "absolute", top: "12%", right: "8%", width: 130, height: 130, borderRadius: 65, borderWidth: 2, borderStyle: "dashed" },
+  coinDrop: { position: "absolute", top: "16%" },
+});

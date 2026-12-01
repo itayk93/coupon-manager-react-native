@@ -2,15 +2,17 @@ import React, { useMemo } from "react";
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { ArrowDown, ArrowUp, Award, ChevronLeft } from "lucide-react-native";
+import { ArrowDown, ArrowUp, Award, ChevronLeft, Sparkles } from "lucide-react-native";
 import { Header } from "@/components/ui/Header";
 import { KuponiLoading } from "@/components/ui/KuponiLoading";
+import { pushYearlyOpening } from "@/components/recap/MonthlyOpeningModal";
 import { useCoupons } from "@/hooks/useCoupons";
 import { useMonthlyBreakdown } from "@/hooks/useCouponUsage";
 import { useMonthlySummaries } from "@/hooks/useMonthlySummaries";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { israelMonthLabel, israelYearMonth, previousYearMonth, shiftYearMonth } from "@/lib/israelTime";
 import { formatIls } from "@/lib/formatIls";
+import { yearlyRecap, yearlyRecapHasActivity } from "@/lib/yearlyRecap";
 import { fonts, radii } from "@/lib/theme";
 
 export function MonthlyRecapsScreen() {
@@ -22,6 +24,14 @@ export function MonthlyRecapsScreen() {
 
   const currentYm = israelYearMonth();
   const summaryByMonth = useMemo(() => new Map(summaries.map((s) => [s.month, s])), [summaries]);
+
+  // The Wrapped-style yearly story, offered when the year has anything to tell.
+  const currentYear = Number(currentYm.slice(0, 4));
+  const yearly = useMemo(
+    () => yearlyRecap(coupons, breakdown, currentYear),
+    [coupons, breakdown, currentYear]
+  );
+  const showYearlyBanner = !isLoading && !breakdownLoading && yearlyRecapHasActivity(yearly);
 
   // Last 12 months for the bar chart (oldest -> newest, right-to-left).
   const chartMonths = useMemo(() => {
@@ -115,6 +125,29 @@ export function MonthlyRecapsScreen() {
             </View>
           </View>
 
+          {showYearlyBanner && (
+            <TouchableOpacity
+              activeOpacity={0.88}
+              onPress={() => pushYearlyOpening(yearly)}
+              accessibilityRole="button"
+              accessibilityLabel={`צפה בסיכום השנתי של ${currentYear}`}
+              style={[styles.yearlyBanner, { backgroundColor: theme.successBg, borderColor: theme.cardBorder }]}
+            >
+              <ChevronLeft size={16} color={theme.successText} />
+              <View style={styles.yearlyBannerText}>
+                <View style={styles.rowTitleWrap}>
+                  <Sparkles size={15} color={theme.successText} />
+                  <Text style={[styles.yearlyBannerTitle, { color: theme.successText }]}>
+                    הסיכום השנתי של {currentYear}
+                  </Text>
+                </View>
+                <Text style={[styles.yearlyBannerSub, { color: theme.successText }]}>
+                  {formatIls(Math.round(yearly.totalSaved))} נחסכו השנה · צפה בסטורי
+                </Text>
+              </View>
+            </TouchableOpacity>
+          )}
+
           {/* Month cards newest -> oldest */}
           <View style={styles.list}>
             {historyRows.map((row) => (
@@ -199,4 +232,15 @@ const styles = StyleSheet.create({
   rowAmount: { fontFamily: fonts.display, fontSize: 18, fontWeight: "700" },
   deltaWrap: { flexDirection: "row-reverse", alignItems: "center", gap: 2 },
   deltaText: { fontFamily: fonts.body, fontSize: 12 },
+  yearlyBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderWidth: 1,
+    borderRadius: radii.card,
+    padding: 16,
+  },
+  yearlyBannerText: { flex: 1, alignItems: "flex-end", gap: 4 },
+  yearlyBannerTitle: { fontFamily: fonts.bodyBold, fontSize: 15, writingDirection: "rtl" },
+  yearlyBannerSub: { fontFamily: fonts.body, fontSize: 12, writingDirection: "rtl" },
 });

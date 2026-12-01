@@ -4,6 +4,7 @@ import type { MonthlyRecap } from "./monthlyRecap";
 
 export const MONTHLY_SUMMARY_DEFINITION_VERSION = 1;
 const LAST_SEEN_KEY = "monthly_recap_last_seen:v1";
+const YEARLY_LAST_SEEN_KEY = "yearly_recap_last_seen:v1";
 
 export type MonthlySummaryRow = {
   id?: number;
@@ -89,6 +90,27 @@ export async function setLocalLastSeenMonth(ym: string): Promise<void> {
     const existing = await AsyncStorage.getItem(LAST_SEEN_KEY);
     if (!existing || ym > existing) {
       await AsyncStorage.setItem(LAST_SEEN_KEY, ym);
+    }
+  } catch {
+    // non-fatal
+  }
+}
+
+export async function getLocalLastSeenYear(): Promise<number | null> {
+  try {
+    const raw = await AsyncStorage.getItem(YEARLY_LAST_SEEN_KEY);
+    const year = raw ? Number(raw) : NaN;
+    return Number.isFinite(year) ? year : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function setLocalLastSeenYear(year: number): Promise<void> {
+  try {
+    const existing = await getLocalLastSeenYear();
+    if (existing == null || year > existing) {
+      await AsyncStorage.setItem(YEARLY_LAST_SEEN_KEY, String(year));
     }
   } catch {
     // non-fatal

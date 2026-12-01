@@ -206,7 +206,7 @@ function RootLayoutNav() {
 
   const isReady = authReady && fontsSettled;
   useNotificationRouting(isReady);
-  const { autoRecap, dismissAuto } = useMonthlyOpening(isReady && !launchVisible);
+  const { autoRecap, dismissAuto, autoYearly, dismissYearly } = useMonthlyOpening(isReady && !launchVisible);
 
   useEffect(() => {
     if (fontsSettled && !launchVisible) {
@@ -293,7 +293,7 @@ function RootLayoutNav() {
           <ToastHost />
           <IslandHost />
           <RedemptionCelebrationHost />
-          <MonthlyOpeningHost autoRecap={autoRecap} onDismissAuto={dismissAuto} />
+          <MonthlyOpeningHost autoRecap={autoRecap} onDismissAuto={dismissAuto} autoYearly={autoYearly} onDismissYearly={dismissYearly} />
           <NearbyCouponWatcher enabled={isReady && !launchVisible} />
 
           {launchVisible ? (

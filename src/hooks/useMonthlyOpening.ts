@@ -9,10 +9,13 @@ import { useInvalidateMonthlySummaries, useMonthlySummaries } from "@/hooks/useM
 import { israelYearMonth } from "@/lib/israelTime";
 import { monthlyRecap, type MonthlyRecap } from "@/lib/monthlyRecap";
 import { pickMonthlyOpeningRecap } from "@/lib/monthlyOpening";
+import { pickYearlyOpening, type YearlyRecap } from "@/lib/yearlyRecap";
 import {
   getLocalLastSeenMonth,
+  getLocalLastSeenYear,
   markMonthlySummarySeen,
   MONTHLY_SUMMARY_DEFINITION_VERSION,
+  setLocalLastSeenYear,
   upsertMonthlySummary,
 } from "@/lib/monthlySummaries";
 
@@ -28,8 +31,10 @@ export function useMonthlyOpening(enabled: boolean) {
   const invalidateSummaries = useInvalidateMonthlySummaries();
 
   const [autoRecap, setAutoRecap] = useState<MonthlyRecap | null>(null);
+  const [autoYearly, setAutoYearly] = useState<YearlyRecap | null>(null);
   const [timedOut, setTimedOut] = useState(false);
   const checkedRef = useRef<string | null>(null);
+  const yearlyCheckedRef = useRef<string | null>(null);
 
   const isOnHomeRoute = pathname === "/" || pathname === "/index" || pathname === "/(tabs)";
 
@@ -60,8 +65,24 @@ export function useMonthlyOpening(enabled: boolean) {
   const evaluate = useCallback(async () => {
     if (!enabled || !user || !coupons || !breakdown || timedOut) return;
     const currentYm = israelYearMonth();
-    if (checkedRef.current === currentYm) return;
 
+    // Wrapped timing: the yearly story opens once, on the first January visit.
+    if (yearlyCheckedRef.current !== currentYm) {
+      const lastSeenYear = await getLocalLastSeenYear();
+      const yearlyPick = pickYearlyOpening({
+        lastSeenYear,
+        coupons,
+        breakdown,
+        isOnHomeRoute,
+      });
+      if (yearlyPick) {
+        yearlyCheckedRef.current = currentYm;
+        setAutoYearly(yearlyPick);
+        return; // yearly takes the stage first; the monthly recap waits for the next visit
+      }
+    }
+
+    if (checkedRef.current === currentYm) return;
     const lastSeenMonth = await getLocalLastSeenMonth();
     const pick = pickMonthlyOpeningRecap({
       lastSeenMonth,
@@ -96,5 +117,10 @@ export function useMonthlyOpening(enabled: boolean) {
     [user?.id, invalidateSummaries]
   );
 
-  return { autoRecap, dismissAuto };
+  const dismissYearly = useCallback((recap: YearlyRecap) => {
+    setAutoYearly(null);
+    void setLocalLastSeenYear(recap.year);
+  }, []);
+
+  return { autoRecap, dismissAuto, autoYearly, dismissYearly };
 }
