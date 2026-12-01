@@ -104,30 +104,97 @@ function lastTouched(coupon: CouponRow): number {
   );
 }
 
-/**
- * Savings in a calendar month, defined exactly as the app's own chart defines
- * it: value spent from coupons added that month. Two definitions of "what you
- * saved in August" — one in the email, one on the screen it links to — is worse
- * than one imperfect definition used everywhere.
- */
-function monthlySpend(coupons: CouponRow[], year: number, month: number): number {
-  return coupons.reduce((sum, coupon) => {
-    if (!coupon.date_added) return sum;
-    const date = new Date(coupon.date_added);
-    if (date.getFullYear() !== year || date.getMonth() !== month) return sum;
-    return sum + (coupon.used_value || 0);
-  }, 0);
+type UsageRow = {
+  coupon_id: number;
+  timestamp: string | null;
+  used_amount: number | null;
+  details: string | null;
+  action: string | null;
+};
+
+type TxRow = {
+  coupon_id: number;
+  transaction_date: string | null;
+  usage_amount: number | null;
+  recharge_amount: number | null;
+  location: string | null;
+  source: string | null;
+};
+
+function israelDateParts(now: Date): { y: number; m: number; d: number } {
+  const parts: Record<string, string> = {};
+  new Intl.DateTimeFormat('en-US', {
+    timeZone: DEFAULT_TIMEZONE,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  })
+    .formatToParts(now)
+    .forEach((p) => { parts[p.type] = p.value; });
+  return { y: Number(parts.year), m: Number(parts.month), d: Number(parts.day) };
 }
 
-function everyMonthlySpend(coupons: CouponRow[]): number[] {
-  const buckets = new Map<string, number>();
-  for (const coupon of coupons) {
-    if (!coupon.date_added) continue;
-    const date = new Date(coupon.date_added);
-    const key = `${date.getFullYear()}-${date.getMonth()}`;
-    buckets.set(key, (buckets.get(key) || 0) + (coupon.used_value || 0));
+function israelYearMonth(now: Date): string {
+  const { y, m } = israelDateParts(now);
+  return `${y}-${String(m).padStart(2, '0')}`;
+}
+
+function isHiddenLedger(details: string): boolean {
+  const lower = details.trim().toLowerCase();
+  return lower.includes('multipass daily flow') || lower.includes('multipass ci flow');
+}
+
+function couponSavingsRate(c: CouponRow): number {
+  const value = c.value || 0;
+  const cost = c.cost || 0;
+  if (value <= 0 || cost <= 0) return 0;
+  return Math.max(0, value - cost) / value;
+}
+
+/** Realized net savings per Israel calendar month ("YYYY-MM"), matching the app. */
+function savingsByMonthForUser(
+  coupons: CouponRow[],
+  usageByCoupon: Map<number, UsageRow[]>,
+  txByCoupon: Map<number, TxRow[]>,
+): Map<string, number> {
+  const months = new Map<string, number>();
+  for (const c of coupons) {
+    const rate = couponSavingsRate(c);
+    if (rate <= 0) continue;
+    const spentTotal = Math.min(Math.max(0, c.used_value || 0), Math.max(0, c.value || 0));
+    if (spentTotal <= 0.005) continue;
+
+    const dated: Array<{ at: number; amount: number }> = [];
+    for (const u of usageByCoupon.get(c.id) || []) {
+      if (isHiddenLedger(u.details || u.action || '')) continue;
+      const amt = Math.abs(u.used_amount || 0);
+      const at = u.timestamp ? Date.parse(u.timestamp) : NaN;
+      if (amt > 0 && Number.isFinite(at)) dated.push({ at, amount: amt });
+    }
+    for (const t of txByCoupon.get(c.id) || []) {
+      if (isHiddenLedger(t.location || t.source || '')) continue;
+      const amt = (t.usage_amount || 0) - (t.recharge_amount || 0);
+      const at = t.transaction_date ? Date.parse(t.transaction_date) : NaN;
+      if (amt > 0 && Number.isFinite(at)) dated.push({ at, amount: amt });
+    }
+    dated.sort((a, b) => a.at - b.at);
+
+    let left = spentTotal;
+    for (const ev of dated) {
+      if (left <= 0.005) break;
+      const used = Math.min(ev.amount, left);
+      const key = israelYearMonth(new Date(ev.at));
+      months.set(key, (months.get(key) || 0) + used * rate);
+      left -= used;
+    }
+    const added = c.date_added ? Date.parse(c.date_added) : NaN;
+    if (left > 0.005 && Number.isFinite(added)) {
+      const key = israelYearMonth(new Date(added));
+      months.set(key, (months.get(key) || 0) + left * rate);
+    }
   }
-  return [...buckets.values()];
+  return months;
 }
 
 Deno.serve(async (req) => {
@@ -164,6 +231,38 @@ Deno.serve(async (req) => {
         .in('user_id', userIds),
     ]);
 
+    const now = new Date();
+    const israelNow = israelDateParts(now);
+    const summaryDue = israelNow.d <= SUMMARY_WINDOW_DAYS;
+    const prevDate = new Date(Date.UTC(israelNow.y, israelNow.m - 2, 1));
+    const prevYear = prevDate.getUTCFullYear();
+    const prevMonth0 = prevDate.getUTCMonth();
+    const prevYm = `${prevYear}-${String(prevMonth0 + 1).padStart(2, '0')}`;
+
+    const usageByCoupon = new Map<number, UsageRow[]>();
+    const txByCoupon = new Map<number, TxRow[]>();
+    if (summaryDue && coupons?.length) {
+      const couponIds = (coupons as CouponRow[])
+        .filter((c) => couponSavingsRate(c) > 0 && (c.used_value || 0) > 0)
+        .map((c) => c.id);
+      if (couponIds.length > 0) {
+        const [{ data: usageRows }, { data: txRows }] = await Promise.all([
+          supabase.from('coupon_usage').select('coupon_id, timestamp, used_amount, details, action').in('coupon_id', couponIds),
+          supabase.from('coupon_transaction').select('coupon_id, transaction_date, usage_amount, recharge_amount, location, source').in('coupon_id', couponIds),
+        ]);
+        for (const u of ((usageRows as UsageRow[]) || [])) {
+          const list = usageByCoupon.get(u.coupon_id) || [];
+          list.push(u);
+          usageByCoupon.set(u.coupon_id, list);
+        }
+        for (const t of ((txRows as TxRow[]) || [])) {
+          const list = txByCoupon.get(t.coupon_id) || [];
+          list.push(t);
+          txByCoupon.set(t.coupon_id, list);
+        }
+      }
+    }
+
     const couponsByUser = new Map<number, CouponRow[]>();
     for (const coupon of ((coupons as CouponRow[]) || [])) {
       const list = couponsByUser.get(coupon.user_id) || [];
@@ -177,10 +276,6 @@ Deno.serve(async (req) => {
       list.push(row);
       subsByUser.set(row.user_id, list);
     }
-
-    const now = new Date();
-    const summaryDue = now.getDate() <= SUMMARY_WINDOW_DAYS;
-    const previous = new Date(now.getFullYear(), now.getMonth() - 1, 1);
 
     const sent: Record<string, number> = {
       monthly_summary: 0, idle_money: 0,
@@ -207,19 +302,19 @@ Deno.serve(async (req) => {
         highlight: highlight ?? null, ctaLabel: ctaLabel ?? null,
       });
 
-      // 1. Last month, if there was anything to report.
+      // 1. Last month, if there was anything saved.
       if (summaryDue) {
-        const year = previous.getFullYear();
-        const month = previous.getMonth();
-        const amount = monthlySpend(userCoupons, year, month);
+        const monthlyMap = savingsByMonthForUser(userCoupons, usageByCoupon, txByCoupon);
+        const amount = Math.round(monthlyMap.get(prevYm) || 0);
         if (amount > 0) {
-          const isBest = everyMonthlySpend(userCoupons).every((value) => value <= amount);
+          const allValues = [...monthlyMap.values()];
+          const isBest = allValues.every((value) => Math.round(value) <= amount);
           const result = await send(
             'monthly_summary',
-            { year, month, amount, isBest },
-            `${year}-${String(month + 1).padStart(2, '0')}`,
-            `${monthName(month)}: ${money(amount)}`,
-            'לסטטיסטיקה המלאה',
+            { year: prevYear, month: prevMonth0, amount, isBest },
+            prevYm,
+            `${monthName(prevMonth0)}: ${money(amount)}`,
+            'לסיכום החודשי',
           );
           if (result.in_app || result.push || result.email) sent.monthly_summary += 1;
         }

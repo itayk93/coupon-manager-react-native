@@ -6,6 +6,7 @@ import {
   ledgerAmountFromUsage,
 } from "./couponLedger";
 import { couponUsedValue } from "./couponTotals";
+import { israelDaysUntil, israelYearMonth } from "./israelTime";
 
 /**
  * One definition of "how much did I save", shared by the statistics screen,
@@ -18,11 +19,31 @@ import { couponUsedValue } from "./couponTotals";
  * counted separately so it does not inflate the savings figure.
  */
 
-type SavingsCoupon = Pick<DecryptedCoupon, "value" | "cost" | "used_value" | "ledger_used_value">;
+type SavingsCoupon = Pick<DecryptedCoupon, "value" | "used_value" | "ledger_used_value"> & {
+  cost?: number | null;
+};
 
 /** Cost 0 (or missing) with a real face value: received, not bought. */
 export function isGiftCoupon(coupon: { value?: number | null; cost?: number | null }): boolean {
   return (coupon.cost ?? 0) <= 0 && (coupon.value ?? 0) > 0;
+}
+
+/** Explicit cost === 0 with a real face value (a true gift/perk, not missing cost). */
+export function isExplicitGiftCoupon(coupon: {
+  value?: number | null;
+  cost?: number | null;
+  is_one_time?: boolean | null;
+}): boolean {
+  return coupon.cost === 0 && (coupon.value ?? 0) > 0 && !coupon.is_one_time;
+}
+
+/** Cost was never entered (null/undefined) on a face-value coupon. */
+export function isMissingCostCoupon(coupon: {
+  value?: number | null;
+  cost?: number | null;
+  is_one_time?: boolean | null;
+}): boolean {
+  return coupon.cost == null && (coupon.value ?? 0) > 0 && !coupon.is_one_time;
 }
 
 /**
@@ -129,7 +150,7 @@ export function spendEvents(
   return events;
 }
 
-/** Savings per calendar month (device clock), keyed `${year}-${monthIndex}`. */
+/** Savings per calendar month in Asia/Jerusalem, keyed `"YYYY-MM"`. */
 export function savingsByMonth(
   coupons: Pick<DecryptedCoupon, "id" | "value" | "cost" | "used_value" | "ledger_used_value" | "date_added">[],
   usage: UsageLedgerRow[],
@@ -142,12 +163,164 @@ export function savingsByMonth(
     const rate = savingsRate(coupon);
     if (rate <= 0) continue;
     for (const event of spendEvents(coupon, usageById.get(coupon.id) ?? [], txById.get(coupon.id) ?? [])) {
-      const d = new Date(event.at);
-      const key = `${d.getFullYear()}-${d.getMonth()}`;
+      const key = israelYearMonth(new Date(event.at));
       months[key] = (months[key] ?? 0) + event.amount * rate;
     }
   }
   return months;
+}
+
+export type MonthlyBreakdown = {
+  saved: number;
+  giftsUsed: number;
+  usageCount: number;
+  oneTimeCount: number;
+  missingCostCount: number;
+  missingCostValue: number;
+  rescuedCount: number;
+  topCompany: string | null;
+  topCompanySaved: number;
+  topCouponName: string | null;
+  topCouponSaved: number;
+};
+
+const emptyBreakdown = (): MonthlyBreakdown => ({
+  saved: 0,
+  giftsUsed: 0,
+  usageCount: 0,
+  oneTimeCount: 0,
+  missingCostCount: 0,
+  missingCostValue: 0,
+  rescuedCount: 0,
+  topCompany: null,
+  topCompanySaved: 0,
+  topCouponName: null,
+  topCouponSaved: 0,
+});
+
+/** Detailed per-month breakdown in Asia/Jerusalem, keyed `"YYYY-MM"`. */
+export function monthlySavingsBreakdown(
+  coupons: Array<
+    Pick<DecryptedCoupon, "id" | "value" | "used_value" | "ledger_used_value" | "date_added"> &
+      Partial<Pick<DecryptedCoupon, "company" | "expiration" | "is_one_time" | "purpose" | "status">> & {
+        cost?: number | null;
+      }
+  >,
+  usage: UsageLedgerRow[],
+  transactions: TransactionLedgerRow[]
+): Record<string, MonthlyBreakdown> {
+  const usageById = groupBy(usage);
+  const txById = groupBy(transactions);
+  const byMonth: Record<string, MonthlyBreakdown> = {};
+  const companySavedByMonth = new Map<string, Map<string, number>>();
+  const couponSavedByMonth = new Map<string, Map<string, number>>();
+  const missingSeen = new Map<string, Set<number>>();
+  const rescuedSeen = new Map<string, Set<number>>();
+
+  const ensure = (key: string) => {
+    if (!byMonth[key]) byMonth[key] = emptyBreakdown();
+    return byMonth[key];
+  };
+
+  for (const coupon of coupons) {
+    const cUsage = usageById.get(coupon.id) ?? [];
+    const cTx = txById.get(coupon.id) ?? [];
+    const company = (coupon.company || "").trim() || "קופון";
+
+    if (coupon.is_one_time) {
+      if (coupon.status === "נוצל") {
+        const stamp = coupon.date_added ? Date.parse(coupon.date_added) : NaN;
+        if (Number.isFinite(stamp)) {
+          const key = israelYearMonth(new Date(stamp));
+          const bucket = ensure(key);
+          bucket.oneTimeCount += 1;
+          bucket.usageCount += 1;
+        }
+      }
+      continue;
+    }
+
+    const rate = savingsRate(coupon);
+    const gift = isExplicitGiftCoupon(coupon);
+    const missingCost = isMissingCostCoupon(coupon);
+    const events = spendEvents(coupon, cUsage, cTx);
+
+    for (const event of events) {
+      const key = israelYearMonth(new Date(event.at));
+      const bucket = ensure(key);
+      bucket.usageCount += 1;
+
+      if (rate > 0) {
+        const eventSaved = event.amount * rate;
+        bucket.saved += eventSaved;
+
+        let compMap = companySavedByMonth.get(key);
+        if (!compMap) {
+          compMap = new Map();
+          companySavedByMonth.set(key, compMap);
+        }
+        compMap.set(company, (compMap.get(company) ?? 0) + eventSaved);
+
+        let coupMap = couponSavedByMonth.get(key);
+        if (!coupMap) {
+          coupMap = new Map();
+          couponSavedByMonth.set(key, coupMap);
+        }
+        coupMap.set(company, (coupMap.get(company) ?? 0) + eventSaved);
+      } else if (gift) {
+        bucket.giftsUsed += event.amount;
+      } else if (missingCost) {
+        bucket.missingCostValue += event.amount;
+        let seen = missingSeen.get(key);
+        if (!seen) {
+          seen = new Set();
+          missingSeen.set(key, seen);
+        }
+        if (!seen.has(coupon.id)) {
+          seen.add(coupon.id);
+          bucket.missingCostCount += 1;
+        }
+      }
+
+      if (coupon.expiration) {
+        const days = israelDaysUntil(coupon.expiration, new Date(event.at));
+        if (days !== null && days >= 0 && days <= 3) {
+          let rSeen = rescuedSeen.get(key);
+          if (!rSeen) {
+            rSeen = new Set();
+            rescuedSeen.set(key, rSeen);
+          }
+          if (!rSeen.has(coupon.id)) {
+            rSeen.add(coupon.id);
+            bucket.rescuedCount += 1;
+          }
+        }
+      }
+    }
+  }
+
+  for (const [key, bucket] of Object.entries(byMonth)) {
+    const compMap = companySavedByMonth.get(key);
+    if (compMap) {
+      for (const [comp, val] of compMap.entries()) {
+        if (val > bucket.topCompanySaved) {
+          bucket.topCompanySaved = val;
+          bucket.topCompany = comp;
+        }
+      }
+    }
+    const coupMap = couponSavedByMonth.get(key);
+    if (coupMap) {
+      for (const [name, val] of coupMap.entries()) {
+        if (val > bucket.topCouponSaved) {
+          bucket.topCouponSaved = val;
+          bucket.topCouponName = name;
+        }
+      }
+    }
+  }
+
+  return byMonth;
 }
 
 function groupBy<T extends { coupon_id: number }>(rows: T[]): Map<number, T[]> {

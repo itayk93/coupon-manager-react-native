@@ -3,8 +3,8 @@ import { monthlyRecap } from "./monthlyRecap";
 import type { DecryptedCoupon } from "@/types/coupon";
 
 const now = new Date(2026, 8, 15); // 15 September 2026
-const SEPT = "2026-8";
-const AUG = "2026-7";
+const SEPT = "2026-09";
+const AUG = "2026-08";
 
 function coupon(overrides: Partial<DecryptedCoupon> = {}): DecryptedCoupon {
   return {
@@ -63,5 +63,21 @@ describe("monthlyRecap", () => {
   it("ignores coupons from other months", () => {
     const recap = monthlyRecap([coupon({ expiration: "2026-08-20" })], {}, now);
     expect(recap.lostCount).toBe(0);
+  });
+
+  it("summarizes a past target month including its end-of-month expirations", () => {
+    const recap = monthlyRecap(
+      [coupon({ id: 1, expiration: "2026-08-31", value: 100, used_value: 20 })],
+      { [AUG]: 200, "2026-07": 150 },
+      now,
+      AUG
+    );
+    expect(recap.key).toBe(AUG);
+    expect(recap.isCurrentMonth).toBe(false);
+    expect(recap.saved).toBe(200);
+    expect(recap.previousSaved).toBe(150);
+    expect(recap.delta).toBe(50);
+    expect(recap.lostCount).toBe(1);
+    expect(recap.lostValue).toBe(80);
   });
 });

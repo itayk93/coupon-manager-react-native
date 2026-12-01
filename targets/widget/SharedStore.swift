@@ -56,6 +56,25 @@ struct WidgetCoupon: Codable, Identifiable {
     }
 }
 
+struct WidgetMonthlyRecap: Codable {
+    let monthKey: String
+    let monthLabel: String
+    let saved: Double
+    let previousSaved: Double
+    let clean: Bool
+    let startsAt: String
+    let endsAt: String
+
+    private static func parseISO(_ raw: String) -> Date? {
+        let precise = ISO8601DateFormatter()
+        precise.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return precise.date(from: raw) ?? ISO8601DateFormatter().date(from: raw)
+    }
+
+    var startsDate: Date? { Self.parseISO(startsAt) }
+    var endsDate: Date? { Self.parseISO(endsAt) }
+}
+
 struct WidgetPayload: Codable {
     var updatedAt: String? = nil
     var updatedDate: Date? {
@@ -85,12 +104,22 @@ struct WidgetPayload: Codable {
     /// ISO instant the celebration comes down (a redemption ends at midnight,
     /// Israel time). Checked here so the scene ends even if the app stays shut.
     let celebrationUntil: String?
+    /// Scheduled 1st-of-month recap window (Israel midnight to midnight).
+    let monthlyRecap: WidgetMonthlyRecap?
 
     var celebrationEndDate: Date? {
         guard let celebrationUntil else { return nil }
         let precise = ISO8601DateFormatter()
         precise.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         return precise.date(from: celebrationUntil) ?? ISO8601DateFormatter().date(from: celebrationUntil)
+    }
+
+    /// The scheduled 1st-of-month recap if `date` is inside its window.
+    func activeMonthlyRecap(at date: Date) -> WidgetMonthlyRecap? {
+        guard let recap = monthlyRecap, recap.saved > 0 else { return nil }
+        guard let start = recap.startsDate, let end = recap.endsDate else { return nil }
+        guard date >= start && date < end else { return nil }
+        return recap
     }
 
     /// The celebration to draw at `date`, or nil once it has ended.
@@ -113,7 +142,8 @@ struct WidgetPayload: Codable {
         expiringIds: [],
         celebration: nil,
         celebrationText: nil,
-        celebrationUntil: nil
+        celebrationUntil: nil,
+        monthlyRecap: nil
     )
 }
 

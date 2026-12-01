@@ -47,6 +47,8 @@ import { useNotificationRouting } from "@/hooks/useNotificationRouting";
 import { NearbyCouponWatcher } from "@/components/layout/NearbyCouponWatcher";
 import { IslandHost } from "@/components/ui/Island";
 import { RedemptionCelebrationHost } from "@/components/ui/CelebrationOverlay";
+import { MonthlyOpeningHost } from "@/components/recap/MonthlyOpeningModal";
+import { useMonthlyOpening } from "@/hooks/useMonthlyOpening";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 import { applyWebDocumentHead } from "@/lib/webDocumentHead";
 import { initialLaunchVisible, rememberWebLaunch } from "@/lib/launchPolicy";
@@ -204,6 +206,7 @@ function RootLayoutNav() {
 
   const isReady = authReady && fontsSettled;
   useNotificationRouting(isReady);
+  const { autoRecap, dismissAuto } = useMonthlyOpening(isReady && !launchVisible);
 
   useEffect(() => {
     if (fontsSettled && !launchVisible) {
@@ -290,6 +293,7 @@ function RootLayoutNav() {
           <ToastHost />
           <IslandHost />
           <RedemptionCelebrationHost />
+          <MonthlyOpeningHost autoRecap={autoRecap} onDismissAuto={dismissAuto} />
           <NearbyCouponWatcher enabled={isReady && !launchVisible} />
 
           {launchVisible ? (

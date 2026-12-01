@@ -25,6 +25,13 @@ import { isSpendableCoupon, totalRemainingValue } from "@/lib/couponTotals";
 
 export type CelebrationScene = { kind: string; text: string; until: string | null };
 
+export type MonthlyCelebrationContext = {
+  monthKey?: string;
+  monthLabel?: string;
+  saved?: number;
+  clean?: boolean;
+};
+
 const shekels = (value: number) => `₪${Math.round(value).toLocaleString("en-US")}`;
 
 /**
@@ -34,7 +41,11 @@ const shekels = (value: number) => `₪${Math.round(value).toLocaleString("en-US
  * nothing, "25 קופונים בארנק" does. The numbers come from the wallet the widget
  * already has, so the headline can never disagree with the app.
  */
-export function celebrationHeadline(kind: string, coupons: DecryptedCoupon[]): string {
+export function celebrationHeadline(
+  kind: string,
+  coupons: DecryptedCoupon[],
+  monthlyContext?: MonthlyCelebrationContext
+): string {
   const spendable = coupons.filter(isSpendableCoupon);
   const walletValue = totalRemainingValue(coupons);
   // Same figure as the statistics screen: saved on what was actually spent.
@@ -54,11 +65,12 @@ export function celebrationHeadline(kind: string, coupons: DecryptedCoupon[]): s
       return `${spendable.length} קופונים בארנק!`;
     case "savings":
       return `חסכת ${shekels(lifetimeSavings)} עד היום`;
-    // TODO: monthly/streak have no field of their own yet — these read off the
-    // wallet so the scene is at least testable, and get real numbers when the
-    // triggers land.
-    case "monthly":
-      return `החודש חסכת ${shekels(lifetimeSavings / 12)}`;
+    case "monthly": {
+      const amount = Math.round(monthlyContext?.saved ?? lifetimeSavings);
+      const label = monthlyContext?.monthLabel;
+      const prefix = label ? `חסכת ב${label}` : "חסכת בחודש שעבר";
+      return `${prefix}\n${amount.toLocaleString("en-US")} ש״ח`;
+    }
     case "streak":
       return "3 שבועות ברצף של חיסכון";
     case "rescue":
@@ -86,7 +98,8 @@ export function celebrationHeadline(kind: string, coupons: DecryptedCoupon[]): s
 async function pickScene(
   coupons: DecryptedCoupon[],
   memberSince: string | null | undefined,
-  urgentDays: number | null
+  urgentDays: number | null,
+  monthlyContext?: MonthlyCelebrationContext
 ): Promise<{ kind: string; text: string; until: string | null } | null> {
   if (urgentDays !== null && urgentDays <= 2) return null;
 
@@ -108,7 +121,7 @@ async function pickScene(
     const end = celebrationEndsAt(stored);
     return {
       kind: stored.shownKind,
-      text: stored.shownText || celebrationHeadline(stored.shownKind, coupons),
+      text: stored.shownText || celebrationHeadline(stored.shownKind, coupons, monthlyContext),
       until: end === null ? null : new Date(end).toISOString(),
     };
   }
@@ -119,7 +132,10 @@ async function pickScene(
     stored.walletRecord == null && walletValue > 0
       ? await seedCelebrationBaseline(stored, walletValue, baselineCelebrationTokens(coupons))
       : stored;
-  const pick = pickCelebration(coupons, toCelebrationState(memory, memberSince));
+  const pick = pickCelebration(
+    coupons,
+    { ...toCelebrationState(memory, memberSince), previousMonthSaved: monthlyContext?.saved ?? null }
+  );
   if (!pick) {
     await noteWalletValue(memory, walletValue);
     return null;
@@ -129,7 +145,7 @@ async function pickScene(
   await rememberCelebration(memory, pick.kind, pick.token, walletValue, until);
   return {
     kind: pick.kind,
-    text: celebrationHeadline(pick.kind, coupons),
+    text: celebrationHeadline(pick.kind, coupons, monthlyContext),
     until: until.toISOString(),
   };
 }
@@ -148,9 +164,10 @@ let inFlight: Promise<CelebrationScene | null> | null = null;
 export function currentCelebration(
   coupons: DecryptedCoupon[],
   memberSince: string | null | undefined,
-  urgentDays: number | null
+  urgentDays: number | null,
+  monthlyContext?: MonthlyCelebrationContext
 ): Promise<CelebrationScene | null> {
   if (inFlight) return inFlight;
-  inFlight = pickScene(coupons, memberSince, urgentDays).finally(() => { inFlight = null; });
+  inFlight = pickScene(coupons, memberSince, urgentDays, monthlyContext).finally(() => { inFlight = null; });
   return inFlight;
 }

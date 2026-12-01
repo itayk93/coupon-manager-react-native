@@ -19,8 +19,10 @@ import { redemptionCelebration } from "@/lib/celebrationTrigger";
 import { rememberRedemption } from "@/lib/celebrationMemory";
 import { pushRedemptionCelebration } from "@/components/ui/CelebrationOverlay";
 import {
+  monthlySavingsBreakdown,
   savingsByMonth,
   savingsRate,
+  type MonthlyBreakdown,
   type TransactionLedgerRow,
   type UsageLedgerRow,
 } from "@/lib/couponSavings";
@@ -202,6 +204,34 @@ export function useSavingsByMonth(coupons: DecryptedCoupon[] = []) {
         ),
       ]);
       return savingsByMonth(coupons, usage, transactions);
+    },
+    enabled: !!user && coupons.length > 0,
+  });
+}
+
+/** Full monthly breakdown (saved, gifts, missing cost, top company, rescues). */
+export function useMonthlyBreakdown(coupons: DecryptedCoupon[] = []) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: [
+      "monthly_breakdown",
+      user?.id,
+      coupons.map((c) => `${c.id}:${couponUsedValue(c)}:${c.cost ?? "null"}:${c.status}`).join(","),
+    ],
+    queryFn: async (): Promise<Record<string, MonthlyBreakdown>> => {
+      const ids = coupons
+        .filter((c) => couponUsedValue(c) > 0 || (c.is_one_time && c.status === "נוצל"))
+        .map((c) => c.id);
+      if (ids.length === 0) return {};
+      const [usage, transactions] = await Promise.all([
+        fetchLedger<UsageLedgerRow>("coupon_usage", "id, coupon_id, timestamp, used_amount, details, action", ids),
+        fetchLedger<TransactionLedgerRow>(
+          "coupon_transaction",
+          "id, coupon_id, transaction_date, usage_amount, recharge_amount, location, source, reference_number",
+          ids
+        ),
+      ]);
+      return monthlySavingsBreakdown(coupons, usage, transactions);
     },
     enabled: !!user && coupons.length > 0,
   });

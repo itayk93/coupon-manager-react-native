@@ -127,6 +127,16 @@ struct CouponProvider: TimelineProvider {
         if payload.celebration != nil, let end = payload.celebrationEndDate, end > now {
             entries.append(CouponEntry(date: end, payload: payload))
         }
+        // Scheduled 1st-of-month recap window transitions exactly at Israel
+        // midnight without relying on OS refresh budget.
+        if let recap = payload.monthlyRecap {
+            if let start = recap.startsDate, start > now {
+                entries.append(CouponEntry(date: start, payload: payload))
+            }
+            if let end = recap.endsDate, end > now {
+                entries.append(CouponEntry(date: end, payload: payload))
+            }
+        }
         // The scene is derived from expiry dates, so give each coming midnight
         // its own entry: "tomorrow" becomes "today" even if the app stays shut
         // and WidgetKit's reload budget runs out.
@@ -326,7 +336,7 @@ private extension WidgetPayload {
     /// `pickScene` in the app. Checked at render time too: a scene written days
     /// ago must not hide "tomorrow" once the date has caught up with it.
     func showsCelebration(at date: Date) -> Bool {
-        guard activeCelebration(at: date) != nil else { return false }
+        guard activeMonthlyRecap(at: date) != nil || activeCelebration(at: date) != nil else { return false }
         return (mostUrgent(at: date)?.days ?? Int.max) > 2
     }
 }
@@ -766,14 +776,27 @@ enum CelebrationScene {
 
 struct CouponCelebrationSmallView: View {
     let payload: WidgetPayload
+    var date: Date = Date()
 
     @Environment(\.widgetRenderingMode) private var renderingMode
 
-    private var kind: String { payload.celebration ?? "anniversary" }
+    private var activeRecap: WidgetMonthlyRecap? { payload.activeMonthlyRecap(at: date) }
+    private var kind: String { activeRecap != nil ? "monthly" : (payload.celebration ?? "anniversary") }
+
+    private static func formatShekels(_ value: Double) -> String {
+        let f = NumberFormatter()
+        f.numberStyle = .decimal
+        f.maximumFractionDigits = 0
+        return f.string(from: NSNumber(value: Int(round(value)))) ?? "\(Int(round(value)))"
+    }
 
     /// The app fills the headline in with real numbers; the baked-in string is
     /// only a fallback for a payload written by an older build.
     private var headline: String {
+        if let recap = activeRecap {
+            let amount = Self.formatShekels(recap.saved)
+            return "חסכת ב\(recap.monthLabel)\n\(amount) ש״ח"
+        }
         let text = payload.celebrationText?.trimmingCharacters(in: .whitespacesAndNewlines)
         if let text, !text.isEmpty { return text }
         return CelebrationScene.headline(kind)
@@ -790,12 +813,18 @@ struct CouponCelebrationSmallView: View {
         return (lines.first ?? headline, bottom)
     }
 
-    /// Money milestones belong on the statistics screen — that is where the
-    /// number the headline just quoted is broken down.
+    /// Money milestones belong on the statistics screen; monthly recap opens
+    /// directly to that month's recap page.
     private var destinationURL: URL {
         let path: String
         switch kind {
-        case "redeemed", "rescue", "savings", "monthly", "milestone": path = "statistics"
+        case "monthly":
+            if let recap = activeRecap {
+                path = "monthly-recap?month=\(recap.monthKey)"
+            } else {
+                path = "monthly-recap"
+            }
+        case "redeemed", "rescue", "savings", "milestone": path = "statistics"
         case "referral": path = "referral-program"
         default: path = ""
         }
@@ -859,7 +888,7 @@ struct CouponWidgetEntryView: View {
             case .systemLarge: CouponLargeView(payload: entry.payload, date: entry.date)
             default:
                 if entry.payload.showsCelebration(at: entry.date) {
-                    CouponCelebrationSmallView(payload: entry.payload)
+                    CouponCelebrationSmallView(payload: entry.payload, date: entry.date)
                 } else {
                     CouponMascotSmallView(payload: entry.payload, date: entry.date)
                 }
@@ -875,7 +904,7 @@ struct CouponMascotEntryView: View {
     var body: some View {
         Group {
             if entry.payload.showsCelebration(at: entry.date) {
-                CouponCelebrationSmallView(payload: entry.payload)
+                CouponCelebrationSmallView(payload: entry.payload, date: entry.date)
             } else {
                 CouponMascotSmallView(payload: entry.payload, date: entry.date)
             }
@@ -948,7 +977,7 @@ struct MerchantWidgetVisualPreviews: PreviewProvider {
             totalRemainingValue: longText ? 123456 : 3240,
             coupons: coupons, urgentCoupon: nil, urgentDaysRemaining: nil,
             upcoming: nil, mascotTier: nil, expiringCount: nil, expiringIds: nil,
-            celebration: nil, celebrationText: nil, celebrationUntil: nil
+            celebration: nil, celebrationText: nil, celebrationUntil: nil, monthlyRecap: nil
         )
     }
 

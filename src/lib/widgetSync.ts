@@ -1,12 +1,23 @@
 import { expiringWidgetCoupons } from "./widgetExpiry";
 import { loadWidgetDebugOverride } from "./widgetDebugOverride";
-import { celebrationHeadline, currentCelebration } from "./celebrationScene";
+import { celebrationHeadline, currentCelebration, type MonthlyCelebrationContext } from "./celebrationScene";
+import { expiredInMonth } from "./celebrationTrigger";
+import {
+  israelDayOfMonth,
+  israelMidnightInstant,
+  israelMonthLabel,
+  israelYearMonth,
+  nextYearMonth,
+  parseYearMonth,
+  previousYearMonth,
+} from "./israelTime";
 import type { DecryptedCoupon } from "@/types/coupon";
 import { prepareWidgetLogos } from "@/lib/widgetLogos";
 import { couponRemainingValue, isSpendableCoupon, totalRemainingValue } from "@/lib/couponTotals";
 import { MAX_WIDGET_COUPONS, widgetSelection } from "@/lib/widgetSelection";
 import {
   setWidgetData,
+  type WidgetMonthlyRecap,
   type WidgetPayload,
   type WidgetCouponPayload,
 } from "../../modules/coupon-widget";
@@ -98,6 +109,44 @@ export function buildWidgetPayload(coupons: DecryptedCoupon[]): WidgetPayload {
     celebration: null,
     celebrationText: null,
     celebrationUntil: null,
+    monthlyRecap: null,
+  };
+}
+
+/**
+ * Computes the scheduled 1st-of-month recap window for the widget.
+ * On the 1st of the month (Israel), covers [1st 00:00, 2nd 00:00) for last month.
+ * On any other day, pre-schedules [next 1st 00:00, next 2nd 00:00) for the
+ * current month so the widget flips at midnight without needing the app open.
+ */
+export function buildWidgetMonthlyRecap(
+  coupons: DecryptedCoupon[],
+  savingsByMonthMap: Record<string, number> | undefined,
+  now: Date = new Date()
+): WidgetMonthlyRecap | null {
+  if (!savingsByMonthMap) return null;
+  const currentYm = israelYearMonth(now);
+  const isFirst = israelDayOfMonth(now) === 1;
+  const targetYm = isFirst ? previousYearMonth(currentYm) : currentYm;
+  const displayYm = isFirst ? currentYm : nextYearMonth(currentYm);
+  const parsed = parseYearMonth(displayYm);
+  if (!parsed) return null;
+
+  const saved = Math.round(savingsByMonthMap[targetYm] ?? 0);
+  if (saved <= 0) return null;
+
+  const previousSaved = Math.round(savingsByMonthMap[previousYearMonth(targetYm)] ?? 0);
+  const startsAt = israelMidnightInstant(parsed.year, parsed.month, 1).toISOString();
+  const endsAt = israelMidnightInstant(parsed.year, parsed.month, 2).toISOString();
+
+  return {
+    monthKey: targetYm,
+    monthLabel: israelMonthLabel(targetYm, false),
+    saved,
+    previousSaved,
+    clean: expiredInMonth(coupons, targetYm) === 0,
+    startsAt,
+    endsAt,
   };
 }
 
@@ -205,7 +254,8 @@ export async function syncWidget(
   imagePathByCompany: Record<string, string | null> = {},
   /** The user's signup date, so an anniversary can be recognised. */
   memberSince: string | null = null,
-  mayWrite: () => boolean | Promise<boolean> = () => true
+  mayWrite: () => boolean | Promise<boolean> = () => true,
+  savingsByMonthMap?: Record<string, number>
 ): Promise<void> {
   // Admin debug: a forced state pins the widget until it is cleared, so real
   // coupon changes must not overwrite it.
@@ -217,19 +267,29 @@ export async function syncWidget(
   }
 
   const base = buildWidgetPayload(coupons);
-  const celebration = await currentCelebration(coupons, memberSince, base.urgentDaysRemaining ?? null);
+  const prevYm = previousYearMonth(israelYearMonth());
+  const prevSaved = savingsByMonthMap?.[prevYm];
+  const monthlyContext: MonthlyCelebrationContext | undefined =
+    prevSaved != null
+      ? { monthKey: prevYm, monthLabel: israelMonthLabel(prevYm, false), saved: prevSaved }
+      : undefined;
+  const celebration = await currentCelebration(coupons, memberSince, base.urgentDaysRemaining ?? null, monthlyContext);
+  const monthlyRecap = buildWidgetMonthlyRecap(coupons, savingsByMonthMap);
 
   // The expiry fields stay in: the widget drops the scene by itself at
   // `celebrationUntil`, and must fall back to the right mascot without waiting
   // for the app to be opened again.
-  const payload: WidgetPayload = celebration
-    ? {
-        ...base,
-        celebration: celebration.kind,
-        celebrationText: celebration.text,
-        celebrationUntil: celebration.until,
-      }
-    : base;
+  const payload: WidgetPayload = {
+    ...base,
+    monthlyRecap,
+    ...(celebration
+      ? {
+          celebration: celebration.kind,
+          celebrationText: celebration.text,
+          celebrationUntil: celebration.until,
+        }
+      : {}),
+  };
 
   if (!await mayWrite()) return;
   setWidgetData(payload);

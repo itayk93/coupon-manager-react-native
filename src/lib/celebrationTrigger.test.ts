@@ -116,24 +116,33 @@ describe("pickCelebration", () => {
     expect(pick?.kind).toBe("anniversary");
   });
 
-  it("only offers the monthly recap at the start of a month", () => {
-    // One coupon expired unused, so the clean-month scene is off the table and
-    // the recap is the only month-start candidate left.
-    const wallet = [coupon({ value: 100, cost: 90, used_value: 50 }), coupon({ id: 2, expiration: "2026-06-01" })];
-    expect(pickCelebration(wallet, { walletRecord: 99_999 }, MID_MONTH)).toBeNull();
-    expect(pickCelebration(wallet, { walletRecord: 99_999 }, MONTH_START)?.kind).toBe("monthly");
+  it("only offers the monthly recap at the start of a month when previous month had savings", () => {
+    const wallet = [coupon({ value: 100, cost: 90, used_value: 50 }), coupon({ id: 2, expiration: "2026-05-01" })];
+    expect(pickCelebration(wallet, { walletRecord: 99_999, previousMonthSaved: 120 }, MID_MONTH)).toBeNull();
+    expect(pickCelebration(wallet, { walletRecord: 99_999, previousMonthSaved: 120 }, MONTH_START)).toEqual({
+      kind: "monthly",
+      token: "monthly:2026-05",
+    });
   });
 
-  it("celebrates a clean month when nothing expired unused", () => {
+  it("celebrates a clean month when nothing expired unused in the previous month", () => {
     const wallet = [coupon({ value: 100, cost: 90 })];
     const pick = pickCelebration(wallet, { walletRecord: 99_999 }, MONTH_START);
-    expect(pick).toEqual({ kind: "clean", token: "clean:2026-6" });
+    expect(pick).toEqual({ kind: "clean", token: "clean:2026-05" });
   });
 
-  it("skips the clean-month scene when a coupon expired unused", () => {
-    const wallet = [coupon({ value: 100, cost: 90, expiration: "2026-06-01" })];
+  it("skips the clean-month scene when a coupon expired unused in the previous month", () => {
+    const wallet = [coupon({ value: 100, cost: 90, expiration: "2026-05-15" })];
     const pick = pickCelebration(wallet, { walletRecord: 99_999 }, MONTH_START);
     expect(pick?.kind).not.toBe("clean");
+  });
+
+  it("gives monthly priority over clean and milestone on days 1..3", () => {
+    const wallet = Array.from({ length: 5 }, (_, i) => coupon({ id: i + 1, value: 100, cost: 80 }));
+    const day3 = new Date(2026, 5, 3, 12, 0, 0);
+    const day4 = new Date(2026, 5, 4, 12, 0, 0);
+    expect(pickCelebration(wallet, { walletRecord: 99_999, previousMonthSaved: 200 }, day3)?.kind).toBe("monthly");
+    expect(pickCelebration(wallet, { walletRecord: 99_999, previousMonthSaved: 200 }, day4)?.kind).toBe("milestone");
   });
 });
 

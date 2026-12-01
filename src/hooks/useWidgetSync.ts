@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useCoupons } from "@/hooks/useCoupons";
 import { useCompanies } from "@/hooks/useCompanies";
 import { useProfile } from "@/hooks/useProfile";
+import { useSavingsByMonth } from "@/hooks/useCouponUsage";
 import { startWidgetBackgroundRefresh, stopWidgetBackgroundRefresh, widgetWriteGuard } from "@/lib/widgetBackgroundTask";
 import { syncWidget } from "@/lib/widgetSync";
 import { clearWidgetData, isWidgetSupported } from "../../modules/coupon-widget";
@@ -24,6 +25,7 @@ export function useWidgetSync() {
   // Only used to recognise a signup anniversary; a missing profile just means
   // that one scene never fires.
   const { data: profile } = useProfile();
+  const { data: savingsMonths } = useSavingsByMonth(coupons);
 
   // company name -> companies.image_path, for logo resolution in the widget.
   const imagePathByCompany = useMemo(() => {
@@ -49,9 +51,9 @@ export function useWidgetSync() {
     let active = true;
     void startWidgetBackgroundRefresh().then(() => registerWidgetNotificationTask()).catch(() => {});
     const mayWrite = widgetWriteGuard();
-    if (coupons) void syncWidget(coupons, imagePathByCompany, profile?.created_at ?? null, () => active && mayWrite());
+    if (coupons) void syncWidget(coupons, imagePathByCompany, profile?.created_at ?? null, () => active && mayWrite(), savingsMonths);
     return () => { active = false; };
-  }, [isLoading, user, coupons, imagePathByCompany, profile?.created_at]);
+  }, [isLoading, user, coupons, imagePathByCompany, profile?.created_at, savingsMonths]);
 
   // A server push can arrive after a web/provider mutation while the native
   // wallet is still fresh in React Query. Alert delivery alone never updated

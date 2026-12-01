@@ -36,6 +36,7 @@ import { isCouponExpired, isCouponUsed, couponUsedValue } from "@/lib/couponTota
 import { useCouponSales } from "@/hooks/useCouponSales";
 import { Kuponi } from "@/components/ui/Kuponi";
 import { useSavingsByMonth } from "@/hooks/useCouponUsage";
+import { israelMonthLabel, israelYearMonth, shiftYearMonth } from "@/lib/israelTime";
 import { isReceivedCoupon, totalRealizedSavings } from "@/lib/couponSavings";
 
 /** Space between the four figures at the top, in points. */
@@ -110,13 +111,13 @@ export function StatisticsScreen() {
   // "חיסכון חודשי" — money saved in each of the last six months, dated by when
   // it was spent rather than by when the coupon was added.
   const monthlyTrend = useMemo(() => {
-    const now = new Date();
+    const currentYm = israelYearMonth();
     const months = Array.from({ length: 6 }, (_, i) => {
-      const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
+      const key = shiftYearMonth(currentYm, -(5 - i));
       return {
-        key: `${d.getFullYear()}-${d.getMonth()}`,
-        shortLabel: d.toLocaleDateString("he-IL", { month: "short" }),
-        fullLabel: d.toLocaleDateString("he-IL", { month: "long", year: "numeric" }),
+        key,
+        shortLabel: israelMonthLabel(key, false).slice(0, 3),
+        fullLabel: israelMonthLabel(key, true),
         value: 0,
       };
     });
@@ -249,6 +250,13 @@ export function StatisticsScreen() {
         {/* Monthly savings */}
         <View style={[styles.sectionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           <View style={styles.sectionHeader}>
+            <TouchableOpacity
+              onPress={() => router.push("/monthly-recaps")}
+              accessibilityRole="button"
+              style={{ flexDirection: "row-reverse", alignItems: "center", gap: 2 }}
+            >
+              <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: theme.primary }}>לכל הסיכומים</Text>
+            </TouchableOpacity>
             <Text style={[styles.sectionTitle, { color: theme.text }]}>חיסכון חודשי</Text>
           </View>
 

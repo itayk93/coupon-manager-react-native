@@ -23,6 +23,16 @@ export type WidgetCouponPayload = {
   purpose?: string | null;
 };
 
+export type WidgetMonthlyRecap = {
+  monthKey: string;
+  monthLabel: string;
+  saved: number;
+  previousSaved: number;
+  clean: boolean;
+  startsAt: string;
+  endsAt: string;
+};
+
 /**
  * Everything the widget renders. The app precomputes it so the native side is
  * pure presentation — no network, no crypto, no business rules.
@@ -62,6 +72,8 @@ export type WidgetPayload = {
    * scene still ends on time when the app is not opened again.
    */
   celebrationUntil?: string | null;
+  /** Scheduled 1st-of-month recap window (Israel midnight to midnight). */
+  monthlyRecap?: WidgetMonthlyRecap | null;
 };
 
 export const EMPTY_WIDGET_PAYLOAD: WidgetPayload = {
@@ -79,6 +91,7 @@ export const EMPTY_WIDGET_PAYLOAD: WidgetPayload = {
   celebration: null,
   celebrationText: null,
   celebrationUntil: null,
+  monthlyRecap: null,
 };
 
 type CouponWidgetNativeModule = {

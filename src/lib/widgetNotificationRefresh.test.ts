@@ -19,6 +19,7 @@ vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: state.user, i
 vi.mock("@/hooks/useCoupons", () => ({ useCoupons: () => ({}) }));
 vi.mock("@/hooks/useCompanies", () => ({ useCompanies: () => ({}) }));
 vi.mock("@/hooks/useProfile", () => ({ useProfile: () => ({}) }));
+vi.mock("@/hooks/useCouponUsage", () => ({ useSavingsByMonth: () => ({}) }));
 vi.mock("@/lib/widgetNotificationTask", () => ({ registerWidgetNotificationTask: vi.fn(async () => {}) }));
 vi.mock("@/lib/widgetBackgroundTask", () => ({ startWidgetBackgroundRefresh: async () => {}, stopWidgetBackgroundRefresh: async () => {}, widgetWriteGuard: () => () => true }));
 vi.mock("@/lib/widgetSync", () => ({ syncWidget: vi.fn() }));

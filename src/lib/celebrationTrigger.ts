@@ -1,6 +1,17 @@
 import type { DecryptedCoupon } from "@/types/coupon";
 import { couponRemainingValue, isSpendableCoupon, totalRemainingValue } from "./couponTotals";
 import { isGiftCoupon, totalRealizedSavings } from "./couponSavings";
+import {
+  endOfIsraelDay,
+  israelDayOfMonth,
+  israelDaysUntil,
+  israelMidnightInstant,
+  israelMonthBounds,
+  israelYearMonth,
+  previousYearMonth,
+} from "./israelTime";
+
+export { endOfIsraelDay };
 
 /**
  * Which celebration scene, if any, the home-screen widget should show today.
@@ -27,6 +38,8 @@ export type CelebrationState = {
   walletRecord?: number | null;
   /** `kind:token` strings already celebrated — one entry per milestone reached. */
   celebrated?: string[];
+  /** Previous Israel calendar month realized savings, for days 1..3 monthly trigger. */
+  previousMonthSaved?: number | null;
 };
 
 export type CelebrationPick = {
@@ -98,17 +111,22 @@ export function baselineCelebrationTokens(coupons: DecryptedCoupon[]): string[] 
   return tokens;
 }
 
-/** Spendable coupons that expired before today without being fully used. */
-function expiredThisMonth(coupons: DecryptedCoupon[], now: Date): number {
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-  const today = startOfDay(now);
+/** Spendable coupons that expired inside `yearMonth` (Israel calendar) with money still on them. */
+export function expiredInMonth(coupons: DecryptedCoupon[], yearMonth: string): number {
+  const { startMs, endMs } = israelMonthBounds(yearMonth);
   return coupons.filter((coupon) => {
     if (coupon.status === "נוצל") return false;
     if (couponRemainingValue(coupon) <= 0) return false;
+    if (!coupon.expiration) return false;
+    const match = coupon.expiration.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (match) {
+      const expMs = israelMidnightInstant(Number(match[1]), Number(match[2]), Number(match[3])).getTime();
+      return expMs >= startMs && expMs < endMs;
+    }
     const end = parseDateOnly(coupon.expiration);
     if (!end) return false;
-    const day = startOfDay(end);
-    return day >= monthStart && day < today;
+    const ms = end.getTime();
+    return ms >= startMs && ms < endMs;
   }).length;
 }
 
@@ -149,86 +167,38 @@ export function pickCelebration(
     candidates.push({ kind: "record", token: `record:${walletShekels}` });
   }
 
+  const dayOfMonth = israelDayOfMonth(now);
+  const currentYm = israelYearMonth(now);
+  const prevYm = previousYearMonth(currentYm);
+
+  // Only in the first three days of a month (Israel time), looking at the
+  // completed previous month. "monthly" outranks "clean" and "milestone".
+  if (dayOfMonth <= 3) {
+    const prevSaved = state.previousMonthSaved ?? 0;
+    if (prevSaved > 0) {
+      candidates.push({ kind: "monthly", token: `monthly:${prevYm}` });
+    }
+    if (spendable.length > 0 && expiredInMonth(coupons, prevYm) === 0) {
+      candidates.push({ kind: "clean", token: `clean:${prevYm}` });
+    }
+  }
+
   const countStep = reachedStep(spendable.length, COUNT_STEPS);
   if (countStep) candidates.push({ kind: "milestone", token: `milestone:${countStep}` });
 
   const savingsStep = reachedStep(lifetimeSavings(coupons), SAVINGS_STEPS);
   if (savingsStep) candidates.push({ kind: "savings", token: `savings:${savingsStep}` });
 
-  const monthToken = `${now.getFullYear()}-${now.getMonth() + 1}`;
-  // Only in the first three days of a month, and only once that month.
-  if (now.getDate() <= 3) {
-    if (spendable.length > 0 && expiredThisMonth(coupons, now) === 0) {
-      candidates.push({ kind: "clean", token: `clean:${monthToken}` });
-    }
-    if (lifetimeSavings(coupons) > 0) {
-      candidates.push({ kind: "monthly", token: `monthly:${monthToken}` });
-    }
-  }
-
   return candidates.find((candidate) => !seen.has(candidate.token)) ?? null;
 }
 
 // ------------------------------------------------------------- redemption
-
-const ISRAEL_TZ = "Asia/Jerusalem";
 
 /** A coupon spent this close to its expiry was rescued, not just used. */
 export const RESCUE_WINDOW_DAYS = 3;
 
 /** Longest company name the small widget headline can carry before wrapping badly. */
 const MAX_COMPANY_CHARS = 18;
-
-/** Israel wall-clock date parts for an instant, or null when Intl cannot say. */
-function israelParts(now: Date): { y: number; m: number; d: number; offsetMs: number } | null {
-  try {
-    const parts: Record<string, string> = {};
-    new Intl.DateTimeFormat("en-US", {
-      timeZone: ISRAEL_TZ,
-      hourCycle: "h23",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    })
-      .formatToParts(now)
-      .forEach((part) => {
-        parts[part.type] = part.value;
-      });
-    const y = Number(parts.year);
-    const m = Number(parts.month);
-    const d = Number(parts.day);
-    const wallAsUtc = Date.UTC(y, m - 1, d, Number(parts.hour) % 24, Number(parts.minute), Number(parts.second));
-    if (!Number.isFinite(wallAsUtc)) return null;
-    return { y, m, d, offsetMs: wallAsUtc - Math.floor(now.getTime() / 1000) * 1000 };
-  } catch {
-    return null;
-  }
-}
-
-/**
- * The next 00:00 in Israel. Israel changes clocks at 02:00, never between an
- * afternoon and the following midnight, so today's offset holds until then.
- */
-export function endOfIsraelDay(now: Date = new Date()): Date {
-  const parts = israelParts(now);
-  if (!parts) return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  return new Date(Date.UTC(parts.y, parts.m - 1, parts.d + 1) - parts.offsetMs);
-}
-
-/** Whole days from today (Israel) to a yyyy-MM-dd expiry. Negative = already past. */
-function israelDaysUntil(expiration: string | null | undefined, now: Date): number | null {
-  const match = expiration?.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (!match) return null;
-  const parts = israelParts(now);
-  const today = parts
-    ? Date.UTC(parts.y, parts.m - 1, parts.d)
-    : Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  const end = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-  return Math.round((end - today) / 86_400_000);
-}
 
 export type RedeemedCoupon = {
   company?: string | null;

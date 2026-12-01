@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useCoupons } from "@/hooks/useCoupons";
 import { useProfile } from "@/hooks/useProfile";
+import { useSavingsByMonth } from "@/hooks/useCouponUsage";
 import { currentCelebration, type CelebrationScene } from "@/lib/celebrationScene";
+import { israelMonthLabel, israelYearMonth, previousYearMonth } from "@/lib/israelTime";
 import { buildWidgetPayload } from "@/lib/widgetSync";
 
 /**
@@ -15,6 +17,7 @@ import { buildWidgetPayload } from "@/lib/widgetSync";
 export function useCelebration(): CelebrationScene | null {
   const { data: coupons } = useCoupons();
   const { data: profile } = useProfile();
+  const { data: savingsMonths } = useSavingsByMonth(coupons);
   const [scene, setScene] = useState<CelebrationScene | null>(null);
 
   // The same figure the widget uses, so the two can never disagree about
@@ -24,15 +27,21 @@ export function useCelebration(): CelebrationScene | null {
     [coupons]
   );
   const memberSince = profile?.created_at ?? null;
+  const prevYm = previousYearMonth(israelYearMonth());
+  const prevSaved = savingsMonths?.[prevYm];
 
   useEffect(() => {
     if (!coupons) return;
     let alive = true;
-    void currentCelebration(coupons, memberSince, urgentDays)
+    const monthlyContext =
+      prevSaved != null
+        ? { monthKey: prevYm, monthLabel: israelMonthLabel(prevYm, false), saved: prevSaved }
+        : undefined;
+    void currentCelebration(coupons, memberSince, urgentDays, monthlyContext)
       .then((next) => { if (alive) setScene(next); })
       .catch(() => { if (alive) setScene(null); });
     return () => { alive = false; };
-  }, [coupons, memberSince, urgentDays]);
+  }, [coupons, memberSince, urgentDays, prevYm, prevSaved]);
 
   // A scene ends at local midnight; drop it without waiting for a remount.
   useEffect(() => {

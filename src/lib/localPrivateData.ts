@@ -14,6 +14,7 @@ const ACCOUNT_KEYS = [
   "expiring_banner_dismissal",
   "widget_debug_state",
   "widget_celebrations:v1",
+  "monthly_recap_last_seen:v1",
 ] as const;
 
 const IDENTITY_PREFIXES = [

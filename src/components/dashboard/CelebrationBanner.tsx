@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { X } from "lucide-react-native";
 import { useCelebration } from "@/hooks/useCelebration";
 import { useAppTheme } from "@/contexts/ThemeContext";
+import { israelYearMonth, previousYearMonth } from "@/lib/israelTime";
 import { fonts } from "@/lib/theme";
 
 /**
@@ -49,7 +50,12 @@ export function CelebrationBanner() {
   return (
     <TouchableOpacity
       activeOpacity={0.9}
-      onPress={() => router.push(DESTINATION[scene.kind] ?? "/milestones")}
+      onPress={() => {
+        const dest = scene.kind === "monthly"
+          ? `/monthly-recap?month=${previousYearMonth(israelYearMonth())}`
+          : (DESTINATION[scene.kind] ?? "/milestones");
+        router.push(dest as any);
+      }}
       accessibilityRole="button"
       accessibilityLabel={`${scene.text}. מעבר לפירוט`}
       style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}

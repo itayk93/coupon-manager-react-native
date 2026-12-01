@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   giftValueUsed,
+  isExplicitGiftCoupon,
   isGiftCoupon,
+  isMissingCostCoupon,
+  monthlySavingsBreakdown,
   realizedSavings,
   savingsByMonth,
   spendEvents,
@@ -54,13 +57,64 @@ describe("spendEvents", () => {
 });
 
 describe("savingsByMonth", () => {
-  it("puts each month's saving where the money was spent, and leaves gifts out", () => {
+  it("puts each month's saving where the money was spent (YYYY-MM Israel), and leaves gifts out", () => {
     const gift = { id: 2, value: 100, cost: 0, used_value: 100, date_added: "2026-03-01T10:00:00" };
     const months = savingsByMonth(
       [bought, gift],
       [{ coupon_id: 1, timestamp: "2026-03-05T12:00:00", used_amount: 50, details: "x", action: null }],
       []
     );
-    expect(months).toEqual({ "2026-2": 10 });
+    expect(months).toEqual({ "2026-03": 10 });
+  });
+
+  it("uses Asia/Jerusalem boundaries so 22:30 UTC on Nov 30 belongs to December", () => {
+    const c = { id: 10, value: 100, cost: 80, used_value: 100, date_added: "2026-11-01T10:00:00Z" };
+    const months = savingsByMonth(
+      [c],
+      [{ coupon_id: 10, timestamp: "2026-11-30T22:30:00Z", used_amount: 100, details: "שימוש", action: null }],
+      []
+    );
+    expect(months).toEqual({ "2026-12": 20 });
+  });
+
+  it("invariant: sum of all months equals totalRealizedSavings", () => {
+    const c1 = { id: 1, value: 200, cost: 150, used_value: 120, date_added: "2026-05-01T10:00:00Z" };
+    const c2 = { id: 2, value: 100, cost: 70, used_value: 100, date_added: "2026-06-01T10:00:00Z" };
+    const c3 = { id: 3, value: 100, cost: 0, used_value: 50, date_added: "2026-06-01T10:00:00Z" };
+    const coupons = [c1, c2, c3];
+    const months = savingsByMonth(
+      coupons,
+      [{ coupon_id: 1, timestamp: "2026-05-10T10:00:00Z", used_amount: 40, details: "שימוש", action: null }],
+      []
+    );
+    const sum = Object.values(months).reduce((a, b) => a + b, 0);
+    expect(sum).toBeCloseTo(totalRealizedSavings(coupons), 6);
+  });
+});
+
+describe("monthlySavingsBreakdown", () => {
+  it("distinguishes explicit gift (cost=0) from missing cost (cost=null) and tracks one-time + top company", () => {
+    const gift = { id: 1, company: "מתנה", value: 100, cost: 0, used_value: 60, date_added: "2026-11-01T10:00:00Z" };
+    const missing = { id: 2, company: "ללא עלות", value: 100, cost: null, used_value: 40, date_added: "2026-11-02T10:00:00Z" };
+    const oneTime = { id: 3, company: "חד פעמי", value: 0, cost: null, used_value: 0, is_one_time: true, status: "נוצל", date_added: "2026-11-03T10:00:00Z" };
+    const b1 = { id: 4, company: "רמי לוי", value: 200, cost: 160, used_value: 100, date_added: "2026-11-04T10:00:00Z", expiration: "2026-11-12" };
+
+    expect(isExplicitGiftCoupon(gift)).toBe(true);
+    expect(isMissingCostCoupon(gift)).toBe(false);
+    expect(isMissingCostCoupon(missing)).toBe(true);
+
+    const breakdown = monthlySavingsBreakdown(
+      [gift, missing, oneTime, b1],
+      [{ coupon_id: 4, timestamp: "2026-11-10T10:00:00Z", used_amount: 100, details: "שימוש", action: null }],
+      []
+    );
+    const nov = breakdown["2026-11"];
+    expect(nov.saved).toBeCloseTo(20, 6);
+    expect(nov.giftsUsed).toBe(60);
+    expect(nov.missingCostCount).toBe(1);
+    expect(nov.missingCostValue).toBe(40);
+    expect(nov.oneTimeCount).toBe(1);
+    expect(nov.rescuedCount).toBe(1);
+    expect(nov.topCompany).toBe("רמי לוי");
   });
 });
