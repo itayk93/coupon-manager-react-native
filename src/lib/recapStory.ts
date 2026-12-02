@@ -121,7 +121,7 @@ export function pickPersonality(recap: MonthlyRecap): Personality {
     return { title: "מנצל אלוף", line: "שום דבר לא הלך לאיבוד, וכל קופון עבד בשבילך.", mascot: "trophy" };
   }
   if (recap.delta > 0 && recap.previousSaved > 0) {
-    return { title: "במגמת עלייה", line: "כל חודש חזק יותר מקודמו. הבנק לא יודע מה פוגע בו.", mascot: "hop" };
+    return { title: "במגמת עלייה", line: "כל חודש חזק יותר מקודמו. הבנק לא יודע מה פוגע בו.", mascot: "approve" };
   }
   if (recap.giftsUsed > recap.saved && recap.giftsUsed > 0) {
     return { title: "אספן המתנות", line: "החודש הזה הרווחת בעיקר ממה שאחרים נתנו לך.", mascot: "gift" };
@@ -201,7 +201,7 @@ export function buildMonthlyStory(recap: MonthlyRecap): RecapStory {
     palette: PALETTES.indigo,
     title: `הסיכום של ${recap.label}`,
     subtitle: "חודש שלם של קופונים, בכמה קלפים. מוכן?",
-    mascot: "hop",
+    mascot: "scanning",
   });
 
   if (!quiet && recap.saved > 0) {
