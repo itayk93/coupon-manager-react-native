@@ -48,6 +48,32 @@ const CLOSING_ART = require("../../../assets/recap/kuponi-confetti-wave.png");
  *  still art below. */
 const HERO_VIDEO = require("../../../assets/recap/hero-loop.mp4");
 
+/** One ambient silk loop per scene world, generated with Google's Omni (Flow)
+ *  from gradient art in each scene's palette, crossfaded into seamless
+ *  forward-only loops. The video is the scene's backdrop; live text and art
+ *  stay on top, and reduced motion keeps the flat gradient + still art. */
+const SCENE_VIDEOS = {
+  intro: require("../../../assets/recap/intro-loop.mp4"),
+  gifts: require("../../../assets/recap/gifts-loop.mp4"),
+  compare: require("../../../assets/recap/compare-loop.mp4"),
+  topCompany: require("../../../assets/recap/topCompany-loop.mp4"),
+  stats: require("../../../assets/recap/stats-loop.mp4"),
+  personality: require("../../../assets/recap/personality-loop.mp4"),
+  closing: require("../../../assets/recap/closing-loop.mp4"),
+} as const;
+const LOST_VIDEOS = {
+  clean: require("../../../assets/recap/lost-gold-loop.mp4"),
+  lost: require("../../../assets/recap/lost-crimson-loop.mp4"),
+} as const;
+
+/** The video backdrop for a scene, or null when the scene keeps its flat world. */
+function sceneVideoSource(scene: StoryScene): number | null {
+  if (scene.kind === "lost") return scene.clean ? LOST_VIDEOS.clean : LOST_VIDEOS.lost;
+  if (scene.kind === "hero") return scene.amount > 0 ? HERO_VIDEO : null;
+  if (scene.kind in SCENE_VIDEOS) return SCENE_VIDEOS[scene.kind as keyof typeof SCENE_VIDEOS];
+  return null;
+}
+
 const TICK_MS = 50;
 
 function hapticSelect() {
@@ -276,8 +302,8 @@ function ConfettiDrift() {
 /** The hero's video centerpiece: Kuponi's celebration as a full-bleed
  *  muted loop behind the live text. Replaces the static art, rays and coin
  *  burst on the money hero scene. */
-function HeroVideo() {
-  const player = useVideoPlayer(HERO_VIDEO, (p) => {
+function SceneVideo({ source }: { source: number }) {
+  const player = useVideoPlayer(source, (p) => {
     p.loop = true;
     p.muted = true;
     p.play();
@@ -296,8 +322,9 @@ function HeroVideo() {
  * loops are transform/opacity only, and everything rests under reduced
  * motion.
  */
-function SceneBackdrop({ scene, reducedMotion }: { scene: StoryScene; reducedMotion: boolean }) {
-  if (reducedMotion) return null;
+function SceneBackdrop({ scene, reducedMotion, hasVideo }: { scene: StoryScene; reducedMotion: boolean; hasVideo: boolean }) {
+  // A video backdrop already carries the motion, so the code-made layer rests.
+  if (reducedMotion || hasVideo) return null;
   const c = scene.palette.onBackground;
   switch (scene.kind) {
     case "intro":
@@ -773,6 +800,7 @@ export function RecapStoryPlayer({
   const [reducedMotion, setReducedMotion] = useState(false);
   const total = story.scenes.length;
   const scene = story.scenes[Math.min(stage, total - 1)];
+  const videoSource = reducedMotion ? null : sceneVideoSource(scene);
   const sceneMs = sceneDurationMs(scene.kind);
   const heroDone = useRef(false);
 
@@ -843,8 +871,8 @@ export function RecapStoryPlayer({
         <LinearGradient colors={scene.palette.background} style={StyleSheet.absoluteFill} />
       </Animated.View>
       <Ambient palette={scene.palette} reducedMotion={reducedMotion} />
-      <SceneBackdrop scene={scene} reducedMotion={reducedMotion} />
-      {scene.kind === "hero" && scene.amount > 0 && !reducedMotion && <HeroVideo />}
+      <SceneBackdrop scene={scene} reducedMotion={reducedMotion} hasVideo={videoSource != null} />
+      {videoSource != null && <SceneVideo key={`video-${story.key}-${stage}`} source={videoSource} />}
       <SafeAreaView style={styles.safe}>
         <View style={styles.progressRow}>
           {story.scenes.map((s, idx) => (
