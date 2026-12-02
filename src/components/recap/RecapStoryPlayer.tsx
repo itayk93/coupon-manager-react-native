@@ -14,6 +14,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { useVideoPlayer, VideoView } from "expo-video";
+import { useEventListener } from "expo";
 import * as Haptics from "expo-haptics";
 import Animated, {
   Easing,
@@ -282,7 +283,12 @@ function HeroVideo() {
     p.muted = true;
     p.play();
   });
-  return <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} pointerEvents="none" />;
+  // The first play() can land before the source is ready, so start again
+  // once the player reports it can actually render frames.
+  useEventListener(player, "statusChange", ({ status }) => {
+    if (status === "readyToPlay") player.play();
+  });
+  return <VideoView player={player} style={styles.heroVideoFill} contentFit="cover" nativeControls={false} pointerEvents="none" />;
 }
 
 /**
@@ -915,6 +921,9 @@ const styles = StyleSheet.create({
   hint: { fontFamily: fonts.body, fontSize: 11, textAlign: "center", opacity: 0.75, marginTop: 4 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 18, paddingHorizontal: 8 },
   heroVideoCenter: { justifyContent: "flex-end", paddingBottom: 52 },
+  // Explicit fill: on web the bare absoluteFill lets the video element keep
+  // its intrinsic 720x1280 size, which crops the mascot off-center.
+  heroVideoFill: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, width: "100%", height: "100%" },
   centerWide: { flex: 1, justifyContent: "center", gap: 22, paddingHorizontal: 6 },
   megaTitle: { fontFamily: fonts.display, fontSize: 40, fontWeight: "800", textAlign: "center", writingDirection: "rtl" },
   kicker: { fontFamily: fonts.bodyBold, fontSize: 19, textAlign: "center", writingDirection: "rtl" },
