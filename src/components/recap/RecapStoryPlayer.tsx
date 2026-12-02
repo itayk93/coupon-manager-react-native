@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   type DimensionValue,
   AccessibilityInfo,
+  Image,
   Platform,
   Pressable,
   Share,
@@ -18,6 +19,8 @@ import Animated, {
   FadeIn,
   FadeInDown,
   FadeInUp,
+  ZoomIn,
+  interpolate,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -28,10 +31,14 @@ import { Award, Coins, Gift, Medal, Pause, Share2, ShieldAlert, Sparkles, Trendi
 import { Kuponi } from "@/components/ui/Kuponi";
 import { IlsAmount } from "@/components/ui/IlsAmount";
 import type { RecapStory, ScenePalette, StoryScene } from "@/lib/recapStory";
+import { sceneDurationMs } from "@/lib/recapStory";
 import { fonts } from "@/lib/theme";
 
+/** AI-generated celebration art (ChatGPT, on-model from the approved reference):
+ *  the hero scene's centerpiece. Quiet months keep the live mascot loop. */
+const HERO_ART = require("../../../assets/recap/kuponi-coin-celebration.png");
+
 const TICK_MS = 50;
-const SCENE_MS = 4200;
 
 function hapticSelect() {
   if (Platform.OS !== "web") void Haptics.selectionAsync().catch(() => {});
@@ -66,6 +73,79 @@ function Ambient({ palette, reducedMotion }: { palette: ScenePalette; reducedMot
       <Animated.View style={[styles.blob, styles.blobTop, { backgroundColor: palette.accent, opacity: 0.14 }, s1]} />
       <Animated.View style={[styles.blob, styles.blobBottom, { backgroundColor: palette.accent, opacity: 0.1 }, s2]} />
       <Animated.View style={[styles.ring, { borderColor: palette.accent, opacity: 0.22 }, s3]} />
+    </View>
+  );
+}
+
+/**
+ * Type as form: the hero amount repeated huge and faint behind the content,
+ * the way Wrapped clones its numerals into patterns. Pure backdrop — the
+ * readable number still arrives on a flat color below.
+ */
+function NumeralBackdrop({ text, color }: { text: string; color: string }) {
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      {([
+        { top: "-4%", start: -30, rotate: "-8deg" },
+        { top: "34%", start: 60, rotate: "7deg" },
+        { top: "72%", start: -10, rotate: "-6deg" },
+      ] as { top: DimensionValue; start: number; rotate: string }[]).map((row, i) => (
+        <Text
+          key={i}
+          style={[
+            styles.backdropNumeral,
+            { top: row.top, start: row.start, color, transform: [{ rotate: row.rotate }] },
+          ]}
+        >
+          {text}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
+/** One coin in the eruption above Kuponi's head on the hero scene. */
+function BurstCoin({ leftPct, delay, durationMs, size, drift }: { leftPct: number; delay: number; durationMs: number; size: number; drift: number }) {
+  const t = useSharedValue(0);
+  useEffect(() => {
+    t.value = withDelay(delay, withRepeat(withTiming(1, { duration: durationMs, easing: Easing.out(Easing.quad) }), -1, false));
+  }, [delay, durationMs, t]);
+  const style = useAnimatedStyle(() => ({
+    left: `${leftPct}%`,
+    opacity: interpolate(t.value, [0, 0.1, 0.72, 1], [0, 1, 1, 0]),
+    transform: [
+      { translateY: interpolate(t.value, [0, 1], [8, -118]) },
+      { translateX: interpolate(t.value, [0, 1], [0, drift]) },
+      { rotate: `${interpolate(t.value, [0, 1], [0, drift * 7])}deg` },
+      { scale: interpolate(t.value, [0, 0.18, 1], [0.45, 1, 0.92]) },
+    ],
+  }));
+  return (
+    <Animated.View style={[styles.burstCoin, style]}>
+      <Coins size={size} color="#fde047" />
+    </Animated.View>
+  );
+}
+
+/** A fountain of coins that keeps erupting over the hero mascot's head. */
+function CoinBurst({ reducedMotion }: { reducedMotion: boolean }) {
+  const coins = useMemo(
+    () =>
+      Array.from({ length: 9 }, (_, i) => ({
+        leftPct: 26 + ((i * 37) % 48),
+        delay: i * 260,
+        durationMs: 1450 + (i % 3) * 170,
+        size: 15 + (i % 3) * 5,
+        drift: (i % 2 === 0 ? 1 : -1) * (8 + (i % 4) * 7),
+      })),
+    [],
+  );
+  if (reducedMotion) return null;
+  return (
+    <View style={styles.burst} pointerEvents="none">
+      {coins.map((c, i) => (
+        <BurstCoin key={i} {...c} />
+      ))}
     </View>
   );
 }
@@ -179,20 +259,24 @@ function SceneContent({
   onShowHistory?: () => void;
   onShowAtRisk?: () => void;
 }) {
+  // Two motion motifs, the Wrapped recipe: everything either fades & moves
+  // (FadeInUp) or fades & grows (ZoomIn), on one stagger.
   const enter = (delay = 0) =>
-    reducedMotion ? undefined : FadeInUp.delay(delay).duration(380).springify().damping(16);
+    reducedMotion ? undefined : FadeInUp.delay(delay).duration(450).springify().damping(15);
+  const grow = (delay = 0) =>
+    reducedMotion ? undefined : ZoomIn.delay(delay).duration(450).springify().damping(13);
 
   switch (scene.kind) {
     case "intro":
       return (
         <View style={styles.center}>
-          <Animated.View entering={enter(0)}>
-            <Kuponi state={scene.mascot} size="large" />
+          <Animated.View entering={grow(0)}>
+            <Kuponi state={scene.mascot} size={208} />
           </Animated.View>
-          <Animated.Text entering={enter(200)} style={[styles.megaTitle, { color: scene.palette.onBackground }]}>
+          <Animated.Text entering={enter(250)} style={[styles.megaTitle, { color: scene.palette.onBackground }]}>
             {scene.title}
           </Animated.Text>
-          <Animated.Text entering={enter(400)} style={[styles.introSub, { color: scene.palette.muted }]}>
+          <Animated.Text entering={enter(450)} style={[styles.introSub, { color: scene.palette.muted }]}>
             {scene.subtitle}
           </Animated.Text>
         </View>
@@ -201,32 +285,38 @@ function SceneContent({
     case "hero":
       return (
         <View style={styles.center}>
-          <CoinRain active={!reducedMotion && scene.amount > 0} reducedMotion={reducedMotion} />
-          <Animated.View entering={enter(0)}>
-            <Kuponi state={scene.mascot} size="medium" />
+          {scene.amount > 0 && <NumeralBackdrop text={String(scene.amount)} color={scene.palette.onBackground} />}
+          <Animated.View entering={grow(0)} style={styles.heroMascotWrap}>
+            {scene.amount > 0 && <CoinBurst reducedMotion={reducedMotion} />}
+            {scene.amount > 0 ? (
+              <Image source={HERO_ART} style={styles.heroArt} resizeMode="contain" accessibilityLabel="קופוני חוגג עם מטבעות" />
+            ) : (
+              <Kuponi state={scene.mascot} size={196} />
+            )}
           </Animated.View>
           {scene.best && (
-            <Animated.View entering={enter(150)} style={styles.bestBadge}>
+            <Animated.View entering={enter(200)} style={styles.bestBadge}>
               <Sparkles size={15} color="#422006" />
               <Text style={styles.bestBadgeText}>שיא אישי!</Text>
             </Animated.View>
           )}
-          <Animated.Text entering={enter(250)} style={[styles.kicker, { color: scene.palette.accent }]}>
+          <Animated.Text entering={enter(300)} style={[styles.kicker, { color: scene.palette.accent }]}>
             {scene.kicker}
           </Animated.Text>
-          <Animated.View entering={enter(350)}>
+          <Animated.View entering={grow(450)}>
             {scene.amount > 0 ? (
               <IlsAmount
                 value={scene.amount}
                 animate={!reducedMotion}
                 countFromZero={!reducedMotion}
+                countDurationMs={1600}
                 style={[styles.giant, { color: scene.palette.onBackground }]}
                 currencyStyle={{ ...styles.giantCurrency, color: scene.palette.accent }}
               />
             ) : null}
           </Animated.View>
           {scene.subline && (
-            <Animated.Text entering={enter(600)} style={[styles.introSub, { color: scene.palette.muted }]}>
+            <Animated.Text entering={enter(700)} style={[styles.introSub, { color: scene.palette.muted }]}>
               {scene.subline}
             </Animated.Text>
           )}
@@ -236,18 +326,19 @@ function SceneContent({
     case "gifts":
       return (
         <View style={styles.center}>
-          <Animated.View entering={enter(0)}>
-            <Kuponi state={scene.mascot} size="medium" />
+          <Animated.View entering={grow(0)}>
+            <Kuponi state={scene.mascot} size={184} />
           </Animated.View>
-          <Animated.View entering={enter(200)} style={styles.giftChip}>
+          <Animated.View entering={enter(250)} style={styles.giftChip}>
             <Gift size={16} color="#3b0764" />
             <Text style={styles.giftChipText}>{scene.line}</Text>
           </Animated.View>
-          <Animated.View entering={enter(350)}>
+          <Animated.View entering={grow(400)}>
             <IlsAmount
               value={scene.amount}
               animate={!reducedMotion}
               countFromZero={!reducedMotion}
+              countDurationMs={1400}
               style={[styles.giant, { color: scene.palette.onBackground }]}
               currencyStyle={{ ...styles.giantCurrency, color: scene.palette.accent }}
             />
@@ -259,10 +350,10 @@ function SceneContent({
       return (
         <View style={styles.center}>
           <Animated.View entering={enter(0)}>
-            <TrendingUp size={30} color={scene.palette.accent} />
+            <TrendingUp size={34} color={scene.palette.accent} />
           </Animated.View>
           <CompareBars scene={scene} active reducedMotion={reducedMotion} />
-          <Animated.Text entering={enter(700)} style={[styles.compareLine, { color: scene.palette.onBackground }]}>
+          <Animated.Text entering={enter(750)} style={[styles.compareLine, { color: scene.palette.onBackground }]}>
             {scene.line}
           </Animated.Text>
         </View>
@@ -274,18 +365,19 @@ function SceneContent({
           <Animated.Text entering={enter(0)} style={[styles.kicker, { color: scene.palette.accent }]}>
             {scene.line}
           </Animated.Text>
-          <Animated.View entering={enter(200)} style={[styles.rankCircle, { borderColor: scene.palette.accent }]}>
+          <Animated.View entering={grow(200)} style={[styles.rankCircle, { borderColor: scene.palette.accent }]}>
             <Text style={[styles.rankOne, { color: scene.palette.accent }]}>1</Text>
           </Animated.View>
           <Animated.Text entering={enter(400)} style={[styles.companyName, { color: scene.palette.onBackground }]}>
             {scene.company}
           </Animated.Text>
           {scene.amount > 0 && (
-            <Animated.View entering={enter(550)}>
+            <Animated.View entering={grow(550)}>
               <IlsAmount
                 value={scene.amount}
                 animate={!reducedMotion}
                 countFromZero={!reducedMotion}
+                countDurationMs={1200}
                 style={[styles.companyAmount, { color: scene.palette.accent }]}
                 currencyStyle={{ color: scene.palette.accent }}
               />
@@ -312,10 +404,10 @@ function SceneContent({
           <Animated.Text entering={enter(0)} style={[styles.kicker, { color: scene.palette.accent }]}>
             התואר שלך
           </Animated.Text>
-          <Animated.View entering={enter(200)}>
-            <Kuponi state={scene.mascot} size="large" />
+          <Animated.View entering={grow(200)}>
+            <Kuponi state={scene.mascot} size={200} />
           </Animated.View>
-          <Animated.Text entering={enter(400)} style={[styles.personaTitle, { color: scene.palette.onBackground }]}>
+          <Animated.Text entering={enter(400)} style={[styles.personaTitle, { color: scene.palette.onBackground, transform: [{ rotate: "-1.5deg" }] }]}>
             {scene.title}
           </Animated.Text>
           <Animated.Text entering={enter(600)} style={[styles.introSub, { color: scene.palette.muted }]}>
@@ -329,8 +421,8 @@ function SceneContent({
         <View style={styles.center}>
           {scene.clean ? (
             <>
-              <Animated.View entering={enter(0)} style={styles.medalCircle}>
-                <Medal size={46} color="#fde047" />
+              <Animated.View entering={grow(0)} style={styles.medalCircle}>
+                <Medal size={52} color="#fde047" />
               </Animated.View>
               <Animated.Text entering={enter(250)} style={[styles.megaTitle, { color: scene.palette.onBackground }]}>
                 חודש נקי!
@@ -341,8 +433,8 @@ function SceneContent({
             </>
           ) : (
             <>
-              <Animated.View entering={enter(0)}>
-                <Kuponi state={scene.mascot} size="medium" />
+              <Animated.View entering={grow(0)}>
+                <Kuponi state={scene.mascot} size={176} />
               </Animated.View>
               <Animated.View entering={enter(200)} style={styles.lostPill}>
                 <ShieldAlert size={18} color="#fecaca" />
@@ -367,7 +459,7 @@ function SceneContent({
       return (
         <View style={styles.centerWide}>
           <Animated.View entering={enter(0)} style={styles.crownRow}>
-            <Award size={20} color={scene.palette.accent} />
+            <Award size={22} color={scene.palette.accent} />
             <Text style={[styles.kicker, { color: scene.palette.accent }]}>השנה בחודשים</Text>
           </Animated.View>
           <YearBars scene={scene} active reducedMotion={reducedMotion} />
@@ -383,7 +475,7 @@ function SceneContent({
           <Animated.Text entering={enter(0)} style={[styles.megaTitle, { color: scene.palette.onBackground }]}>
             {scene.title}
           </Animated.Text>
-          <Animated.View entering={enter(250)} style={[styles.summaryCard, { borderColor: scene.palette.accent }]}>
+          <Animated.View entering={grow(250)} style={[styles.summaryCard, { borderColor: scene.palette.accent }]}>
             {scene.lines.map((line) => (
               <Text key={line} style={[styles.summaryLine, { color: scene.palette.onBackground }]}>
                 {line}
@@ -423,6 +515,7 @@ export function RecapStoryPlayer({
   const [reducedMotion, setReducedMotion] = useState(false);
   const total = story.scenes.length;
   const scene = story.scenes[Math.min(stage, total - 1)];
+  const sceneMs = sceneDurationMs(scene.kind);
   const heroDone = useRef(false);
 
   useEffect(() => {
@@ -435,12 +528,13 @@ export function RecapStoryPlayer({
     heroDone.current = false;
   }, [story]);
 
-  // Story clock: fills the active bar, then advances.
+  // Story clock: fills the active bar, then advances. Each scene keeps its
+  // own beat — the number scenes linger, the connective ones move on.
   useEffect(() => {
     if (paused) return;
     const timer = setInterval(() => {
       setElapsed((prev) => {
-        if (prev + TICK_MS >= SCENE_MS) {
+        if (prev + TICK_MS >= sceneMs) {
           setStage((s) => Math.min(s + 1, total - 1));
           return 0;
         }
@@ -448,7 +542,7 @@ export function RecapStoryPlayer({
       });
     }, TICK_MS);
     return () => clearInterval(timer);
-  }, [paused, stage, total]);
+  }, [paused, stage, total, sceneMs]);
 
   useEffect(() => {
     if (!heroDone.current && scene.kind === "hero" && !reducedMotion) {
@@ -477,12 +571,19 @@ export function RecapStoryPlayer({
   const fillFor = (idx: number): DimensionValue => {
     if (idx < stage) return "100%";
     if (idx > stage) return "0%";
-    return `${Math.min(100, Math.round((elapsed / SCENE_MS) * 100))}%`;
+    return `${Math.min(100, Math.round((elapsed / sceneMs) * 100))}%`;
   };
 
   return (
     <View style={styles.root}>
-      <LinearGradient colors={scene.palette.background} style={StyleSheet.absoluteFill} />
+      {/* Scenes crossfade their color worlds instead of snapping between them. */}
+      <Animated.View
+        key={`bg-${story.key}-${stage}`}
+        entering={reducedMotion ? undefined : FadeIn.duration(480)}
+        style={StyleSheet.absoluteFill}
+      >
+        <LinearGradient colors={scene.palette.background} style={StyleSheet.absoluteFill} />
+      </Animated.View>
       <Ambient palette={scene.palette} reducedMotion={reducedMotion} />
       <SafeAreaView style={styles.safe}>
         <View style={styles.progressRow}>
@@ -511,7 +612,12 @@ export function RecapStoryPlayer({
             onPressOut={() => setPaused(false)}
             accessibilityLabel="קלף הבא"
           />
-          <View style={styles.sceneHolder} pointerEvents="box-none" key={`${story.key}-${stage}`}>
+          <Animated.View
+            style={styles.sceneHolder}
+            pointerEvents="box-none"
+            key={`${story.key}-${stage}`}
+            entering={reducedMotion ? undefined : FadeIn.duration(260)}
+          >
             <SceneContent
               scene={scene}
               reducedMotion={reducedMotion}
@@ -519,7 +625,7 @@ export function RecapStoryPlayer({
               onShowHistory={onShowHistory}
               onShowAtRisk={onShowAtRisk}
             />
-          </View>
+          </Animated.View>
         </View>
 
         <Text style={[styles.hint, { color: scene.palette.muted }]}>
@@ -552,13 +658,25 @@ const styles = StyleSheet.create({
   tapLeft: { position: "absolute", top: 0, bottom: 70, left: 0, width: "68%", zIndex: 5 },
   sceneHolder: { flex: 1, zIndex: 6, pointerEvents: "box-none" },
   hint: { fontFamily: fonts.body, fontSize: 11, textAlign: "center", opacity: 0.75, marginTop: 4 },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 16, paddingHorizontal: 8 },
-  centerWide: { flex: 1, justifyContent: "center", gap: 20, paddingHorizontal: 6 },
-  megaTitle: { fontFamily: fonts.display, fontSize: 34, fontWeight: "800", textAlign: "center", writingDirection: "rtl" },
-  kicker: { fontFamily: fonts.bodyBold, fontSize: 17, textAlign: "center", writingDirection: "rtl" },
-  introSub: { fontFamily: fonts.body, fontSize: 15, textAlign: "center", writingDirection: "rtl", maxWidth: 300 },
-  giant: { fontFamily: fonts.display, fontSize: 86, fontWeight: "800", textAlign: "center" },
-  giantCurrency: { fontSize: 44 },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 18, paddingHorizontal: 8 },
+  centerWide: { flex: 1, justifyContent: "center", gap: 22, paddingHorizontal: 6 },
+  megaTitle: { fontFamily: fonts.display, fontSize: 40, fontWeight: "800", textAlign: "center", writingDirection: "rtl" },
+  kicker: { fontFamily: fonts.bodyBold, fontSize: 19, textAlign: "center", writingDirection: "rtl" },
+  introSub: { fontFamily: fonts.body, fontSize: 16, textAlign: "center", writingDirection: "rtl", maxWidth: 310 },
+  giant: { fontFamily: fonts.display, fontSize: 96, fontWeight: "800", textAlign: "center" },
+  giantCurrency: { fontSize: 48 },
+  heroMascotWrap: { position: "relative", alignItems: "center", justifyContent: "center" },
+  heroArt: { width: 252, height: 252 },
+  burst: { position: "absolute", top: -8, left: -40, right: -40, height: 140, zIndex: 3 },
+  burstCoin: { position: "absolute", bottom: 0 },
+  backdropNumeral: {
+    position: "absolute",
+    fontFamily: fonts.display,
+    fontSize: 170,
+    fontWeight: "800",
+    opacity: 0.055,
+    writingDirection: "ltr",
+  },
   bestBadge: {
     flexDirection: "row-reverse",
     alignItems: "center",
@@ -580,23 +698,23 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     maxWidth: 320,
   },
-  giftChipText: { fontFamily: fonts.bodyBold, fontSize: 13, color: "#3b0764", textAlign: "center", flexShrink: 1 },
-  compareLine: { fontFamily: fonts.bodyBold, fontSize: 16, textAlign: "center", writingDirection: "rtl", maxWidth: 300 },
+  giftChipText: { fontFamily: fonts.bodyBold, fontSize: 14, color: "#3b0764", textAlign: "center", flexShrink: 1 },
+  compareLine: { fontFamily: fonts.bodyBold, fontSize: 18, textAlign: "center", writingDirection: "rtl", maxWidth: 310 },
   barsRow: { flexDirection: "row-reverse", gap: 44, alignItems: "flex-end" },
   barCol: { alignItems: "center", gap: 8 },
   barAmount: { fontFamily: fonts.bodyBold, fontSize: 14 },
   barTrack: { width: 56, height: 158, justifyContent: "flex-end", alignItems: "center" },
   barFill: { width: 46, borderRadius: 14 },
   barLabel: { fontFamily: fonts.body, fontSize: 13 },
-  rankCircle: { width: 96, height: 96, borderRadius: 48, borderWidth: 3, alignItems: "center", justifyContent: "center" },
-  rankOne: { fontFamily: fonts.display, fontSize: 44, fontWeight: "800" },
-  companyName: { fontFamily: fonts.display, fontSize: 34, fontWeight: "800", textAlign: "center", writingDirection: "rtl" },
-  companyAmount: { fontFamily: fonts.display, fontSize: 28, fontWeight: "700", textAlign: "center" },
+  rankCircle: { width: 112, height: 112, borderRadius: 56, borderWidth: 3, alignItems: "center", justifyContent: "center" },
+  rankOne: { fontFamily: fonts.display, fontSize: 54, fontWeight: "800" },
+  companyName: { fontFamily: fonts.display, fontSize: 38, fontWeight: "800", textAlign: "center", writingDirection: "rtl" },
+  companyAmount: { fontFamily: fonts.display, fontSize: 32, fontWeight: "700", textAlign: "center" },
   statRow: { flexDirection: "row-reverse", alignItems: "baseline", justifyContent: "space-between", paddingHorizontal: 12 },
-  statValue: { fontFamily: fonts.display, fontSize: 52, fontWeight: "800" },
-  statLabel: { fontFamily: fonts.bodyBold, fontSize: 17, writingDirection: "rtl" },
-  personaTitle: { fontFamily: fonts.display, fontSize: 30, fontWeight: "800", textAlign: "center", writingDirection: "rtl" },
-  medalCircle: { width: 92, height: 92, borderRadius: 46, backgroundColor: "rgba(253, 224, 71, 0.18)", alignItems: "center", justifyContent: "center" },
+  statValue: { fontFamily: fonts.display, fontSize: 62, fontWeight: "800" },
+  statLabel: { fontFamily: fonts.bodyBold, fontSize: 18, writingDirection: "rtl" },
+  personaTitle: { fontFamily: fonts.display, fontSize: 36, fontWeight: "800", textAlign: "center", writingDirection: "rtl" },
+  medalCircle: { width: 104, height: 104, borderRadius: 52, backgroundColor: "rgba(253, 224, 71, 0.18)", alignItems: "center", justifyContent: "center" },
   lostPill: { flexDirection: "row-reverse", alignItems: "center", gap: 8, backgroundColor: "rgba(239, 68, 68, 0.2)", paddingHorizontal: 16, paddingVertical: 9, borderRadius: 14 },
   lostTitle: { fontFamily: fonts.bodyBold, fontSize: 17, color: "#fecaca" },
   crownRow: { flexDirection: "row-reverse", alignItems: "center", gap: 8, justifyContent: "center" },

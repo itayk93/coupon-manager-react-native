@@ -12,11 +12,13 @@ type IlsAmountProps = TextProps & {
   /** Counts up from zero on first render instead. For a celebration figure,
    *  where the amount arriving is the point. */
   countFromZero?: boolean;
+  /** Overrides the count-up length. Recap hero numbers take their time. */
+  countDurationMs?: number;
 };
 
 /** Unbreakable LTR amount with the shekel sign on the visual left. */
-export function IlsAmount({ value, style, currencyStyle, animate = false, countFromZero = false, ...props }: IlsAmountProps) {
-  const shown = useCountTo(value, animate, countFromZero);
+export function IlsAmount({ value, style, currencyStyle, animate = false, countFromZero = false, countDurationMs, ...props }: IlsAmountProps) {
+  const shown = useCountTo(value, animate, countFromZero, countDurationMs);
   return (
     <Text {...props} maxFontSizeMultiplier={1.5} style={[{ writingDirection: "ltr" }, style]}>
       <Text style={currencyStyle}>₪</Text>{"\u00A0"}{formatIlsNumber(shown)}

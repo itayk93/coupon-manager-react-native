@@ -102,6 +102,26 @@ const PALETTES = {
 
 export type Personality = { title: string; line: string; mascot: KuponiState };
 
+/**
+ * Per-scene pacing for the story clock. Wrapped-style recaps breathe: the
+ * scenes where a number lands stay up longest, connective scenes move on
+ * sooner, and the closing card waits for a tap rather than racing away.
+ */
+export function sceneDurationMs(kind: StoryScene["kind"]): number {
+  switch (kind) {
+    case "intro": return 5200;
+    case "hero": return 6400;
+    case "gifts": return 5400;
+    case "compare": return 5400;
+    case "topCompany": return 5200;
+    case "stats": return 5000;
+    case "personality": return 5600;
+    case "lost": return 5600;
+    case "yearChart": return 5600;
+    case "closing": return 8000;
+  }
+}
+
 /** The month's alter ego, from what actually happened in it. */
 export function pickPersonality(recap: MonthlyRecap): Personality {
   if (recap.saved <= 0 && recap.giftsUsed <= 0) {
@@ -201,7 +221,7 @@ export function buildMonthlyStory(recap: MonthlyRecap): RecapStory {
     palette: PALETTES.indigo,
     title: `הסיכום של ${recap.label}`,
     subtitle: "חודש שלם של קופונים, בכמה קלפים. מוכן?",
-    mascot: "scanning",
+    mascot: "hop",
   });
 
   if (!quiet && recap.saved > 0) {

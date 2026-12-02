@@ -146,3 +146,23 @@ describe("buildYearlyStory", () => {
     expect(text).toContain("ספטמבר 2026");
   });
 });
+
+describe("sceneDurationMs", () => {
+  it("gives every scene kind a positive beat, longest where the number lands", async () => {
+    const { sceneDurationMs } = await import("./recapStory");
+    const kinds = ["intro", "hero", "gifts", "compare", "topCompany", "stats", "personality", "lost", "yearChart", "closing"] as const;
+    for (const kind of kinds) {
+      expect(sceneDurationMs(kind)).toBeGreaterThanOrEqual(4000);
+    }
+    expect(sceneDurationMs("hero")).toBeGreaterThan(sceneDurationMs("stats"));
+    expect(sceneDurationMs("closing")).toBeGreaterThan(sceneDurationMs("hero"));
+  });
+});
+
+describe("intro mascot", () => {
+  it("opens the month with the hop Itay asked to keep", () => {
+    const intro = buildMonthlyStory(baseRecap).scenes[0];
+    expect(intro.kind).toBe("intro");
+    if (intro.kind === "intro") expect(intro.mascot).toBe("hop");
+  });
+});

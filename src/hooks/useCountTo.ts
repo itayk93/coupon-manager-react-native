@@ -19,7 +19,7 @@ const TICK_MS = 32;
  * opts out of that for a celebration figure, where the whole amount arriving
  * from nothing is exactly the point.
  */
-export function useCountTo(value: number, enabled = true, fromZero = false): number {
+export function useCountTo(value: number, enabled = true, fromZero = false, durationMs = DURATION_MS): number {
   const reduceMotion = useReduceMotion();
   const animateOnMount = enabled && fromZero && !reduceMotion;
   const [shown, setShown] = useState(animateOnMount ? 0 : value);
@@ -48,7 +48,7 @@ export function useCountTo(value: number, enabled = true, fromZero = false): num
     if (distance === 0) return;
 
     const timer = setInterval(() => {
-      const progress = Math.min(1, (Date.now() - start) / DURATION_MS);
+      const progress = Math.min(1, (Date.now() - start) / durationMs);
       // Ease-out, so the last digits settle instead of slamming into place.
       const eased = 1 - Math.pow(1 - progress, 3);
       const next = Math.round(origin + distance * eased);
@@ -63,7 +63,7 @@ export function useCountTo(value: number, enabled = true, fromZero = false): num
       clearInterval(timer);
       from.current = value;
     };
-  }, [value, enabled, reduceMotion]);
+  }, [value, enabled, reduceMotion, durationMs]);
 
   return shown;
 }
