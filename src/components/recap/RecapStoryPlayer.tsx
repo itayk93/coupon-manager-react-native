@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
+import { useVideoPlayer, VideoView } from "expo-video";
 import * as Haptics from "expo-haptics";
 import Animated, {
   Easing,
@@ -41,6 +42,11 @@ const HERO_ART = require("../../../assets/recap/kuponi-coin-celebration.png");
 const TROPHY_ART = require("../../../assets/recap/kuponi-trophy.png");
 /** And the confetti wave that closes the story. */
 const CLOSING_ART = require("../../../assets/recap/kuponi-confetti-wave.png");
+/** The hero centerpiece as a looping video: generated with Google's Omni
+ *  (Flow) from the shipped hero art, mirrored into a seamless 8s boomerang,
+ *  compressed to ~1MB. Live text stays on top; reduced motion keeps the
+ *  still art below. */
+const HERO_VIDEO = require("../../../assets/recap/hero-loop.mp4");
 
 const TICK_MS = 50;
 
@@ -267,6 +273,18 @@ function ConfettiDrift() {
   );
 }
 
+/** The hero's video centerpiece: Kuponi's celebration as a full-bleed
+ *  muted loop behind the live text. Replaces the static art, rays and coin
+ *  burst on the money hero scene. */
+function HeroVideo() {
+  const player = useVideoPlayer(HERO_VIDEO, (p) => {
+    p.loop = true;
+    p.muted = true;
+    p.play();
+  });
+  return <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} pointerEvents="none" />;
+}
+
 /**
  * The themed motion layer behind each scene: sparkles, drifting icons,
  * type as pattern and slow light rays, matched to the scene's mood. All
@@ -285,9 +303,8 @@ function SceneBackdrop({ scene, reducedMotion }: { scene: StoryScene; reducedMot
         </>
       );
     case "hero":
-      // The coin burst above the mascot is the hero's one focal animation;
-      // the backdrop stays light so it doesn't compete.
-      return scene.amount > 0 ? <RaysOverlay color={c} /> : <SparkleField color={c} />
+      // The money hero plays its video centerpiece instead of a backdrop.
+      return scene.amount > 0 ? null : <SparkleField color={c} />
     case "gifts":
       return (
         <>
@@ -496,18 +513,23 @@ function SceneContent({
         </View>
       );
 
-    case "hero":
+    case "hero": {
+      // The video centerpiece carries the mascot, rays and coins, so the
+      // text stack anchors to the empty lower half of the frame.
+      const video = scene.amount > 0 && !reducedMotion;
       return (
-        <View style={styles.center}>
-          {scene.amount > 0 && <NumeralBackdrop text={String(scene.amount)} color={scene.palette.onBackground} />}
-          <Animated.View entering={grow(0)} style={styles.heroMascotWrap}>
-            {scene.amount > 0 && <CoinBurst reducedMotion={reducedMotion} />}
-            {scene.amount > 0 ? (
-              <Image source={HERO_ART} style={styles.heroArt} resizeMode="contain" accessibilityLabel="קופוני חוגג עם מטבעות" />
-            ) : (
-              <Kuponi state={scene.mascot} size={196} />
-            )}
-          </Animated.View>
+        <View style={[styles.center, video && styles.heroVideoCenter]}>
+          {!video && scene.amount > 0 && <NumeralBackdrop text={String(scene.amount)} color={scene.palette.onBackground} />}
+          {!video && (
+            <Animated.View entering={grow(0)} style={styles.heroMascotWrap}>
+              {scene.amount > 0 && <CoinBurst reducedMotion={reducedMotion} />}
+              {scene.amount > 0 ? (
+                <Image source={HERO_ART} style={styles.heroArt} resizeMode="contain" accessibilityLabel="קופוני חוגג עם מטבעות" />
+              ) : (
+                <Kuponi state={scene.mascot} size={196} />
+              )}
+            </Animated.View>
+          )}
           {scene.best && (
             <Animated.View entering={enter(200)} style={styles.bestBadge}>
               <Sparkles size={15} color="#422006" />
@@ -539,6 +561,7 @@ function SceneContent({
           )}
         </View>
       );
+    }
 
     case "gifts":
       return (
@@ -816,6 +839,7 @@ export function RecapStoryPlayer({
       </Animated.View>
       <Ambient palette={scene.palette} reducedMotion={reducedMotion} />
       <SceneBackdrop scene={scene} reducedMotion={reducedMotion} />
+      {scene.kind === "hero" && scene.amount > 0 && !reducedMotion && <HeroVideo />}
       <SafeAreaView style={styles.safe}>
         <View style={styles.progressRow}>
           {story.scenes.map((s, idx) => (
@@ -890,6 +914,7 @@ const styles = StyleSheet.create({
   sceneHolder: { flex: 1, zIndex: 6, pointerEvents: "box-none" },
   hint: { fontFamily: fonts.body, fontSize: 11, textAlign: "center", opacity: 0.75, marginTop: 4 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 18, paddingHorizontal: 8 },
+  heroVideoCenter: { justifyContent: "flex-end", paddingBottom: 52 },
   centerWide: { flex: 1, justifyContent: "center", gap: 22, paddingHorizontal: 6 },
   megaTitle: { fontFamily: fonts.display, fontSize: 40, fontWeight: "800", textAlign: "center", writingDirection: "rtl" },
   kicker: { fontFamily: fonts.bodyBold, fontSize: 19, textAlign: "center", writingDirection: "rtl" },
