@@ -59,24 +59,24 @@ function Ambient({ palette, reducedMotion }: { palette: ScenePalette; reducedMot
 
   useEffect(() => {
     if (reducedMotion) return;
-    drift1.value = withRepeat(withTiming(1, { duration: 5200, easing: Easing.inOut(Easing.quad) }), -1, true);
-    drift2.value = withRepeat(withTiming(1, { duration: 6800, easing: Easing.inOut(Easing.quad) }), -1, true);
-    spin.value = withRepeat(withTiming(360, { duration: 16000, easing: Easing.linear }), -1, false);
+    drift1.value = withRepeat(withTiming(1, { duration: 9000, easing: Easing.inOut(Easing.quad) }), -1, true);
+    drift2.value = withRepeat(withTiming(1, { duration: 11000, easing: Easing.inOut(Easing.quad) }), -1, true);
+    spin.value = withRepeat(withTiming(360, { duration: 40000, easing: Easing.linear }), -1, false);
   }, [drift1, drift2, reducedMotion, spin]);
 
   const s1 = useAnimatedStyle(() => ({
-    transform: [{ translateY: drift1.value * -26 }, { translateX: drift1.value * 14 }],
+    transform: [{ translateY: drift1.value * -10 }, { translateX: drift1.value * 6 }],
   }));
   const s2 = useAnimatedStyle(() => ({
-    transform: [{ translateY: drift2.value * 30 }, { translateX: drift2.value * -18 }],
+    transform: [{ translateY: drift2.value * 12 }, { translateX: drift2.value * -8 }],
   }));
   const s3 = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.value}deg` }] }));
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Animated.View style={[styles.blob, styles.blobTop, { backgroundColor: palette.accent, opacity: 0.14 }, s1]} />
-      <Animated.View style={[styles.blob, styles.blobBottom, { backgroundColor: palette.accent, opacity: 0.1 }, s2]} />
-      <Animated.View style={[styles.ring, { borderColor: palette.accent, opacity: 0.22 }, s3]} />
+      <Animated.View style={[styles.blob, styles.blobTop, { backgroundColor: palette.accent, opacity: 0.08 }, s1]} />
+      <Animated.View style={[styles.blob, styles.blobBottom, { backgroundColor: palette.accent, opacity: 0.06 }, s2]} />
+      <Animated.View style={[styles.ring, { borderColor: palette.accent, opacity: 0.12 }, s3]} />
     </View>
   );
 }
@@ -118,10 +118,10 @@ function BurstCoin({ leftPct, delay, durationMs, size, drift }: { leftPct: numbe
     left: `${leftPct}%`,
     opacity: interpolate(t.value, [0, 0.1, 0.72, 1], [0, 1, 1, 0]),
     transform: [
-      { translateY: interpolate(t.value, [0, 1], [8, -118]) },
+      { translateY: interpolate(t.value, [0, 1], [8, -84]) },
       { translateX: interpolate(t.value, [0, 1], [0, drift]) },
-      { rotate: `${interpolate(t.value, [0, 1], [0, drift * 7])}deg` },
-      { scale: interpolate(t.value, [0, 0.18, 1], [0.45, 1, 0.92]) },
+      { rotate: `${interpolate(t.value, [0, 1], [0, drift * 4])}deg` },
+      { scale: interpolate(t.value, [0, 0.18, 1], [0.6, 1, 0.95]) },
     ],
   }));
   return (
@@ -152,12 +152,12 @@ function Twinkle({ spot, delay, children }: { spot: Spot; delay: number; childre
   useEffect(() => {
     t.value = withDelay(
       delay,
-      withRepeat(withTiming(1, { duration: 1500 + (delay % 800), easing: Easing.inOut(Easing.quad) }), -1, true),
+      withRepeat(withTiming(1, { duration: 2800 + (delay % 900), easing: Easing.inOut(Easing.quad) }), -1, true),
     );
   }, [delay, t]);
   const style = useAnimatedStyle(() => ({
-    opacity: interpolate(t.value, [0, 1], [0.06, 0.4]),
-    transform: [{ scale: interpolate(t.value, [0, 1], [0.7, 1.2]) }],
+    opacity: interpolate(t.value, [0, 1], [0.05, 0.2]),
+    transform: [{ scale: interpolate(t.value, [0, 1], [0.85, 1.08]) }],
   }));
   return (
     <Animated.View style={[{ position: "absolute", top: spot.top, left: spot.left }, style]}>
@@ -188,10 +188,10 @@ function Floater({
     );
   }, [delay, durationMs, t]);
   const style = useAnimatedStyle(() => ({
-    opacity: sink ? 0.08 : 0.14,
+    opacity: sink ? 0.06 : 0.1,
     transform: [
-      { translateY: interpolate(t.value, [0, 1], [0, sink ? 26 : -26]) },
-      { rotate: `${interpolate(t.value, [0, 1], [-6, 6])}deg` },
+      { translateY: interpolate(t.value, [0, 1], [0, sink ? 12 : -12]) },
+      { rotate: `${interpolate(t.value, [0, 1], [-3, 3])}deg` },
     ],
   }));
   return (
@@ -229,7 +229,7 @@ function IconDriftField({
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       {icons.slice(0, 3).map(({ Icon, size }, i) => (
-        <Floater key={i} spot={spots[i]} delay={i * 1400} durationMs={5200 + i * 900} sink={sink}>
+        <Floater key={i} spot={spots[i]} delay={i * 1600} durationMs={9000 + i * 1500} sink={sink}>
           <Icon size={size} color={color} />
         </Floater>
       ))}
@@ -259,7 +259,7 @@ function ConfettiDrift() {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       {ORNAMENT_SPOTS.slice(0, 4).map((spot, i) => (
-        <Floater key={i} spot={spot} delay={i * 1100} durationMs={6000 + i * 700}>
+        <Floater key={i} spot={spot} delay={i * 1400} durationMs={9000 + i * 1200}>
           <View style={{ width: 10, height: 14, borderRadius: 3, backgroundColor: colors[i] }} />
         </Floater>
       ))}
@@ -285,14 +285,9 @@ function SceneBackdrop({ scene, reducedMotion }: { scene: StoryScene; reducedMot
         </>
       );
     case "hero":
-      return scene.amount > 0 ? (
-        <>
-          <RaysOverlay color={c} />
-          <IconDriftField color="#fde047" icons={[{ Icon: Coins, size: 30 }, { Icon: Coins, size: 40 }, { Icon: Coins, size: 26 }]} />
-        </>
-      ) : (
-        <SparkleField color={c} />
-      );
+      // The coin burst above the mascot is the hero's one focal animation;
+      // the backdrop stays light so it doesn't compete.
+      return scene.amount > 0 ? <RaysOverlay color={c} /> : <SparkleField color={c} />
     case "gifts":
       return (
         <>
@@ -349,12 +344,12 @@ function SceneBackdrop({ scene, reducedMotion }: { scene: StoryScene; reducedMot
 function CoinBurst({ reducedMotion }: { reducedMotion: boolean }) {
   const coins = useMemo(
     () =>
-      Array.from({ length: 9 }, (_, i) => ({
-        leftPct: 26 + ((i * 37) % 48),
-        delay: i * 260,
-        durationMs: 1450 + (i % 3) * 170,
+      Array.from({ length: 6 }, (_, i) => ({
+        leftPct: 28 + ((i * 41) % 44),
+        delay: i * 520,
+        durationMs: 2300 + (i % 3) * 450,
         size: 15 + (i % 3) * 5,
-        drift: (i % 2 === 0 ? 1 : -1) * (8 + (i % 4) * 7),
+        drift: (i % 2 === 0 ? 1 : -1) * (6 + (i % 4) * 4),
       })),
     [],
   );
@@ -478,11 +473,12 @@ function SceneContent({
   onShowAtRisk?: () => void;
 }) {
   // Two motion motifs, the Wrapped recipe: everything either fades & moves
-  // (FadeInUp) or fades & grows (ZoomIn), on one stagger.
+  // (FadeInUp) or fades & grows (ZoomIn), on one stagger. Smooth timing only —
+  // no springs, so nothing bounces.
   const enter = (delay = 0) =>
-    reducedMotion ? undefined : FadeInUp.delay(delay).duration(450).springify().damping(15);
+    reducedMotion ? undefined : FadeInUp.delay(delay).duration(400);
   const grow = (delay = 0) =>
-    reducedMotion ? undefined : ZoomIn.delay(delay).duration(450).springify().damping(13);
+    reducedMotion ? undefined : ZoomIn.delay(delay).duration(400);
 
   switch (scene.kind) {
     case "intro":
@@ -521,13 +517,16 @@ function SceneContent({
           <Animated.Text entering={enter(300)} style={[styles.kicker, { color: scene.palette.accent }]}>
             {scene.kicker}
           </Animated.Text>
-          <Animated.View entering={grow(450)}>
+          <Animated.View entering={enter(450)} style={styles.amountWrap}>
             {scene.amount > 0 ? (
               <IlsAmount
                 value={scene.amount}
                 animate={!reducedMotion}
                 countFromZero={!reducedMotion}
-                countDurationMs={1600}
+                countDurationMs={2200}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.55}
                 style={[styles.giant, { color: scene.palette.onBackground }]}
                 currencyStyle={{ ...styles.giantCurrency, color: scene.palette.accent }}
               />
@@ -551,12 +550,15 @@ function SceneContent({
             <Gift size={16} color="#3b0764" />
             <Text style={styles.giftChipText}>{scene.line}</Text>
           </Animated.View>
-          <Animated.View entering={grow(400)}>
+          <Animated.View entering={enter(400)} style={styles.amountWrap}>
             <IlsAmount
               value={scene.amount}
               animate={!reducedMotion}
               countFromZero={!reducedMotion}
-              countDurationMs={1400}
+              countDurationMs={1800}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.55}
               style={[styles.giant, { color: scene.palette.onBackground }]}
               currencyStyle={{ ...styles.giantCurrency, color: scene.palette.accent }}
             />
@@ -590,12 +592,15 @@ function SceneContent({
             {scene.company}
           </Animated.Text>
           {scene.amount > 0 && (
-            <Animated.View entering={grow(550)}>
+            <Animated.View entering={enter(550)} style={styles.amountWrap}>
               <IlsAmount
                 value={scene.amount}
                 animate={!reducedMotion}
                 countFromZero={!reducedMotion}
-                countDurationMs={1200}
+                countDurationMs={1600}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.55}
                 style={[styles.companyAmount, { color: scene.palette.accent }]}
                 currencyStyle={{ color: scene.palette.accent }}
               />
@@ -892,6 +897,7 @@ const styles = StyleSheet.create({
   giant: { fontFamily: fonts.display, fontSize: 96, fontWeight: "800", textAlign: "center" },
   giantCurrency: { fontSize: 48 },
   heroMascotWrap: { position: "relative", alignItems: "center", justifyContent: "center" },
+  amountWrap: { alignSelf: "stretch", alignItems: "center", paddingHorizontal: 8 },
   heroArt: { width: 252, height: 252 },
   trophyArt: { width: 224, height: 224 },
   trophyArtClean: { width: 200, height: 200 },
