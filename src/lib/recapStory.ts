@@ -125,28 +125,28 @@ export function sceneDurationMs(kind: StoryScene["kind"]): number {
 /** The month's alter ego, from what actually happened in it. */
 export function pickPersonality(recap: MonthlyRecap): Personality {
   if (recap.saved <= 0 && recap.giftsUsed <= 0) {
-    return { title: "הארנק בטעינה", line: "חודש שקט. החודש הבא פוני קופוני חוזר לצוד.", mascot: "snooze" };
+    return { title: "הארנק בטעינה", line: "חודש של מנוחה. קופוני כבר מחדד את הזכוכית לחודש הבא.", mascot: "snooze" };
   }
   if (recap.rescuedCount >= 2) {
     return {
       title: "מציל הקופונים",
-      line: `${recap.rescuedCount} קופונים חולצו רגע לפני שהם פגים. אין עליך.`,
+      line: `${recap.rescuedCount} חילוצים בשנייה ה-90. לא עלינו.`,
       mascot: "trophy",
     };
   }
   if (recap.isBestMonth) {
-    return { title: "שובר השיאים", line: "החודש הכי חסכני מאז שהארנק אצלך. ככה ממשיכים.", mascot: "cheering" };
+    return { title: "שובר השיאים", line: "שיא חדש בארנק. הרמה הבאה: אגדות.", mascot: "cheering" };
   }
   if (recap.clean && recap.usageCount >= 10) {
-    return { title: "מנצל אלוף", line: "שום דבר לא הלך לאיבוד, וכל קופון עבד בשבילך.", mascot: "trophy" };
+    return { title: "מנצל אלוף", line: "אפס פספוסים. כל קופון נוצל עד השקל האחרון.", mascot: "trophy" };
   }
   if (recap.delta > 0 && recap.previousSaved > 0) {
-    return { title: "במגמת עלייה", line: "כל חודש חזק יותר מקודמו. הבנק לא יודע מה פוגע בו.", mascot: "approve" };
+    return { title: "במגמת עלייה", line: "חודש אחר חודש, רק למעלה. הגרף שלך מתרגש.", mascot: "approve" };
   }
   if (recap.giftsUsed > recap.saved && recap.giftsUsed > 0) {
-    return { title: "אספן המתנות", line: "החודש הזה הרווחת בעיקר ממה שאחרים נתנו לך.", mascot: "gift" };
+    return { title: "אספן המתנות", line: "החודש אחרים שילמו. אתה רק אספת.", mascot: "gift" };
   }
-  return { title: "צייד הדילים", line: "עין פתוחה, ארנק מלא. אתה יודע איפה ההנחות גרות.", mascot: "scanning" };
+  return { title: "צייד הדילים", line: "מחיר מלא? לא מכיר. אתה יודע איפה ההנחות גרות.", mascot: "scanning" };
 }
 
 /** The year's alter ego. */
@@ -154,7 +154,7 @@ export function pickYearlyPersonality(recap: YearlyRecap): Personality {
   if (recap.totalRescuedCount >= 5) {
     return {
       title: "מציל השנה",
-      line: `${recap.totalRescuedCount} קופונים חולצו השנה רגע לפני הפקיעה.`,
+      line: `${recap.totalRescuedCount} חילוצים בשנייה ה-90. שנה שלמה, אפס נפגעים.`,
       mascot: "trophy",
     };
   }
@@ -162,12 +162,12 @@ export function pickYearlyPersonality(recap: YearlyRecap): Personality {
     return { title: `אלוף החיסכון של ${recap.year}`, line: "ארבע ספרות של חיסכון. השנה עבדה בשבילך.", mascot: "cheering" };
   }
   if (recap.monthsActive >= 10) {
-    return { title: "שחקן עונה מלאה", line: "כמעט כל חודש השנה השאיר חיסכון. עקביות זה הסוד.", mascot: "cheering" };
+    return { title: "שחקן עונה מלאה", line: "כמעט כל חודש השאיר חיסכון. עקביות זה שם המשחק.", mascot: "cheering" };
   }
   if (recap.totalGiftsUsed > recap.totalSaved && recap.totalGiftsUsed > 0) {
-    return { title: "אספן המתנות", line: "השנה הרווחת בעיקר ממה שאחרים נתנו לך.", mascot: "gift" };
+    return { title: "אספן המתנות", line: "השנה אחרים שילמו. אתה רק אספת.", mascot: "gift" };
   }
-  return { title: `צייד הדילים של ${recap.year}`, line: "שנה שלמה של עין פתוחה וארנק חכם.", mascot: "scanning" };
+  return { title: `צייד הדילים של ${recap.year}`, line: "שנה שלמה בלי מחיר מלא. ככה זה נראה.", mascot: "scanning" };
 }
 
 function monthlyShareText(recap: MonthlyRecap, personality: Personality): string {
@@ -185,7 +185,7 @@ function monthlyShareText(recap: MonthlyRecap, personality: Personality): string
     lines.push(`${recap.usageCount} שימושים החודש`);
   }
   if (recap.clean && recap.saved > 0) {
-    lines.push("חודש נקי — שום קופון לא פג בלי שנוצל 💪");
+    lines.push("חודש נקי. אפס קופונים מתו בחינם 💪");
   }
   lines.push(`התואר שלי: ${personality.title}`);
   return lines.join("\n");
@@ -220,7 +220,7 @@ export function buildMonthlyStory(recap: MonthlyRecap): RecapStory {
     kind: "intro",
     palette: PALETTES.indigo,
     title: `הסיכום של ${recap.label}`,
-    subtitle: "חודש שלם של קופונים, בכמה קלפים. מוכן?",
+    subtitle: "חודש שלם של דילים, בכמה קלפים. קופוני כבר קופץ.",
     mascot: "hop",
   });
 
@@ -230,7 +230,7 @@ export function buildMonthlyStory(recap: MonthlyRecap): RecapStory {
       palette: PALETTES.emerald,
       kicker: `ב${recap.shortLabel} חסכת`,
       amount: Math.round(recap.saved),
-      subline: recap.giftsUsed > 0 ? null : recap.isBestMonth ? "החודש הכי חסכני שלך עד כה" : null,
+      subline: recap.giftsUsed > 0 ? null : recap.isBestMonth ? "החודש הכי חזק שלך. בפער." : null,
       best: recap.isBestMonth,
       mascot: "cheering",
     });
@@ -243,8 +243,8 @@ export function buildMonthlyStory(recap: MonthlyRecap): RecapStory {
       amount: Math.round(recap.giftsUsed),
       line:
         recap.saved > 0
-          ? "ועוד כאלה ממתנות והטבות ניצלת החודש"
-          : "ממתנות והטבות ניצלת החודש",
+          ? "וחכה, יש עוד — ממתנות והטבות:"
+          : "המתנות עשו את החודש:",
       mascot: "gift",
     });
   }
@@ -255,7 +255,7 @@ export function buildMonthlyStory(recap: MonthlyRecap): RecapStory {
       palette: PALETTES.slate,
       kicker: `${recap.shortLabel} היה שקט`,
       amount: 0,
-      subline: "לא נרשם חיסכון החודש — הארנק מחכה לך בחודש החדש.",
+      subline: "גם קופוני נח מדי פעם. בחודש הבא חוזרים לצוד.",
       best: false,
       mascot: "snooze",
     });
@@ -269,12 +269,12 @@ export function buildMonthlyStory(recap: MonthlyRecap): RecapStory {
       previous: Math.round(recap.previousSaved),
       line:
         recap.previousSaved === 0 && recap.saved > 0
-          ? "חודש ראשון שנמדד. אחלה פתיחה."
+          ? "הספירה התחילה. פתיחה יפה."
           : recap.delta > 0
-            ? `${formatIls(Math.round(recap.delta))} יותר מ${prevLabel}`
+            ? `${Math.round(recap.delta)} שקל מעל ${prevLabel}. הכיוון נכון.`
             : recap.delta < 0
-              ? `${prevLabel} היה חזק. נחזיר בחודש הבא.`
-              : `בדיוק כמו ${prevLabel}`,
+              ? `${prevLabel} ניצח בסיבוב הזה. החודש מחזירים.`
+              : `שוויון מושלם עם ${prevLabel}. עקביות זה גם ניצחון.`,
     });
   }
 
@@ -284,14 +284,14 @@ export function buildMonthlyStory(recap: MonthlyRecap): RecapStory {
       palette: PALETTES.azure,
       company: recap.topCompany,
       amount: Math.round(recap.topCompanySaved),
-      line: `השיאנית של ${recap.shortLabel}`,
+      line: `השיאנית של ${recap.shortLabel}, בלי עיניים רעות:`,
     });
   }
 
   const statRows: { value: number; label: string }[] = [];
-  if (recap.usageCount > 0) statRows.push({ value: recap.usageCount, label: "שימושים נרשמו" });
-  if (recap.oneTimeCount > 0) statRows.push({ value: recap.oneTimeCount, label: "קופונים חד-פעמיים מומשו" });
-  if (recap.rescuedCount > 0) statRows.push({ value: recap.rescuedCount, label: "חולצו רגע לפני פקיעה" });
+  if (recap.usageCount > 0) statRows.push({ value: recap.usageCount, label: "פעמים שהקופונים עבדו" });
+  if (recap.oneTimeCount > 0) statRows.push({ value: recap.oneTimeCount, label: "חד-פעמיים שנוצלו עד הסוף" });
+  if (recap.rescuedCount > 0) statRows.push({ value: recap.rescuedCount, label: "חולצו בשנייה ה-90" });
   if (statRows.length > 0) {
     scenes.push({ kind: "stats", palette: PALETTES.slate, rows: statRows });
   }
@@ -311,10 +311,10 @@ export function buildMonthlyStory(recap: MonthlyRecap): RecapStory {
     lostValue: Math.round(recap.lostValue),
     lostCount: recap.lostCount,
     line: recap.clean
-      ? "אף קופון לא פג בלי שנוצל. הכל עבד עד הסוף."
+      ? "אפס קופונים מתו בחינם. הכול נוצל עד הסוף."
       : recap.lostCount === 1
-        ? "קופון אחד הגיע לתאריך שלו לפני שנוצל."
-        : `${recap.lostCount} קופונים הגיעו לתאריך שלהם לפני שנוצלו.`,
+        ? "קופון אחד פג לפני שהספקת. קורה גם לאלופים."
+        : `${recap.lostCount} קופונים פגו לפני שנוצלו. בחודש הבא נשים לב מוקדם יותר.`,
     mascot: recap.clean ? "trophy" : "concerned",
   });
 
@@ -323,7 +323,7 @@ export function buildMonthlyStory(recap: MonthlyRecap): RecapStory {
   if (recap.giftsUsed > 0) closingLines.push(`ועוד ${formatIls(Math.round(recap.giftsUsed))} ממתנות`);
   if (recap.topCompany && recap.topCompanySaved > 0) closingLines.push(`השיאנית: ${recap.topCompany}`);
   closingLines.push(`התואר: ${personality.title}`);
-  scenes.push({ kind: "closing", palette: PALETTES.teal, title: `זה היה ${recap.label}`, lines: closingLines });
+  scenes.push({ kind: "closing", palette: PALETTES.teal, title: `${recap.label}. חתום.`, lines: closingLines });
 
   return {
     period: "month",
@@ -343,7 +343,7 @@ export function buildYearlyStory(recap: YearlyRecap): RecapStory {
     kind: "intro",
     palette: PALETTES.indigo,
     title: `${recap.year}. איזו שנה.`,
-    subtitle: "הסיכום השנתי שלך מוכן — כל הקופונים, כל החיסכון, בכמה קלפים.",
+    subtitle: "שנה שלמה של דילים, בכמה קלפים. קופוני כבר במקום.",
     mascot: "cheering",
   });
 
@@ -356,8 +356,8 @@ export function buildYearlyStory(recap: YearlyRecap): RecapStory {
       subline:
         recap.previousYearSaved > 0
           ? recap.totalSaved > recap.previousYearSaved
-            ? `${formatIls(Math.round(recap.totalSaved - recap.previousYearSaved))} יותר מהשנה שעברה`
-            : "קצת פחות מהשנה שעברה — שנה הבאה מסדרת"
+            ? `${Math.round(recap.totalSaved - recap.previousYearSaved)} שקל יותר מהשנה שעברה`
+            : "טיפה פחות משנה שעברה. השנה מסדרים."
           : null,
       best: recap.totalSaved >= 1000,
       mascot: "cheering",
@@ -369,7 +369,7 @@ export function buildYearlyStory(recap: YearlyRecap): RecapStory {
       kind: "gifts",
       palette: PALETTES.magenta,
       amount: Math.round(recap.totalGiftsUsed),
-      line: "ממתנות והטבות ניצלת במהלך השנה",
+      line: "והמתנות של השנה? כבוד:",
       mascot: "gift",
     });
   }
@@ -379,7 +379,7 @@ export function buildYearlyStory(recap: YearlyRecap): RecapStory {
       kind: "yearChart",
       palette: PALETTES.amber,
       months: recap.months,
-      line: `${recap.bestMonthLabel} היה החודש הכי חזק: ${formatIls(Math.round(recap.bestMonthSaved))}`,
+      line: `${recap.bestMonthLabel} שיחק בליגה אחרת: ${Math.round(recap.bestMonthSaved)} שקל`,
     });
   }
 
@@ -389,15 +389,15 @@ export function buildYearlyStory(recap: YearlyRecap): RecapStory {
       palette: PALETTES.azure,
       company: recap.topCompany,
       amount: 0,
-      line: `השיאנית של ${recap.year} — ${recap.topCompanyWins} חודשים במקום הראשון`,
+      line: `השיאנית של ${recap.year}: ${recap.topCompanyWins} חודשים במקום הראשון. לא זזה.`,
     });
   }
 
   const statRows: { value: number; label: string }[] = [];
-  if (recap.totalUsageCount > 0) statRows.push({ value: recap.totalUsageCount, label: "שימושים בשנה" });
-  if (recap.totalOneTimeCount > 0) statRows.push({ value: recap.totalOneTimeCount, label: "קופונים חד-פעמיים מומשו" });
-  if (recap.totalRescuedCount > 0) statRows.push({ value: recap.totalRescuedCount, label: "חולצו רגע לפני פקיעה" });
-  statRows.push({ value: recap.monthsActive, label: "חודשים עם פעילות" });
+  if (recap.totalUsageCount > 0) statRows.push({ value: recap.totalUsageCount, label: "פעמים שהקופונים עבדו" });
+  if (recap.totalOneTimeCount > 0) statRows.push({ value: recap.totalOneTimeCount, label: "חד-פעמיים שנוצלו" });
+  if (recap.totalRescuedCount > 0) statRows.push({ value: recap.totalRescuedCount, label: "חולצו בשנייה ה-90" });
+  statRows.push({ value: recap.monthsActive, label: "חודשים שהארנק נשם" });
   scenes.push({ kind: "stats", palette: PALETTES.slate, rows: statRows });
 
   scenes.push({
@@ -417,8 +417,8 @@ export function buildYearlyStory(recap: YearlyRecap): RecapStory {
       lostCount: recap.totalLostCount,
       line:
         recap.totalLostCount === 0
-          ? "שנה נקייה לגמרי — שום קופון לא פג בלי שנוצל."
-          : `במהלך השנה פגו ${recap.totalLostCount} קופונים לפני שנוצלו.`,
+          ? "שנה שלמה, אפס קופונים מתו בחינם."
+          : `${recap.totalLostCount} קופונים פגו השנה לפני שנוצלו. בשנה הבאה נשים לב מוקדם.`,
       mascot: recap.totalLostCount === 0 ? "trophy" : "concerned",
     });
   }
@@ -428,7 +428,7 @@ export function buildYearlyStory(recap: YearlyRecap): RecapStory {
   if (recap.bestMonthLabel && recap.bestMonthSaved > 0) closingLines.push(`החודש הכי חזק: ${recap.bestMonthLabel}`);
   if (recap.topCompany) closingLines.push(`השיאנית: ${recap.topCompany}`);
   closingLines.push(`התואר: ${personality.title}`);
-  scenes.push({ kind: "closing", palette: PALETTES.teal, title: `זו הייתה ${recap.year}`, lines: closingLines });
+  scenes.push({ kind: "closing", palette: PALETTES.teal, title: `${recap.year}. חתומה.`, lines: closingLines });
 
   return {
     period: "year",

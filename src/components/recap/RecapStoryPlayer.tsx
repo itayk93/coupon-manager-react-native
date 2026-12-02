@@ -27,7 +27,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from "react-native-reanimated";
-import { Award, Coins, Gift, Pause, Share2, ShieldAlert, Sparkles, TrendingUp, X } from "lucide-react-native";
+import { Award, Coins, Gift, Pause, Receipt, Share2, ShieldAlert, Sparkles, Star, TrendingUp, X } from "lucide-react-native";
 import { Kuponi } from "@/components/ui/Kuponi";
 import { IlsAmount } from "@/components/ui/IlsAmount";
 import type { RecapStory, ScenePalette, StoryScene } from "@/lib/recapStory";
@@ -129,6 +129,220 @@ function BurstCoin({ leftPct, delay, durationMs, size, drift }: { leftPct: numbe
       <Coins size={size} color="#fde047" />
     </Animated.View>
   );
+}
+
+/** Soft sunburst rays, drawn once as a white asset and tinted per scene. */
+const RAYS_ART = require("../../../assets/recap/rays.png");
+
+/** Edge positions for backdrop ornaments, kept clear of the centered content. */
+const ORNAMENT_SPOTS = [
+  { top: "11%", left: "7%" },
+  { top: "19%", left: "83%" },
+  { top: "68%", left: "5%" },
+  { top: "76%", left: "86%" },
+  { top: "44%", left: "88%" },
+  { top: "58%", left: "4%" },
+] as const;
+
+type Spot = (typeof ORNAMENT_SPOTS)[number];
+
+/** One twinkling ornament: opacity and scale breathe on a staggered loop. */
+function Twinkle({ spot, delay, children }: { spot: Spot; delay: number; children: React.ReactNode }) {
+  const t = useSharedValue(0);
+  useEffect(() => {
+    t.value = withDelay(
+      delay,
+      withRepeat(withTiming(1, { duration: 1500 + (delay % 800), easing: Easing.inOut(Easing.quad) }), -1, true),
+    );
+  }, [delay, t]);
+  const style = useAnimatedStyle(() => ({
+    opacity: interpolate(t.value, [0, 1], [0.06, 0.4]),
+    transform: [{ scale: interpolate(t.value, [0, 1], [0.7, 1.2]) }],
+  }));
+  return (
+    <Animated.View style={[{ position: "absolute", top: spot.top, left: spot.left }, style]}>
+      {children}
+    </Animated.View>
+  );
+}
+
+/** One slow-floating ornament: drifts on a long lazy loop. */
+function Floater({
+  spot,
+  delay,
+  durationMs,
+  sink,
+  children,
+}: {
+  spot: Spot;
+  delay: number;
+  durationMs: number;
+  sink?: boolean;
+  children: React.ReactNode;
+}) {
+  const t = useSharedValue(0);
+  useEffect(() => {
+    t.value = withDelay(
+      delay,
+      withRepeat(withTiming(1, { duration: durationMs, easing: Easing.inOut(Easing.sin) }), -1, true),
+    );
+  }, [delay, durationMs, t]);
+  const style = useAnimatedStyle(() => ({
+    opacity: sink ? 0.08 : 0.14,
+    transform: [
+      { translateY: interpolate(t.value, [0, 1], [0, sink ? 26 : -26]) },
+      { rotate: `${interpolate(t.value, [0, 1], [-6, 6])}deg` },
+    ],
+  }));
+  return (
+    <Animated.View style={[{ position: "absolute", top: spot.top, left: spot.left }, style]}>
+      {children}
+    </Animated.View>
+  );
+}
+
+/** A field of small sparkles that twinkle across the scene's edges. */
+function SparkleField({ color }: { color: string }) {
+  const sizes = [14, 18, 12, 20, 13, 16];
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      {ORNAMENT_SPOTS.map((spot, i) => (
+        <Twinkle key={i} spot={spot} delay={i * 430}>
+          {i % 2 === 0 ? <Sparkles size={sizes[i]} color={color} /> : <Star size={sizes[i]} color={color} />}
+        </Twinkle>
+      ))}
+    </View>
+  );
+}
+
+/** A few large icons drifting slowly at the edges, themed per scene. */
+function IconDriftField({
+  color,
+  icons,
+  sink,
+}: {
+  color: string;
+  icons: { Icon: typeof Coins; size: number }[];
+  sink?: boolean;
+}) {
+  const spots = [ORNAMENT_SPOTS[1], ORNAMENT_SPOTS[2], ORNAMENT_SPOTS[4]];
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      {icons.slice(0, 3).map(({ Icon, size }, i) => (
+        <Floater key={i} spot={spots[i]} delay={i * 1400} durationMs={5200 + i * 900} sink={sink}>
+          <Icon size={size} color={color} />
+        </Floater>
+      ))}
+    </View>
+  );
+}
+
+/** The sunburst rays, spinning so slowly it reads as light rather than motion. */
+function RaysOverlay({ color }: { color: string }) {
+  const spin = useSharedValue(0);
+  useEffect(() => {
+    spin.value = withRepeat(withTiming(360, { duration: 60000, easing: Easing.linear }), -1, false);
+  }, [spin]);
+  const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.value}deg` }] }));
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Animated.View style={[styles.raysWrap, style]}>
+        <Image source={RAYS_ART} style={[styles.raysArt, { tintColor: color }]} resizeMode="cover" />
+      </Animated.View>
+    </View>
+  );
+}
+
+/** Small confetti squares drifting down behind the closing card. */
+function ConfettiDrift() {
+  const colors = ["#fde047", "#f472b6", "#34d399", "#60a5fa"];
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      {ORNAMENT_SPOTS.slice(0, 4).map((spot, i) => (
+        <Floater key={i} spot={spot} delay={i * 1100} durationMs={6000 + i * 700}>
+          <View style={{ width: 10, height: 14, borderRadius: 3, backgroundColor: colors[i] }} />
+        </Floater>
+      ))}
+    </View>
+  );
+}
+
+/**
+ * The themed motion layer behind each scene: sparkles, drifting icons,
+ * type as pattern and slow light rays, matched to the scene's mood. All
+ * loops are transform/opacity only, and everything rests under reduced
+ * motion.
+ */
+function SceneBackdrop({ scene, reducedMotion }: { scene: StoryScene; reducedMotion: boolean }) {
+  if (reducedMotion) return null;
+  const c = scene.palette.onBackground;
+  switch (scene.kind) {
+    case "intro":
+      return (
+        <>
+          <RaysOverlay color={c} />
+          <SparkleField color={c} />
+        </>
+      );
+    case "hero":
+      return scene.amount > 0 ? (
+        <>
+          <RaysOverlay color={c} />
+          <IconDriftField color="#fde047" icons={[{ Icon: Coins, size: 30 }, { Icon: Coins, size: 40 }, { Icon: Coins, size: 26 }]} />
+        </>
+      ) : (
+        <SparkleField color={c} />
+      );
+    case "gifts":
+      return (
+        <>
+          <IconDriftField color={c} icons={[{ Icon: Gift, size: 34 }, { Icon: Gift, size: 26 }, { Icon: Gift, size: 30 }]} />
+          <SparkleField color={c} />
+        </>
+      );
+    case "compare":
+      return (
+        <>
+          <NumeralBackdrop text="%" color={c} />
+          <IconDriftField color={c} icons={[{ Icon: TrendingUp, size: 34 }, { Icon: TrendingUp, size: 26 }, { Icon: TrendingUp, size: 30 }]} />
+        </>
+      );
+    case "topCompany":
+      return (
+        <>
+          <NumeralBackdrop text="1" color={c} />
+          <SparkleField color={c} />
+        </>
+      );
+    case "stats":
+      return <SparkleField color={c} />;
+    case "personality":
+      return (
+        <>
+          <RaysOverlay color={c} />
+          <SparkleField color={c} />
+        </>
+      );
+    case "lost":
+      return scene.clean ? (
+        <>
+          <RaysOverlay color="#fde047" />
+          <SparkleField color="#fde047" />
+        </>
+      ) : (
+        <IconDriftField color={c} sink icons={[{ Icon: Receipt, size: 32 }, { Icon: Receipt, size: 26 }, { Icon: Receipt, size: 28 }]} />
+      );
+    case "yearChart":
+      return <SparkleField color={c} />;
+    case "closing":
+      return (
+        <>
+          <RaysOverlay color={c} />
+          <SparkleField color={c} />
+          <ConfettiDrift />
+        </>
+      );
+  }
 }
 
 /** A fountain of coins that keeps erupting over the hero mascot's head. */
@@ -446,7 +660,7 @@ function SceneContent({
               </Animated.View>
               <Animated.View entering={enter(200)} style={styles.lostPill}>
                 <ShieldAlert size={18} color="#fecaca" />
-                <Text style={styles.lostTitle}>₪{scene.lostValue} פגו בלי שנוצלו</Text>
+                <Text style={styles.lostTitle}>{scene.lostValue} שקל פגו בלי שנוצלו</Text>
               </Animated.View>
               <Animated.Text entering={enter(400)} style={[styles.introSub, { color: scene.palette.muted }]}>
                 {scene.line}
@@ -596,6 +810,7 @@ export function RecapStoryPlayer({
         <LinearGradient colors={scene.palette.background} style={StyleSheet.absoluteFill} />
       </Animated.View>
       <Ambient palette={scene.palette} reducedMotion={reducedMotion} />
+      <SceneBackdrop scene={scene} reducedMotion={reducedMotion} />
       <SafeAreaView style={styles.safe}>
         <View style={styles.progressRow}>
           {story.scenes.map((s, idx) => (
@@ -690,6 +905,18 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     opacity: 0.055,
     writingDirection: "ltr",
+  },
+  raysWrap: {
+    position: "absolute",
+    top: "-32%",
+    left: "-32%",
+    width: "164%",
+    height: "164%",
+    opacity: 0.1,
+  },
+  raysArt: {
+    width: "100%",
+    height: "100%",
   },
   bestBadge: {
     flexDirection: "row-reverse",
