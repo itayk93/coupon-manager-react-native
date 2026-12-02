@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, TouchableOpacity, StyleSheet, Platform } from "react-native";
+import { View, Text, Pressable, StyleSheet, Platform } from "react-native";
 import { SafeAreaView, type Edge } from "react-native-safe-area-context";
 import { ChevronRight, Bell } from "lucide-react-native";
 import { useAppTheme } from "@/contexts/ThemeContext";
@@ -68,7 +68,7 @@ export function Header({
             ) : (
               <>
                 {showNotifications ? (
-                  <TouchableOpacity
+                  <Pressable
                     onPress={onNotificationsPress}
                     style={[
                       styles.iconButton,
@@ -79,7 +79,7 @@ export function Header({
                     {hasUnreadNotifications ? (
                       <View style={[styles.badgeDot, { backgroundColor: theme.danger }]} />
                     ) : null}
-                  </TouchableOpacity>
+                  </Pressable>
                 ) : null}
               </>
             )}
@@ -106,7 +106,7 @@ export function Header({
           </View>
 
           {showBack ? (
-            <TouchableOpacity
+            <Pressable
               onPress={onBack}
               style={[
                 styles.backButton,
@@ -114,7 +114,7 @@ export function Header({
               ]}
             >
               <ChevronRight size={22} color={theme.text} />
-            </TouchableOpacity>
+            </Pressable>
           ) : (
             <View style={styles.placeholder} />
           )}

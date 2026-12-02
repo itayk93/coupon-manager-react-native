@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Share, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Share, StyleSheet, Text, Pressable, View } from "react-native";
 import QRCodeSVG from "react-native-qrcode-svg";
 import { QrCode, Send, TriangleAlert } from "lucide-react-native";
 import { Modal } from "@/components/ui/Modal";
@@ -114,9 +114,8 @@ export function QuickShareSheet({ visible, onClose, couponId, company, remaining
           {options.map((option) => {
             const active = shareType === option.type;
             return (
-              <TouchableOpacity
+              <Pressable
                 key={option.type}
-                activeOpacity={0.85}
                 onPress={() => { setShareType(option.type); setIsSale(false); setSale(undefined); }}
                 style={[
                   styles.option,
@@ -128,12 +127,11 @@ export function QuickShareSheet({ visible, onClose, couponId, company, remaining
               >
                 <Text style={[styles.optionTitle, { color: theme.text }]}>{option.title}</Text>
                 <Text style={[styles.optionBody, { color: theme.textMuted }]}>{option.body}</Text>
-              </TouchableOpacity>
+              </Pressable>
             );
           })}
 
-          <TouchableOpacity
-            activeOpacity={0.85}
+          <Pressable
             onPress={() => { setShareType("transfer"); setIsSale(true); }}
             style={[styles.option, {
               backgroundColor: isSale ? theme.primaryTint : theme.surfaceAlt,
@@ -142,7 +140,7 @@ export function QuickShareSheet({ visible, onClose, couponId, company, remaining
           >
             <Text style={[styles.optionTitle, { color: theme.text }]}>מכירה והעברה</Text>
             <Text style={[styles.optionBody, { color: theme.textMuted }]}>הקופון יעבור אליו אחרי האישור והמכירה תישמר אצלך.</Text>
-          </TouchableOpacity>
+          </Pressable>
 
           {shareType === "transfer" ? (
             <View style={styles.warning}>

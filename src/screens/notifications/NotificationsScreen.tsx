@@ -5,7 +5,7 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
+  Pressable,
   RefreshControl,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -126,8 +126,7 @@ export function NotificationsScreen() {
 
   const renderRow = (item: FeedItem, unread: boolean) => {
     const row = (
-      <TouchableOpacity
-        activeOpacity={0.6}
+      <Pressable
         onPress={() => {
           if (item.persistedId && unread) markViewed.mutate(item.persistedId);
           if (item.couponId) router.push(`/coupons/${item.couponPublicId || item.couponId}`);
@@ -171,7 +170,7 @@ export function NotificationsScreen() {
         </View>
 
         {item.persistedId ? (
-          <TouchableOpacity
+          <Pressable
             accessibilityRole="button"
             accessibilityLabel={`הסרת ההתראה: ${item.title}`}
             hitSlop={4}
@@ -182,11 +181,11 @@ export function NotificationsScreen() {
             style={styles.removeButton}
           >
             <Trash2 size={17} color={theme.textSubtle} />
-          </TouchableOpacity>
+          </Pressable>
         ) : item.couponId || item.link ? (
           <ChevronLeft size={16} color={theme.textSubtle} style={styles.chevron} />
         ) : null}
-      </TouchableOpacity>
+      </Pressable>
     );
 
     // Only stored rows can be hidden; live expiry warnings would come straight
@@ -199,14 +198,14 @@ export function NotificationsScreen() {
         friction={2}
         rightThreshold={40}
         renderRightActions={() => (
-          <TouchableOpacity
+          <Pressable
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
             onPress={() => hideItem(item)}
             style={[styles.swipeAction, { backgroundColor: theme.danger }]}
           >
             <Trash2 size={18} color="#fff" />
-          </TouchableOpacity>
+          </Pressable>
         )}
       >
         {row}
@@ -234,17 +233,16 @@ export function NotificationsScreen() {
         onBack={() => router.back()}
         rightAction={
           unreadIds.length > 0 ? (
-            <TouchableOpacity
+            <Pressable
               onPress={markAllRead}
               disabled={markAllViewed.isPending}
               accessibilityRole="button"
               accessibilityLabel="סימון כל ההתראות כנקראו"
-              activeOpacity={0.85}
               style={[styles.markAllButton, { backgroundColor: theme.primary }]}
             >
               <CheckCheck size={15} color="#fff" />
               <Text style={styles.markAllText}>סמן הכל כנקרא</Text>
-            </TouchableOpacity>
+            </Pressable>
           ) : undefined
         }
       />

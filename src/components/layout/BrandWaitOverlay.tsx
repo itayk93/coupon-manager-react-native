@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Easing, Image, Platform, StyleSheet } from "react-native";
+import { ActivityIndicator, Animated, Easing, Platform, StyleSheet } from "react-native";
+import { Image } from "expo-image";
 import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { useNativeDriver } from "@/lib/animation";
 

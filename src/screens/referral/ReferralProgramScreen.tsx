@@ -5,7 +5,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
+  Pressable,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -180,18 +180,17 @@ export function ReferralProgramScreen() {
                   <FormField label="טלפון" value={phone} onChange={setPhone} placeholder="אופציונלי" theme={theme} keyboardType="phone-pad" />
                   <FormField label="למה אתם רוצים להצטרף?" value={reason} onChange={setReason} placeholder="ספרו לנו קצת..." theme={theme} multiline />
 
-                  <TouchableOpacity
+                  <Pressable
                     style={[styles.submitBtn, { opacity: submit.isPending ? 0.6 : 1 }]}
                     onPress={() => submit.mutate({ fullName, email, phone, reason })}
                     disabled={submit.isPending || !fullName.trim() || !email.trim()}
-                    activeOpacity={0.8}
                   >
                     {submit.isPending ? (
                       <ActivityIndicator color="#fff" />
                     ) : (
                       <Text style={styles.submitText}>שליחת בקשה</Text>
                     )}
-                  </TouchableOpacity>
+                  </Pressable>
                 </View>
               )}
             </View>
@@ -199,15 +198,14 @@ export function ReferralProgramScreen() {
         )}
 
         {/* ── Legal terms link ── */}
-        <TouchableOpacity
+        <Pressable
           style={[styles.termsLink, { borderColor: theme.border }]}
           onPress={() => router.push("/referral-terms")}
-          activeOpacity={0.7}
         >
           <FileText size={16} color={theme.textMuted} />
           <Text style={[styles.termsLinkText, { color: theme.textMuted }]}>תנאי התחרות המלאים</Text>
           <ChevronLeft size={14} color={theme.textMuted} />
-        </TouchableOpacity>
+        </Pressable>
 
         <View style={{ height: 32 }} />
       </ScrollView>

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { ActivityIndicator, FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, Pressable, View } from "react-native";
+import { FlashList } from "@shopify/flash-list";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts, radii } from "@/lib/theme";
 import { GeoRange, GeoRow, useGeoAnalytics } from "@/hooks/useGeoAnalytics";
@@ -27,7 +28,7 @@ export function GeoAnalyticsTab() {
         {RANGES.map((r) => {
           const on = r === days;
           return (
-            <TouchableOpacity
+            <Pressable
               key={r}
               onPress={() => setDays(r)}
               style={[styles.rangeBtn, { backgroundColor: on ? theme.primary : theme.surfaceAlt }]}
@@ -35,7 +36,7 @@ export function GeoAnalyticsTab() {
               <Text style={[styles.rangeText, { color: on ? "#ffffff" : theme.textMuted }]}>
                 {r} ימים
               </Text>
-            </TouchableOpacity>
+            </Pressable>
           );
         })}
       </View>
@@ -47,7 +48,7 @@ export function GeoAnalyticsTab() {
       ) : data.length === 0 ? (
         <EmptyState title="אין נתונים בטווח" subtitle="כשיצטברו אירועים באזור ובתקופה שבחרת, הם יופיעו כאן." />
       ) : (
-        <FlatList
+        <FlashList
           data={data}
           keyExtractor={(r, i) => `${r.region}|${r.city}|${i}`}
           contentContainerStyle={{ paddingBottom: 24 }}

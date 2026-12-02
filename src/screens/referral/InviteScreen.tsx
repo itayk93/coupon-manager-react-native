@@ -4,7 +4,7 @@ import {
   Share,
   StyleSheet,
   Text,
-  TouchableOpacity,
+  Pressable,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -53,14 +53,14 @@ export function InviteScreen() {
           <Text style={[styles.muted, { color: theme.textMuted }]}>
             ההזמנות אינן פתוחות בחשבון הזה כרגע.
           </Text>
-          <TouchableOpacity
+          <Pressable
             onPress={() => router.push("/referral-program")}
             style={{ marginTop: 16 }}
           >
             <Text style={[styles.muted, { color: theme.primary }]}>
               רוצה להצטרף לתוכנית השותפים? לחצו כאן
             </Text>
-          </TouchableOpacity>
+          </Pressable>
         </View>
       </SafeAreaView>
     );
@@ -89,7 +89,7 @@ export function InviteScreen() {
             {link}
           </Text>
 
-          <TouchableOpacity
+          <Pressable
             style={[styles.primaryButton, { backgroundColor: theme.primary }]}
             onPress={() =>
               Share.share({ message: referralShareMessage(APP_BASE_URL, status.code) }).catch(
@@ -99,9 +99,9 @@ export function InviteScreen() {
           >
             <Share2 size={18} color="#fff" />
             <Text style={styles.primaryButtonText}>שיתוף הקישור</Text>
-          </TouchableOpacity>
+          </Pressable>
 
-          <TouchableOpacity
+          <Pressable
             style={styles.secondaryButton}
             onPress={async () => {
               await Clipboard.setStringAsync(link);
@@ -110,7 +110,7 @@ export function InviteScreen() {
           >
             <Copy size={16} color={theme.textMuted} />
             <Text style={[styles.secondaryButtonText, { color: theme.textMuted }]}>העתקה</Text>
-          </TouchableOpacity>
+          </Pressable>
         </View>
 
       </ScrollView>

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, AppState, Image, Pressable, StyleSheet, View } from "react-native";
+import { AccessibilityInfo, AppState, Pressable, StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
 import { useFocusEffect } from "expo-router";
 
 /**

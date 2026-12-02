@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
-import { View, Text, StyleSheet, Image, Pressable } from "react-native";
+import { View, Text, StyleSheet, Pressable } from "react-native";
+import { Image } from "expo-image";
 import { ChevronLeft } from "lucide-react-native";
 import { DecryptedCoupon } from "@/hooks/useCoupons";
 import { getCompanyLogoSource } from "@/lib/companyLogos";

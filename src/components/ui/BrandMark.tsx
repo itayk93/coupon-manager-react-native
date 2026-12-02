@@ -1,5 +1,6 @@
 import React from "react";
-import { Image, StyleSheet, type ImageStyle, type StyleProp } from "react-native";
+import { StyleSheet, type ImageStyle, type StyleProp } from "react-native";
+import { Image } from "expo-image";
 import { wordmarkBox } from "@/lib/brandMark";
 
 const SOURCE = require("../../../assets/branding/kuponi-wordmark/color-horizontal.png");

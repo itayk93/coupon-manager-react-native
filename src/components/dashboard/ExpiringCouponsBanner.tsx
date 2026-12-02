@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { View, Text, StyleSheet, TouchableOpacity, type LayoutChangeEvent } from "react-native";
+import { View, Text, StyleSheet, Pressable, type LayoutChangeEvent } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ChevronLeft, X } from "lucide-react-native";
 import { useRouter } from "expo-router";
@@ -193,8 +193,7 @@ export function ExpiringCouponsBanner({
           the layout's middle rather than the container's. */}
       <View style={styles.headRow}>
         <View style={styles.mascotSlot} pointerEvents="none" />
-        <TouchableOpacity
-          activeOpacity={0.8}
+        <Pressable
           onPress={() =>
             expiring.length > 1
               ? setExpanded((prev) => !prev)
@@ -223,22 +222,21 @@ export function ExpiringCouponsBanner({
           >
             {headline}
           </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
+        </Pressable>
+        <Pressable
           onPress={handleDismiss}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           accessibilityLabel="סגירת ההתראה"
           style={styles.closeSlot}
         >
           <X size={18} color={tone.text} />
-        </TouchableOpacity>
+        </Pressable>
       </View>
 
       {expanded
         ? expiring.slice(0, MAX_LISTED).map(({ coupon, days }) => (
-            <TouchableOpacity
+            <Pressable
               key={coupon.id}
-              activeOpacity={0.8}
               onPress={() => router.push(`/coupons/${couponRouteId(coupon)}`)}
               style={[styles.itemRow, { borderColor: tone.border }]}
             >
@@ -247,15 +245,14 @@ export function ExpiringCouponsBanner({
               <Text style={[styles.itemCompany, { color: theme.text }]} numberOfLines={1}>
                 {coupon.company}
               </Text>
-            </TouchableOpacity>
+            </Pressable>
           ))
         : null}
 
       {/* Was a dead end: a line of text saying more coupons exist, with
           nowhere to go and see them. */}
       {expanded ? (
-        <TouchableOpacity
-          activeOpacity={0.8}
+        <Pressable
           onPress={() => router.push("/at-risk")}
           accessibilityRole="button"
           style={styles.moreRow}
@@ -266,7 +263,7 @@ export function ExpiringCouponsBanner({
               ? `ועוד ${expiring.length - MAX_LISTED} קופונים — לראות הכול`
               : "לראות הכול, עם הסכומים"}
           </Text>
-        </TouchableOpacity>
+        </Pressable>
       ) : null}
     </View>
   );

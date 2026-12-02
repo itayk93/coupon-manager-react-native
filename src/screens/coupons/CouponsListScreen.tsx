@@ -5,7 +5,7 @@ import {
   StyleSheet,
   SectionList,
   TextInput,
-  TouchableOpacity,
+  Pressable,
   RefreshControl,
   ScrollView,
   I18nManager,
@@ -134,14 +134,14 @@ const CouponListItem = React.memo(function CouponListItem({
         overshootRight={false}
         friction={2}
         renderRightActions={() => (
-          <TouchableOpacity
+          <Pressable
             onPress={() => onReportUsage(coupon)}
             accessibilityLabel={`דיווח שימוש בקופון של ${coupon.company}`}
             style={[styles.swipeAction, { backgroundColor: actionColor }]}
           >
             <ReceiptText size={20} color="#ffffff" />
             <Text style={styles.swipeActionText}>דיווח שימוש</Text>
-          </TouchableOpacity>
+          </Pressable>
         )}
       >
         <CouponCard
@@ -498,7 +498,7 @@ export function CouponsListScreen() {
 
             <View style={styles.headerActions}>
               {showMaintainerAutoUpdate ? (
-                <TouchableOpacity
+                <Pressable
                   onPress={() => triggerAutoUpdate.mutate(undefined)}
                   disabled={triggerAutoUpdate.isPending}
                   style={[styles.iconBtn, { backgroundColor: theme.surfaceAlt }]}
@@ -509,10 +509,10 @@ export function CouponsListScreen() {
                     color={theme.text}
                     style={triggerAutoUpdate.isPending ? { opacity: 0.5 } : {}}
                   />
-                </TouchableOpacity>
+                </Pressable>
               ) : null}
 
-              <TouchableOpacity
+              <Pressable
                 onPress={() => setShowStatusRow((v) => !v)}
                 accessibilityLabel="סינון לפי סטטוס"
                 style={[
@@ -521,28 +521,28 @@ export function CouponsListScreen() {
                 ]}
               >
                 <SlidersHorizontal size={18} color={showStatusRow ? theme.primary : theme.text} />
-              </TouchableOpacity>
+              </Pressable>
 
-              <TouchableOpacity onPress={() => router.push("/record-purchase")} accessibilityRole="button" accessibilityLabel="רכישה אחת בכמה קופונים" style={[styles.iconBtn, {backgroundColor:theme.surfaceAlt}]}><Text style={{fontSize:18,color:theme.primary}}>₪</Text></TouchableOpacity>
+              <Pressable onPress={() => router.push("/record-purchase")} accessibilityRole="button" accessibilityLabel="רכישה אחת בכמה קופונים" style={[styles.iconBtn, {backgroundColor:theme.surfaceAlt}]}><Text style={{fontSize:18,color:theme.primary}}>₪</Text></Pressable>
               {/* Lands on the scanner's camera mode. It used to push "/scanner"
                   exactly like the button beside it — two controls, one
                   destination, and a decision the reader did not need to make. */}
-              <TouchableOpacity
+              <Pressable
                 onPress={() => router.push("/scanner?tab=camera")}
                 accessibilityLabel="סריקת קוד קופון במצלמה"
                 style={[styles.iconBtn, { backgroundColor: theme.surfaceAlt }]}
               >
                 <QrCode size={18} color={theme.text} />
-              </TouchableOpacity>
+              </Pressable>
 
-              <TouchableOpacity
+              <Pressable
                 onPress={() => router.push("/scanner")}
                 style={[styles.addBtn, { backgroundColor: theme.primary }]}
                 accessibilityLabel="הוספת קופון מטקסט או SMS"
               >
                 <Plus size={16} color="#ffffff" />
                 <Text style={styles.addBtnText}>הוספת קופון</Text>
-              </TouchableOpacity>
+              </Pressable>
             </View>
           </View>
 
@@ -561,9 +561,9 @@ export function CouponsListScreen() {
                 <Text style={[styles.focusText, { color: theme.primary }]}>
                   מציג את הקופונים מההתראה
                 </Text>
-                <TouchableOpacity onPress={() => setFocusIds(null)} hitSlop={8}>
+                <Pressable onPress={() => setFocusIds(null)} hitSlop={8}>
                   <Text style={[styles.focusClear, { color: theme.primary }]}>הצג הכל</Text>
-                </TouchableOpacity>
+                </Pressable>
               </View>
             ) : null}
 
@@ -578,9 +578,9 @@ export function CouponsListScreen() {
               ]}
             >
               {search ? (
-                <TouchableOpacity onPress={() => setSearch("")}>
+                <Pressable onPress={() => setSearch("")}>
                   <X size={16} color={theme.textMuted} />
-                </TouchableOpacity>
+                </Pressable>
               ) : (
                 <Search size={18} color={theme.textMuted} />
               )}
@@ -597,7 +597,7 @@ export function CouponsListScreen() {
             </View>
 
             {showMaintainerAutoUpdate && isMerchantQuery(search) && !currentSearchHasMerchantResults ? (
-              <TouchableOpacity
+              <Pressable
                 onPress={startMerchantSearch}
                 accessibilityRole="button"
                 accessibilityLabel={`בדיקת הקופונים שלי עבור ${search.trim()}`}
@@ -613,11 +613,11 @@ export function CouponsListScreen() {
                 >
                   איזה מהקופונים שלי מתאים?
                 </Text>
-              </TouchableOpacity>
+              </Pressable>
             ) : null}
 
             {showMaintainerAutoUpdate && merchantQuery && currentSearchHasMerchantResults ? (
-              <TouchableOpacity
+              <Pressable
                 disabled={merchantSearch.isFetching}
                 onPress={() => {
                   if (primaryMerchantResult && !merchantSearch.isError) setIsMerchantResultsOpen(true);
@@ -687,7 +687,7 @@ export function CouponsListScreen() {
                     <RefreshCw size={18} color={merchantSearch.isError ? theme.danger : theme.primary} />
                   )
                 ) : null}
-              </TouchableOpacity>
+              </Pressable>
             ) : null}
 
             {/* Status filter: always visible, replaces the old company chip row */}
@@ -702,7 +702,7 @@ export function CouponsListScreen() {
               ).map((tab) => {
                 const isCurrent = statusFilter === tab.key;
                 return (
-                  <TouchableOpacity
+                  <Pressable
                     key={tab.key}
                     onPress={() => setStatusFilter(tab.key)}
                     style={[
@@ -716,7 +716,7 @@ export function CouponsListScreen() {
                     <Text style={[styles.statusTabText, { color: isCurrent ? "#ffffff" : theme.label }]}>
                       {tab.label}
                     </Text>
-                  </TouchableOpacity>
+                  </Pressable>
                 );
               })}
             </View>
@@ -724,7 +724,7 @@ export function CouponsListScreen() {
             {/* Company filter now lives behind the filter button */}
             {showStatusRow && companyChips.length > 0 ? (
               <View style={styles.statusTabsRow}>
-                <TouchableOpacity
+                <Pressable
                   onPress={() => setCompanyFilterOpen(true)}
                   style={[
                     styles.statusTab,
@@ -738,14 +738,14 @@ export function CouponsListScreen() {
                   <Text style={[styles.statusTabText, { color: selectedCompany ? "#ffffff" : theme.label }]}>
                     {selectedCompany || `חברה (${companyChips.length})`}
                   </Text>
-                </TouchableOpacity>
+                </Pressable>
                 {selectedCompany ? (
-                  <TouchableOpacity
+                  <Pressable
                     onPress={() => setSelectedCompany(null)}
                     style={[styles.statusTab, { backgroundColor: theme.card, borderColor: theme.inputBorder }]}
                   >
                     <Text style={[styles.statusTabText, { color: theme.label }]}>נקה</Text>
-                  </TouchableOpacity>
+                  </Pressable>
                 ) : null}
               </View>
             ) : null}
@@ -762,7 +762,7 @@ export function CouponsListScreen() {
                 {allTags.map((item) => {
                   const isSelected = selectedTag === item;
                   return (
-                    <TouchableOpacity
+                    <Pressable
                       key={item}
                       onPress={() => setSelectedTag(isSelected ? null : item)}
                       style={[
@@ -778,7 +778,7 @@ export function CouponsListScreen() {
                       >
                         #{item}
                       </Text>
-                    </TouchableOpacity>
+                    </Pressable>
                   );
                 })}
               </ScrollView>
@@ -907,9 +907,8 @@ export function CouponsListScreen() {
             const remaining = Math.max(0, couponRemainingValue(coupon));
             const match = merchantSearch.data?.matches.find((item) => item.couponId === coupon.id);
             return (
-              <TouchableOpacity
+              <Pressable
                 key={coupon.id}
-                activeOpacity={0.8}
                 accessibilityRole="button"
                 accessibilityLabel={`בחירת קופון ${coupon.company}, יתרה ${formatIls(remaining)}`}
                 onPress={() => {
@@ -940,7 +939,7 @@ export function CouponsListScreen() {
                     resizeMode="contain"
                   />
                 </View>
-              </TouchableOpacity>
+              </Pressable>
             );
           })}
         </View>

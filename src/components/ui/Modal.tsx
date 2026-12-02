@@ -6,7 +6,7 @@ import {
   Modal as RNModal,
   View,
   Text,
-  TouchableOpacity,
+  Pressable,
   StyleSheet,
   ScrollView,
   KeyboardAvoidingView,
@@ -177,9 +177,8 @@ export function Modal({
         style={styles.backdrop}
       >
         <Animated.View style={[styles.scrim, { opacity: progress }]}>
-          <TouchableOpacity
+          <Pressable
             style={styles.scrimTouch}
-            activeOpacity={1}
             onPress={onClose}
           />
         </Animated.View>
@@ -205,7 +204,7 @@ export function Modal({
               <View style={[styles.header, { borderBottomColor: theme.border }]}>
                 <View style={styles.headerActionsGroup}>
                   {headerAction ? headerAction : null}
-                  <TouchableOpacity
+                  <Pressable
                     onPress={onClose}
                     style={[
                       styles.closeButton,
@@ -213,7 +212,7 @@ export function Modal({
                     ]}
                   >
                     <X size={18} color={theme.text} />
-                  </TouchableOpacity>
+                  </Pressable>
                 </View>
 
                 <View style={styles.headerTitleContainer}>

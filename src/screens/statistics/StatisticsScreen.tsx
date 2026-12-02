@@ -4,7 +4,7 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
+  Pressable,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -174,8 +174,7 @@ export function StatisticsScreen() {
         {/* The story card is the way into the milestone history: the numbers
             below are where the wallet stands, and that page is how it got
             here. */}
-        <TouchableOpacity
-          activeOpacity={0.85}
+        <Pressable
           onPress={() => router.push("/milestones")}
           style={[styles.mascotStory, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
           accessibilityRole="button"
@@ -191,7 +190,7 @@ export function StatisticsScreen() {
             <Text style={[styles.mascotStoryText, { color: theme.textMuted }]}>{savingsStory.text}</Text>
             <Text style={[styles.mascotStoryLink, { color: theme.primary }]}>אבני הדרך שלי</Text>
           </View>
-        </TouchableOpacity>
+        </Pressable>
 
         {/* KPI Top 4-Grid */}
         <View style={styles.kpiGrid}>
@@ -250,13 +249,13 @@ export function StatisticsScreen() {
         {/* Monthly savings */}
         <View style={[styles.sectionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           <View style={styles.sectionHeader}>
-            <TouchableOpacity
+            <Pressable
               onPress={() => router.push("/monthly-recaps")}
               accessibilityRole="button"
               style={{ flexDirection: "row-reverse", alignItems: "center", gap: 2 }}
             >
               <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: theme.primary }}>לכל הסיכומים</Text>
-            </TouchableOpacity>
+            </Pressable>
             <Text style={[styles.sectionTitle, { color: theme.text }]}>חיסכון חודשי</Text>
           </View>
 

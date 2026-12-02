@@ -5,7 +5,7 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
+  Pressable,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -112,10 +112,9 @@ export function SettingsScreen() {
         showsVerticalScrollIndicator={false}
       >
         <AiConsentSettings/>
-        <TouchableOpacity accessibilityRole="button" onPress={() => router.push("/agent-connections")} style={{padding:18,marginBottom:20,borderRadius:14,borderWidth:1,borderColor:theme.border,backgroundColor:theme.card}}><Text style={{fontFamily:fonts.bodyBold,fontSize:17,color:theme.text,textAlign:"right"}}>חיבור סוכן אישי והרשאות גישה</Text></TouchableOpacity>
+        <Pressable accessibilityRole="button" onPress={() => router.push("/agent-connections")} style={{padding:18,marginBottom:20,borderRadius:14,borderWidth:1,borderColor:theme.border,backgroundColor:theme.card}}><Text style={{fontFamily:fonts.bodyBold,fontSize:17,color:theme.text,textAlign:"right"}}>חיבור סוכן אישי והרשאות גישה</Text></Pressable>
         {/* User Profile Card */}
-        <TouchableOpacity
-          activeOpacity={0.85}
+        <Pressable
           onPress={() => router.push("/profile")}
           style={[
             styles.profileCard,
@@ -144,7 +143,7 @@ export function SettingsScreen() {
           </View>
 
           <ProfileAvatar value={profile?.profile_image} size={54} />
-        </TouchableOpacity>
+        </Pressable>
 
         {/* Admin Dashboard Entry (if Admin) */}
         {isAdmin ? (
@@ -161,7 +160,7 @@ export function SettingsScreen() {
                 },
               ]}
             >
-              <TouchableOpacity
+              <Pressable
                 onPress={() => router.push("/admin")}
                 style={styles.menuItem}
               >
@@ -172,7 +171,7 @@ export function SettingsScreen() {
                   </Text>
                   <Shield size={20} color={theme.primary} />
                 </View>
-              </TouchableOpacity>
+              </Pressable>
             </View>
           </View>
         ) : null}
@@ -220,7 +219,7 @@ export function SettingsScreen() {
             {/* The screens people navigate to deliberately, grouped: they are
                 destinations someone chooses, not places passed through on the
                 way to something else. */}
-            <TouchableOpacity
+            <Pressable
               onPress={() => router.push("/statistics")}
               style={[styles.menuItem, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}
             >
@@ -231,9 +230,9 @@ export function SettingsScreen() {
                 </Text>
                 <BarChart3 size={20} color={theme.textMuted} />
               </View>
-            </TouchableOpacity>
+            </Pressable>
 
-            <TouchableOpacity
+            <Pressable
               onPress={() => router.push("/sold-coupons")}
               style={[styles.menuItem, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}
             >
@@ -242,9 +241,9 @@ export function SettingsScreen() {
                 <Text style={[styles.menuItemText, { color: theme.text }]}>קופונים שמכרתי</Text>
                 <BadgeDollarSign size={20} color={theme.textMuted} />
               </View>
-            </TouchableOpacity>
+            </Pressable>
 
-            <TouchableOpacity
+            <Pressable
               onPress={() => router.push("/where-bought")}
               style={[styles.menuItem, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}
             >
@@ -255,9 +254,9 @@ export function SettingsScreen() {
                 </Text>
                 <MapPinned size={20} color={theme.textMuted} />
               </View>
-            </TouchableOpacity>
+            </Pressable>
 
-            <TouchableOpacity
+            <Pressable
               onPress={() => router.push("/recently-deleted")}
               style={[styles.menuItem, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}
             >
@@ -268,9 +267,9 @@ export function SettingsScreen() {
                 </Text>
                 <Trash2 size={20} color={theme.textMuted} />
               </View>
-            </TouchableOpacity>
+            </Pressable>
 
-            <TouchableOpacity
+            <Pressable
               onPress={() => router.push("/sharing")}
               style={[styles.menuItem, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}
             >
@@ -281,10 +280,10 @@ export function SettingsScreen() {
                 </Text>
                 <Share2 size={20} color={theme.textMuted} />
               </View>
-            </TouchableOpacity>
+            </Pressable>
 
             {referral ? (
-              <TouchableOpacity
+              <Pressable
                 onPress={() => router.push("/invite")}
                 style={[styles.menuItem, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}
               >
@@ -295,11 +294,11 @@ export function SettingsScreen() {
                   </Text>
                   <UserPlus size={20} color={theme.textMuted} />
                 </View>
-              </TouchableOpacity>
+              </Pressable>
             ) : null}
 
             {/* Notification preferences */}
-            <TouchableOpacity
+            <Pressable
               onPress={() => router.push("/notification-settings")}
               style={[styles.menuItem, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}
             >
@@ -310,11 +309,11 @@ export function SettingsScreen() {
                 </Text>
                 <Bell size={20} color={theme.textMuted} />
               </View>
-            </TouchableOpacity>
+            </Pressable>
 
             {/* Home-screen widget is available only in native app builds. */}
             {isWidgetSupported ? (
-              <TouchableOpacity
+              <Pressable
                 onPress={() => router.push("/widget-settings")}
                 style={[
                   styles.menuItem,
@@ -331,7 +330,7 @@ export function SettingsScreen() {
                   </Text>
                   <LayoutGrid size={20} color={theme.textMuted} />
                 </View>
-              </TouchableOpacity>
+              </Pressable>
             ) : null}
           </View>
         </View>
@@ -350,7 +349,7 @@ export function SettingsScreen() {
               },
             ]}
           >
-            <TouchableOpacity
+            <Pressable
               onPress={() => router.push("/about")}
               style={styles.menuItem}
             >
@@ -361,9 +360,9 @@ export function SettingsScreen() {
                 </Text>
                 <HelpCircle size={20} color={theme.textMuted} />
               </View>
-            </TouchableOpacity>
+            </Pressable>
 
-            <TouchableOpacity
+            <Pressable
               onPress={() => router.push("/faq")}
               style={[styles.menuItem, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}
             >
@@ -374,9 +373,9 @@ export function SettingsScreen() {
                 </Text>
                 <FileText size={20} color={theme.textMuted} />
               </View>
-            </TouchableOpacity>
+            </Pressable>
 
-            <TouchableOpacity
+            <Pressable
               onPress={() => router.push("/privacy")}
               style={[styles.menuItem, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}
             >
@@ -387,9 +386,9 @@ export function SettingsScreen() {
                 </Text>
                 <Lock size={20} color={theme.textMuted} />
               </View>
-            </TouchableOpacity>
+            </Pressable>
 
-            <TouchableOpacity
+            <Pressable
               onPress={() => router.push("/issues")}
               style={[styles.menuItem, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}
             >
@@ -400,9 +399,9 @@ export function SettingsScreen() {
                 </Text>
                 <AlertCircle size={20} color={theme.textMuted} />
               </View>
-            </TouchableOpacity>
+            </Pressable>
 
-            <TouchableOpacity
+            <Pressable
               onPress={() => router.push("/terms")}
               style={[styles.menuItem, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}
             >
@@ -411,7 +410,7 @@ export function SettingsScreen() {
                 <Text style={[styles.menuItemText, { color: theme.text }]}>תנאי שימוש</Text>
                 <FileText size={20} color={theme.textMuted} />
               </View>
-            </TouchableOpacity>
+            </Pressable>
           </View>
         </View>
 
@@ -426,7 +425,7 @@ export function SettingsScreen() {
               { backgroundColor: theme.card, borderColor: theme.cardBorder },
             ]}
           >
-            <TouchableOpacity
+            <Pressable
               onPress={handleExportData}
               testID="account-export"
               disabled={exportAccount.isPending}
@@ -439,9 +438,9 @@ export function SettingsScreen() {
                 </Text>
                 <Download size={20} color={theme.textMuted} />
               </View>
-            </TouchableOpacity>
+            </Pressable>
 
-            <TouchableOpacity
+            <Pressable
               onPress={handleDeleteAccount}
               testID="account-delete"
               disabled={deleteAccount.isPending}
@@ -454,13 +453,12 @@ export function SettingsScreen() {
                 </Text>
                 <Trash2 size={20} color={theme.danger} />
               </View>
-            </TouchableOpacity>
+            </Pressable>
           </View>
         </View>
 
         {/* Sign Out */}
-        <TouchableOpacity
-          activeOpacity={0.8}
+        <Pressable
           onPress={handleSignOut}
           style={[styles.signOutBtn, { backgroundColor: "rgba(239, 68, 68, 0.12)" }]}
         >
@@ -468,7 +466,7 @@ export function SettingsScreen() {
           <Text style={[styles.signOutText, { color: theme.danger }]}>
             התנתק מהחשבון
           </Text>
-        </TouchableOpacity>
+        </Pressable>
 
         <Text style={[styles.versionText, { color: theme.textMuted }]}>
           גרסה 1.0.0

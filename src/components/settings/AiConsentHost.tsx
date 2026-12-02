@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {Modal as NativeModal, View, Text, TouchableOpacity, ScrollView, StyleSheet, Keyboard} from 'react-native';
+import {Modal as NativeModal, View, Text, Pressable, ScrollView, StyleSheet, Keyboard} from 'react-native';
 import {AiConsentSettings} from '@/components/settings/AiConsentSettings';
 import {listenForAiConsent, type AiConsentRequest} from '@/lib/aiConsentDialog';
 import {supabase} from '@/integrations/supabase/client';
@@ -50,9 +50,9 @@ export function AiConsentHost({inline = false}: {inline?: boolean}) {
   const content = <View style={styles.overlay} accessibilityViewIsModal>
     <View style={[styles.card, {backgroundColor:theme.card, borderColor:theme.border}]}>
       <View style={styles.header}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="סגירה ללא אישור" onPress={() => close(false)} style={styles.close}>
+        <Pressable accessibilityRole="button" accessibilityLabel="סגירה ללא אישור" onPress={() => close(false)} style={styles.close}>
           <Text style={{fontFamily:fonts.body,color:theme.textMuted}}>סגירה</Text>
-        </TouchableOpacity>
+        </Pressable>
         <Text accessibilityRole="header" style={[styles.title,{color:theme.text}]}>לפני השימוש ב-AI</Text>
       </View>
       <ScrollView bounces={false} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">

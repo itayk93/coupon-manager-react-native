@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, Pressable, View } from "react-native";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { logError } from "@/lib/errorReporting";
 import { fonts } from "@/lib/theme";
@@ -41,12 +41,12 @@ function NativeErrorFallback({ onReset }: { onReset: () => void }) {
       <Text style={[styles.subtitle, { color: theme.textMuted }]}>
         אפשר לנסות שוב. אם הבעיה חוזרת, נסה לרענן את האפליקציה.
       </Text>
-      <TouchableOpacity
+      <Pressable
         onPress={onReset}
         style={[styles.button, { backgroundColor: theme.primary }]}
       >
         <Text style={styles.buttonText}>נסה שוב</Text>
-      </TouchableOpacity>
+      </Pressable>
     </View>
   );
 }

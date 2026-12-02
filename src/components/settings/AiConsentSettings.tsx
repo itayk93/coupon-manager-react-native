@@ -1,5 +1,5 @@
 import React,{useRef,useState} from 'react';
-import {View,Text,TouchableOpacity} from 'react-native';
+import {View,Text,Pressable} from 'react-native';
 import {useRouter} from 'expo-router';
 import {useAppTheme} from '@/contexts/ThemeContext';
 import {useQueryClient} from '@tanstack/react-query';
@@ -24,10 +24,10 @@ export function AiConsentSettings({prompt=false, expectedOwnerId, onSaved}: {pro
  <Text style={text}>רק אם תאשר, נשתף עם OpenAI טקסטים ותמונות שתבחר לפענוח, כתובות ותוכן דפי קופון מצורפים, שמות חברות, פרטי קופונים ומימושים. תמונות וטקסטים עלולים לכלול קוד קופון, יתרה ופרטים אישיים. חיפוש בתי עסק עשוי לשלוח שאילתת חיפוש ותיאור קופון.</Text>
  <Text style={text}>האישור כולל גם ניסוח אוטומטי של התראות ברקע: סוג האירוע, שמות חברות, סכומים, יתרות ומועדי תפוגה. בלי אישור, ההתראות יישלחו בניסוח קבוע ללא OpenAI. ההזנה הידנית ושאר האפליקציה נשארות זמינות.</Text>
  <Text style={text}>אפשר לסרב או לבטל כאן בכל עת. ביטול עוצר בקשות חדשות, אך אינו מחזיר מידע שכבר נשלח או מבטל עיבוד שכבר התחיל. OpenAI עשויה לשמור תוכן לצורכי בטיחות ומניעת שימוש לרעה לפי מדיניות ה-API שלה; אין הבטחת אפס שמירה. הסכמה זו נפרדת מחיבור אייג׳נט חיצוני ואינה מאשרת לו גישה לחשבון.</Text>
- <TouchableOpacity accessibilityRole="link" onPress={()=>{if(prompt)onSaved?.(false);router.push('/privacy')}}><Text style={{...text,color:theme.primary,textDecorationLine:'underline'}}>מדיניות פרטיות</Text></TouchableOpacity>
+ <Pressable accessibilityRole="link" onPress={()=>{if(prompt)onSaved?.(false);router.push('/privacy')}}><Text style={{...text,color:theme.primary,textDecorationLine:'underline'}}>מדיניות פרטיות</Text></Pressable>
  <Text accessibilityLiveRegion="polite" style={text}>{consent.loading?'בודק את העדפת החשבון...':consent.allowed?'שיתוף עם OpenAI מאושר לחשבון הזה':'שיתוף עם OpenAI אינו מאושר'}</Text>
  {saveError&&<Text accessibilityRole="alert" style={{...text,color:theme.danger}}>{saveError}</Text>}
- {(prompt||!consent.allowed)&&<TouchableOpacity testID="ai-consent-allow" accessibilityRole="button" disabled={busy||consent.loading||!consent.userId} onPress={()=>void save(true)} style={{padding:13,borderRadius:12,backgroundColor:theme.primary}}><Text style={{...text,color:'#FFFFFF',fontFamily:fonts.bodyBold}}>{busy?'שומר...':'אני מסכים לשיתוף המפורט עם OpenAI'}</Text></TouchableOpacity>}
- <TouchableOpacity testID="ai-consent-decline" accessibilityRole="button" disabled={busy||consent.loading||!consent.userId} onPress={()=>void save(false)} style={{padding:13,borderRadius:12,borderWidth:1,borderColor:theme.border}}><Text style={text}>{prompt?'ללא AI, אשאיר את הטופס כמו שהוא':consent.allowed?'ביטול ההסכמה':'להמשיך בלי AI'}</Text></TouchableOpacity>
+ {(prompt||!consent.allowed)&&<Pressable testID="ai-consent-allow" accessibilityRole="button" disabled={busy||consent.loading||!consent.userId} onPress={()=>void save(true)} style={{padding:13,borderRadius:12,backgroundColor:theme.primary}}><Text style={{...text,color:'#FFFFFF',fontFamily:fonts.bodyBold}}>{busy?'שומר...':'אני מסכים לשיתוף המפורט עם OpenAI'}</Text></Pressable>}
+ <Pressable testID="ai-consent-decline" accessibilityRole="button" disabled={busy||consent.loading||!consent.userId} onPress={()=>void save(false)} style={{padding:13,borderRadius:12,borderWidth:1,borderColor:theme.border}}><Text style={text}>{prompt?'ללא AI, אשאיר את הטופס כמו שהוא':consent.allowed?'ביטול ההסכמה':'להמשיך בלי AI'}</Text></Pressable>
  </View>
                                                    }

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import { View, Text, StyleSheet, Pressable } from "react-native";
 import { useCoupons } from "@/hooks/useCoupons";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { notify } from "@/lib/notify";
@@ -83,7 +83,7 @@ export function WidgetDebugPanel() {
           const value = String(state);
           const active = token === value;
           return (
-            <TouchableOpacity
+            <Pressable
               key={value}
               onPress={() => pick(value, `מצב ${state} · ${label}`)}
               style={chip(active)}
@@ -97,7 +97,7 @@ export function WidgetDebugPanel() {
               >
                 {label}
               </Text>
-            </TouchableOpacity>
+            </Pressable>
           );
         })}
       </View>
@@ -107,19 +107,19 @@ export function WidgetDebugPanel() {
         {WIDGET_DEBUG_CELEBRATIONS.map(({ kind, label }) => {
           const active = token === kind;
           return (
-            <TouchableOpacity key={kind} onPress={() => pick(kind, label)} style={chip(active)}>
+            <Pressable key={kind} onPress={() => pick(kind, label)} style={chip(active)}>
               <Text
                 style={[styles.chipLabel, { color: active ? "#fff" : theme.textMuted }]}
                 numberOfLines={1}
               >
                 {label}
               </Text>
-            </TouchableOpacity>
+            </Pressable>
           );
         })}
       </View>
 
-      <TouchableOpacity
+      <Pressable
         onPress={clear}
         disabled={token == null}
         style={[styles.restore, { borderColor: theme.cardBorder, opacity: token == null ? 0.4 : 1 }]}
@@ -127,7 +127,7 @@ export function WidgetDebugPanel() {
         <Text style={[styles.restoreText, { color: theme.text }]}>
           שחרר — חזרה לנתונים האמיתיים
         </Text>
-      </TouchableOpacity>
+      </Pressable>
     </View>
   );
 }

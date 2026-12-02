@@ -6,7 +6,7 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
+  Pressable,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams } from "expo-router";
@@ -95,13 +95,13 @@ function TypeCard({
     <View style={[styles.typeCard, { borderBottomColor: theme.border }]}>
       <View style={styles.typeLabelRow}>
         <Text style={[styles.typeLabel, { color: theme.text }]}>{meta.label}</Text>
-        <TouchableOpacity
+        <Pressable
           onPress={() => setOpen(true)}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           style={[styles.helpButton, { backgroundColor: theme.surfaceAlt }]}
         >
           <HelpCircle size={17} color={theme.textMuted} />
-        </TouchableOpacity>
+        </Pressable>
       </View>
       <Text style={[styles.typeDescription, { color: theme.textMuted }]}>{meta.description}</Text>
       <View style={[styles.sampleBubble, { backgroundColor: theme.surfaceAlt }]}>
@@ -129,21 +129,19 @@ function TypeCard({
       </View>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <TouchableOpacity
+        <Pressable
           style={styles.helpScrim}
-          activeOpacity={1}
           onPress={() => setOpen(false)}
         >
-          <TouchableOpacity
-            activeOpacity={1}
+          <Pressable
             onPress={() => {}}
             style={[styles.helpCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
           >
             <View style={styles.helpHeader}>
               <Text style={[styles.helpTitle, { color: theme.text }]}>{meta.label}</Text>
-              <TouchableOpacity onPress={() => setOpen(false)} hitSlop={10}>
+              <Pressable onPress={() => setOpen(false)} hitSlop={10}>
                 <Text style={[styles.helpClose, { color: theme.textMuted }]}>✕</Text>
-              </TouchableOpacity>
+              </Pressable>
             </View>
             <Text style={[styles.helpSample, { color: theme.textSecondary }]}>{meta.sample}</Text>
 
@@ -159,8 +157,8 @@ function TypeCard({
               <Text style={[styles.helpRowLabel, { color: theme.textMuted }]}>לאן עובר</Text>
               <Text style={[styles.helpRowText, { color: theme.text }]}>{meta.explanation.where}</Text>
             </View>
-          </TouchableOpacity>
-        </TouchableOpacity>
+          </Pressable>
+        </Pressable>
       </Modal>
     </View>
   );
@@ -402,7 +400,7 @@ export function NotificationSettingsScreen() {
           {WINDOW_OPTIONS.map((option) => {
             const selected = (prefs.windows || []).includes(option.value);
             return (
-              <TouchableOpacity
+              <Pressable
                 key={option.value}
                 onPress={() => toggleWindow(option.value)}
                 style={[styles.windowRow, { borderBottomColor: theme.border }]}
@@ -417,7 +415,7 @@ export function NotificationSettingsScreen() {
                   {selected ? <Text style={styles.check}>✓</Text> : null}
                 </View>
                 <Text style={[styles.windowText, { color: theme.text }]}>{option.label}</Text>
-              </TouchableOpacity>
+              </Pressable>
             );
           })}
           {windowError ? <Text style={[styles.error, { color: theme.danger }]}>{windowError}</Text> : null}
@@ -450,7 +448,7 @@ export function NotificationSettingsScreen() {
                   : "הפוש עדיין כבוי — אפשר להפעיל למעלה"}
           </Text>
           {(native.isSupported || pwa.isSupported) && deviceReady && (
-            <TouchableOpacity
+            <Pressable
               onPress={() => {
                 if (native.isSupported) native.sendTest().catch((e) => notify.error("שגיאה", e.message));
                 else pwa.sendTest().catch((e) => notify.error("שגיאה", e.message));
@@ -459,7 +457,7 @@ export function NotificationSettingsScreen() {
             >
               <Bell size={16} color={theme.primary} />
               <Text style={[styles.testButtonText, { color: theme.primary }]}>שלח התראת בדיקה</Text>
-            </TouchableOpacity>
+            </Pressable>
           )}
         </View>
       </ScrollView>

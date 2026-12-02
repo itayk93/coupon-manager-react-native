@@ -11,7 +11,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from "react-native";
 
@@ -67,8 +66,7 @@ function CouponRow({ coupon, onOpenCode, onReportUsage, children, style }: Coupo
   });
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.7}
+    <Pressable
       onPress={() => {
         if (hold.consumeHold()) return;
         onOpenCode();
@@ -79,7 +77,7 @@ function CouponRow({ coupon, onOpenCode, onReportUsage, children, style }: Coupo
     >
       <Animated.View style={[rowStyles.holdBar, { width: fill, pointerEvents: "none" }]} />
       {children}
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -186,9 +184,9 @@ export function CompanySheetContent({ company, coupons, onClose }: CompanySheetC
   return (
     <View style={[styles.container, { backgroundColor: theme.card }]}>
 <View style={[styles.head, { backgroundColor: brand }]}>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn} accessibilityLabel="סגירה">
+            <Pressable onPress={onClose} style={styles.closeBtn} accessibilityLabel="סגירה">
               <X size={18} color={headText} />
-            </TouchableOpacity>
+            </Pressable>
 
             <View style={styles.headRow}>
               <View style={[styles.logoFrame, { backgroundColor: theme.card }]}>
@@ -314,7 +312,7 @@ export function CompanySheetContent({ company, coupons, onClose }: CompanySheetC
                       the one thing the sheet is opened for had no visible
                       affordance. It is now the only filled control in it. */}
                   {c.code ? (
-                    <TouchableOpacity
+                    <Pressable
                       onPress={() => copyRowCode(c)}
                       accessibilityRole="button"
                       accessibilityLabel={`העתקת הקוד של ${c.company}`}
@@ -328,7 +326,7 @@ export function CompanySheetContent({ company, coupons, onClose }: CompanySheetC
                       <Text style={[styles.copyBtnText, { color: headText }]}>
                         {copiedRowId === c.id ? "הועתק" : "העתקת קוד"}
                       </Text>
-                    </TouchableOpacity>
+                    </Pressable>
                   ) : null}
 
                   {c.card_exp || c.cvv ? (
@@ -412,7 +410,7 @@ export function CompanySheetContent({ company, coupons, onClose }: CompanySheetC
                   </Text>
                 </View>
 
-                <TouchableOpacity
+                <Pressable
                   onPress={handleCopy}
                   style={[styles.codePrimaryBtn, { backgroundColor: theme.primary }]}
                   accessibilityLabel="העתקת קוד"
@@ -421,10 +419,10 @@ export function CompanySheetContent({ company, coupons, onClose }: CompanySheetC
                   <Text style={styles.codePrimaryText}>
                     {copied ? "הועתק" : "העתקת קוד"}
                   </Text>
-                </TouchableOpacity>
+                </Pressable>
 
                 <View style={styles.codeSecondaryRow}>
-                  <TouchableOpacity
+                  <Pressable
                     onPress={() => handleReportUsage(openCode)}
                     style={[styles.codeSecondaryBtn, { backgroundColor: theme.inputBg }]}
                     accessibilityLabel="דיווח שימוש"
@@ -433,9 +431,9 @@ export function CompanySheetContent({ company, coupons, onClose }: CompanySheetC
                     <Text numberOfLines={1} style={[styles.codeSecondaryText, { color: theme.label }]}>
                       שימוש
                     </Text>
-                  </TouchableOpacity>
+                  </Pressable>
 
-                  <TouchableOpacity
+                  <Pressable
                     onPress={() => handleOpenDetail(openCode)}
                     style={[styles.codeSecondaryBtn, { backgroundColor: theme.inputBg }]}
                     accessibilityLabel="מעבר לעמוד הקופון"
@@ -444,9 +442,9 @@ export function CompanySheetContent({ company, coupons, onClose }: CompanySheetC
                     <Text numberOfLines={1} style={[styles.codeSecondaryText, { color: theme.label }]}>
                       פרטים
                     </Text>
-                  </TouchableOpacity>
+                  </Pressable>
 
-                  <TouchableOpacity
+                  <Pressable
                     onPress={() => handleEdit(openCode)}
                     style={[styles.codeSecondaryBtn, { backgroundColor: theme.inputBg }]}
                     accessibilityLabel="עריכת קופון"
@@ -455,12 +453,12 @@ export function CompanySheetContent({ company, coupons, onClose }: CompanySheetC
                     <Text numberOfLines={1} style={[styles.codeSecondaryText, { color: theme.label }]}>
                       עריכה
                     </Text>
-                  </TouchableOpacity>
+                  </Pressable>
                 </View>
 
-                <TouchableOpacity onPress={() => setOpenCode(null)} style={styles.codeClose}>
+                <Pressable onPress={() => setOpenCode(null)} style={styles.codeClose}>
                   <Text style={[styles.codeCloseText, { color: theme.textMuted }]}>סגירה</Text>
-                </TouchableOpacity>
+                </Pressable>
               </View>
             </View>
           </View>

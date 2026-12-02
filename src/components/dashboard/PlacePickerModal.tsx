@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, Pressable, View } from "react-native";
 import { Check, MapPin } from "lucide-react-native";
 import { Modal, SheetExpandedContext } from "@/components/ui/Modal";
 import { Input } from "@/components/ui/input";
@@ -166,9 +166,8 @@ export function PlacePickerModal({ visible, onClose, onPick }: PlacePickerModalP
               {nearby.map((place) => {
                 const isSelected = place.id === selectedId;
                 return (
-                  <TouchableOpacity
+                  <Pressable
                     key={place.id}
-                    activeOpacity={0.8}
                     onPress={() => setSelectedId(place.id)}
                     style={[
                       styles.row,
@@ -186,7 +185,7 @@ export function PlacePickerModal({ visible, onClose, onPick }: PlacePickerModalP
                         {place.distanceKm.toFixed(1)} ק״מ מהמרכז
                       </Text>
                     </View>
-                  </TouchableOpacity>
+                  </Pressable>
                 );
               })}
             </ScrollView>

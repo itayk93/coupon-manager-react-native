@@ -8,7 +8,6 @@ import {
   Share,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -701,9 +700,9 @@ function SceneContent({
               </Animated.Text>
               {onShowAtRisk && (
                 <Animated.View entering={enter(600)}>
-                  <TouchableOpacity onPress={onShowAtRisk} style={styles.ghostBtn} accessibilityRole="button">
+                  <Pressable onPress={onShowAtRisk} style={styles.ghostBtn} accessibilityRole="button">
                     <Text style={styles.ghostBtnText}>מה בסכנה עכשיו</Text>
-                  </TouchableOpacity>
+                  </Pressable>
                 </Animated.View>
               )}
             </>
@@ -742,14 +741,14 @@ function SceneContent({
             ))}
           </Animated.View>
           <Animated.View entering={enter(500)} style={styles.closingActions}>
-            <TouchableOpacity onPress={onShare} style={[styles.shareBtn, { backgroundColor: scene.palette.accent }]} accessibilityRole="button" accessibilityLabel="שיתוף הסיכום">
+            <Pressable onPress={onShare} style={[styles.shareBtn, { backgroundColor: scene.palette.accent }]} accessibilityRole="button" accessibilityLabel="שיתוף הסיכום">
               <Share2 size={17} color="#042f2e" />
               <Text style={styles.shareBtnText}>שתף את הסיכום</Text>
-            </TouchableOpacity>
+            </Pressable>
             {onShowHistory && (
-              <TouchableOpacity onPress={onShowHistory} style={styles.ghostBtn} accessibilityRole="button">
+              <Pressable onPress={onShowHistory} style={styles.ghostBtn} accessibilityRole="button">
                 <Text style={styles.ghostBtnText}>לסיכומים הקודמים</Text>
-              </TouchableOpacity>
+              </Pressable>
             )}
           </Animated.View>
         </View>
@@ -856,9 +855,9 @@ export function RecapStoryPlayer({
         </View>
 
         <View style={styles.topBar}>
-          <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="סגור" style={styles.iconBtn}>
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="סגור" style={styles.iconBtn}>
             <X size={20} color={scene.palette.muted} />
-          </TouchableOpacity>
+          </Pressable>
           {paused && <Pause size={14} color={scene.palette.muted} />}
           <Text style={[styles.pill, { color: scene.palette.accent, borderColor: scene.palette.accent }]}>{story.pill}</Text>
         </View>

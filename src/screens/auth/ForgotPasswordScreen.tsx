@@ -3,7 +3,7 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
+  Pressable,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -107,7 +107,7 @@ export function ForgotPasswordScreen() {
             </Text>
 
             {sent ? (
-              <TouchableOpacity activeOpacity={0.85} onPress={() => router.push("/(auth)/login")}>
+              <Pressable onPress={() => router.push("/(auth)/login")}>
                 <LinearGradient
                   colors={[palette.primary, palette.primaryDeep]}
                   start={{ x: 0, y: 0 }}
@@ -116,7 +116,7 @@ export function ForgotPasswordScreen() {
                 >
                   <Text style={styles.submitText}>חזרה להתחברות</Text>
                 </LinearGradient>
-              </TouchableOpacity>
+              </Pressable>
             ) : (
               <>
                 <Input
@@ -130,7 +130,7 @@ export function ForgotPasswordScreen() {
                   icon={<Mail size={18} color={theme.textSubtle} />}
                 />
 
-                <TouchableOpacity activeOpacity={0.85} onPress={handleReset} disabled={loading}>
+                <Pressable onPress={handleReset} disabled={loading}>
                   <LinearGradient
                     colors={[palette.primary, palette.primaryDeep]}
                     start={{ x: 0, y: 0 }}
@@ -141,14 +141,14 @@ export function ForgotPasswordScreen() {
                       {loading ? "שולח..." : "שליחת קישור"}
                     </Text>
                   </LinearGradient>
-                </TouchableOpacity>
+                </Pressable>
               </>
             )}
 
             <View style={styles.footerRow}>
-              <TouchableOpacity onPress={() => router.back()}>
+              <Pressable onPress={() => router.back()}>
                 <Text style={[styles.link, { color: theme.primary }]}>חזרה</Text>
-              </TouchableOpacity>
+              </Pressable>
               <Text style={[styles.footerText, { color: theme.textMuted }]}>נזכרתם בסיסמה?</Text>
             </View>
           </View>

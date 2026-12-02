@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, Pressable, View } from "react-native";
 import { X } from "lucide-react-native";
 import { MascotAnimation } from "@/components/ui/MascotAnimation";
 import { useAppTheme } from "@/contexts/ThemeContext";
@@ -16,10 +16,10 @@ export function SixSevenCelebration() {
       <Text accessibilityLiveRegion="polite" style={[styles.title, { color: theme.text }]}>67 קופונים!</Text>
       <Text style={[styles.subtitle, { color: theme.textMuted }]}>סיקס… סבן!</Text>
     </View>
-    <TouchableOpacity onPress={() => setDismissed(true)} accessibilityRole="button"
+    <Pressable onPress={() => setDismissed(true)} accessibilityRole="button"
       accessibilityLabel="סגירת חגיגת 67 קופונים" hitSlop={8} style={styles.close}>
       <X size={18} color={theme.textMuted} />
-    </TouchableOpacity>
+    </Pressable>
   </View>;
 }
 

@@ -4,7 +4,7 @@ import {
   Text,
   StyleSheet,
   TextInput,
-  TouchableOpacity,
+  Pressable,
   Keyboard,
 } from "react-native";
 import { useRouter } from "expo-router";
@@ -150,14 +150,14 @@ export function CouponAccessHero({ coupons, isLoading, justSavedCoupon }: Coupon
               <Text style={[styles.emptyLine, { color: theme.text }]}>
                 {summary.message}
               </Text>
-              <TouchableOpacity
+              <Pressable
                 onPress={() => router.push("/scanner")}
                 style={styles.linkRow}
                 accessibilityRole="button"
               >
                 <ChevronLeft size={15} color={theme.primary} />
                 <Text style={[styles.linkText, { color: theme.primary }]}>הוספת קופון</Text>
-              </TouchableOpacity>
+              </Pressable>
             </>
           ) : (
             <>
@@ -177,7 +177,7 @@ export function CouponAccessHero({ coupons, isLoading, justSavedCoupon }: Coupon
               </Text>
 
               {summary.linksToExpiring ? (
-                <TouchableOpacity
+                <Pressable
                   onPress={openExpiring}
                   style={[styles.urgentRow, { borderTopColor: theme.cardBorder }]}
                   accessibilityRole="button"
@@ -188,7 +188,7 @@ export function CouponAccessHero({ coupons, isLoading, justSavedCoupon }: Coupon
                     {summary.message}
                   </Text>
                   <Flame size={13} color={theme.danger} />
-                </TouchableOpacity>
+                </Pressable>
               ) : (
                 <Text style={[styles.calmText, { color: theme.textMuted }]} numberOfLines={2}>
                   {summary.message}
@@ -214,14 +214,14 @@ export function CouponAccessHero({ coupons, isLoading, justSavedCoupon }: Coupon
           { backgroundColor: theme.inputBg, borderColor: theme.inputBorder, marginTop: SEARCH_GAP },
         ]}
       >
-        <TouchableOpacity
+        <Pressable
           onPress={() => openSearch(text)}
           hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel="חיפוש קופונים"
         >
           <Search size={18} color={theme.textMuted} />
-        </TouchableOpacity>
+        </Pressable>
         <TextInput
           value={text}
           onChangeText={setText}
@@ -232,14 +232,14 @@ export function CouponAccessHero({ coupons, isLoading, justSavedCoupon }: Coupon
           style={[styles.searchInput, { color: theme.text }]}
           accessibilityLabel="חיפוש קופון, מותג או מקום"
         />
-        <TouchableOpacity
+        <Pressable
           onPress={() => router.push("/scanner")}
           style={[styles.scanBtn, { backgroundColor: theme.primary }]}
           accessibilityRole="button"
           accessibilityLabel="סריקת קופון חדש"
         >
           <ScanLine size={16} color="#ffffff" />
-        </TouchableOpacity>
+        </Pressable>
       </View>
 
       {/* Painted last so it sits over the empty slot, and centred inside a box

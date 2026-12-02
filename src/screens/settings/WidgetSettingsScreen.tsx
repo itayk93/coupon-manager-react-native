@@ -5,7 +5,7 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
+  Pressable,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ChevronDown, ChevronUp, LayoutGrid, Minus, Plus } from "lucide-react-native";
@@ -142,22 +142,22 @@ export function WidgetSettingsScreen() {
           selected.map((coupon, index) =>
             renderRow(
               coupon,
-              <TouchableOpacity
+              <Pressable
                 accessibilityLabel={`הסר את ${coupon.company} מהווידג'ט`}
                 onPress={() => remove(coupon)}
                 style={[styles.actionButton, { backgroundColor: theme.dangerBg }]}
               >
                 <Minus size={18} color={theme.danger} />
-              </TouchableOpacity>,
+              </Pressable>,
               <View style={styles.reorder}>
-                <TouchableOpacity
+                <Pressable
                   accessibilityLabel="הזז למעלה"
                   disabled={index === 0}
                   onPress={() => move(index, -1)}
                 >
                   <ChevronUp size={18} color={index === 0 ? theme.textSubtle : theme.textMuted} />
-                </TouchableOpacity>
-                <TouchableOpacity
+                </Pressable>
+                <Pressable
                   accessibilityLabel="הזז למטה"
                   disabled={index === selected.length - 1}
                   onPress={() => move(index, 1)}
@@ -166,7 +166,7 @@ export function WidgetSettingsScreen() {
                     size={18}
                     color={index === selected.length - 1 ? theme.textSubtle : theme.textMuted}
                   />
-                </TouchableOpacity>
+                </Pressable>
               </View>
             )
           )
@@ -183,7 +183,7 @@ export function WidgetSettingsScreen() {
           available.map((coupon) =>
             renderRow(
               coupon,
-              <TouchableOpacity
+              <Pressable
                 accessibilityLabel={`הוסף את ${coupon.company} לווידג'ט`}
                 disabled={isFull}
                 onPress={() => add(coupon)}
@@ -193,7 +193,7 @@ export function WidgetSettingsScreen() {
                 ]}
               >
                 <Plus size={18} color={theme.primary} />
-              </TouchableOpacity>
+              </Pressable>
             )
           )
         )}

@@ -1,29 +1,21 @@
-import React, { useRef } from "react";
+import React from "react";
 import {
-  Animated,
-  Easing,
   Platform,
-  TouchableOpacity,
+  Pressable,
   type StyleProp,
-  type TouchableOpacityProps,
+  type PressableProps,
   type ViewStyle,
 } from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
-import { useNativeDriver } from "@/lib/animation";
 
-/**
- * One element, not a wrapper around one. An outer pressable holding a styled
- * inner view breaks every caller whose style carries the layout: a grid cell
- * sized at 48% ends up on a child while the flex item itself has no width, and
- * the KPI grid collapses into ragged columns.
- *
- * `TouchableOpacity` and not `Pressable` because every touch target this
- * replaces was already a `TouchableOpacity`. Keeping the same primitive means
- * the change is the animation and nothing else — no new tap semantics to
- * re-test on a screen that is mostly taps. `CouponCard` animates one the same
- * way.
- */
-const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /**
  * A pressable that dips under the finger and springs back.
@@ -43,7 +35,7 @@ const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
  * dropping frames.
  */
 
-type Props = Omit<TouchableOpacityProps, "style"> & {
+type Props = Omit<PressableProps, "style"> & {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   /** How far to dip. Smaller for big surfaces, larger for small controls. */
@@ -64,37 +56,32 @@ export function PressableScale({
   disabled,
   ...rest
 }: Props) {
-  const scale = useRef(new Animated.Value(1)).current;
+  const scale = useSharedValue(1);
 
   const press = (toValue: number) => {
-    Animated.timing(scale, {
-      toValue,
+    scale.value = withTiming(toValue, {
       duration: PRESS_MS,
       easing: Easing.out(Easing.quad),
-      useNativeDriver,
-    }).start();
+    });
   };
 
   const release = () => {
-    Animated.spring(scale, {
-      toValue: 1,
-      // Slightly under-damped: the surface overshoots by a hair on the way
-      // back, which is what separates "released" from "reset".
+    scale.value = withSpring(1, {
       damping: 14,
       stiffness: 260,
       mass: 0.6,
-      useNativeDriver,
-    }).start();
+    });
   };
 
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
   return (
-    <AnimatedTouchable
+    <AnimatedPressable
       {...rest}
       disabled={disabled}
-      // The scale is the feedback now, so the stock fade is dialled right down
-      // rather than compounding with it.
-      activeOpacity={0.92}
-      style={[style, { transform: [{ scale }] }]}
+      style={[style, animatedStyle]}
       onPressIn={(event) => {
         if (!disabled) {
           press(scaleTo);
@@ -110,6 +97,6 @@ export function PressableScale({
       }}
     >
       {children}
-    </AnimatedTouchable>
+    </AnimatedPressable>
   );
 }

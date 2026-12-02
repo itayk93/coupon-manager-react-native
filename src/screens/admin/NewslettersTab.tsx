@@ -1,15 +1,15 @@
 import React, { useState } from "react";
 import {
   ActivityIndicator,
-  FlatList,
   Image,
   Linking,
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
+  Pressable,
   View,
 } from "react-native";
+import { FlashList } from "@shopify/flash-list";
 import { ExternalLink, Mail, Pencil, Plus, Trash2, Upload } from "lucide-react-native";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/button";
@@ -88,7 +88,7 @@ export function NewslettersTab() {
       ) : data.length === 0 ? (
         <EmptyState title="עוד אין ניוזלטרים" subtitle="יוצרים את הניוזלטר הראשון ומתחילים לשלוח עדכונים." actionTitle="ניוזלטר חדש" onAction={() => setEditing({ title: "" })} />
       ) : (
-        <FlatList
+        <FlashList
           data={data}
           keyExtractor={(n) => String(n.id)}
           contentContainerStyle={{ paddingBottom: 24 }}
@@ -110,12 +110,12 @@ export function NewslettersTab() {
                 </Text>
               </View>
               <View style={styles.cardActions}>
-                <TouchableOpacity onPress={() => setEditing({ ...item, title: item.title })} hitSlop={8}>
+                <Pressable onPress={() => setEditing({ ...item, title: item.title })} hitSlop={8}>
                   <Pencil size={18} color={theme.textMuted} />
-                </TouchableOpacity>
-                <TouchableOpacity onPress={() => remove.mutate(item.id)} hitSlop={8}>
+                </Pressable>
+                <Pressable onPress={() => remove.mutate(item.id)} hitSlop={8}>
                   <Trash2 size={18} color="#e11d48" />
-                </TouchableOpacity>
+                </Pressable>
               </View>
             </View>
           )}
@@ -161,13 +161,13 @@ export function NewslettersTab() {
 
                 {editing.web_url ? (
                   <>
-                    <TouchableOpacity
+                    <Pressable
                       style={styles.linkRow}
                       onPress={() => editing.web_url && Linking.openURL(editing.web_url)}
                     >
                       <ExternalLink size={14} color={theme.primary} />
                       <Text style={[styles.linkText, { color: theme.primary }]}>צפייה בדף המלא</Text>
-                    </TouchableOpacity>
+                    </Pressable>
 
                     {editing.hero_image_url ? (
                       <Image

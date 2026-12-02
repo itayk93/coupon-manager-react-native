@@ -5,7 +5,7 @@ import {
   StyleSheet,
   ScrollView,
   TextInput,
-  TouchableOpacity,
+  Pressable,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -131,7 +131,7 @@ export function BulkImportScreen() {
           ]}
         >
           <Text style={[styles.fieldLabel, { color: theme.text }]}>חברה / רשת *</Text>
-          <TouchableOpacity
+          <Pressable
             onPress={() => setIsCompanyPickerOpen(true)}
             style={[
               styles.companySelector,
@@ -142,7 +142,7 @@ export function BulkImportScreen() {
             <Text style={[styles.companyText, { color: company ? theme.text : theme.textMuted }]}>
               {company || "בחר חברה..."}
             </Text>
-          </TouchableOpacity>
+          </Pressable>
 
           <View style={styles.row}>
             <View style={styles.halfCol}>

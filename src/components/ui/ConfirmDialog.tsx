@@ -6,7 +6,6 @@ import {
   Modal,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
   Pressable,
 } from "react-native";
@@ -115,21 +114,19 @@ export function ConfirmHost() {
 
           {/* row-reverse: the confirming action sits on the right, where Hebrew starts. */}
           <View style={styles.actions}>
-            <TouchableOpacity
+            <Pressable
               onPress={accept}
-              activeOpacity={0.85}
               style={[styles.btn, { backgroundColor: accent }]}
             >
               <Text maxFontSizeMultiplier={1.35} style={[styles.btnText, styles.btnTextPrimary]}>{shown.confirmText}</Text>
-            </TouchableOpacity>
+            </Pressable>
 
-            <TouchableOpacity
+            <Pressable
               onPress={close}
-              activeOpacity={0.85}
               style={[styles.btn, { backgroundColor: theme.surfaceAlt }]}
             >
               <Text maxFontSizeMultiplier={1.35} style={[styles.btnText, { color: theme.label }]}>ביטול</Text>
-            </TouchableOpacity>
+            </Pressable>
           </View>
         </Animated.View>
       </View>

@@ -5,7 +5,7 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
+  Pressable,
   Image,
   RefreshControl,
 } from "react-native";
@@ -123,22 +123,21 @@ export function SharingScreen() {
     <SafeAreaView edges={["top"]} style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <View style={styles.titleRow}>
         <Text style={[styles.pageTitle, { color: theme.text }]}>שיתופים</Text>
-        <TouchableOpacity
+        <Pressable
           accessibilityRole="button"
           accessibilityLabel="שיתוף קופון חדש"
-          activeOpacity={0.85}
           onPress={() => setIsShareModalOpen(true)}
           style={[styles.newShareBtn, { backgroundColor: theme.primary }]}
         >
           <Plus size={16} color="#fff" />
           <Text style={styles.newShareText}>שיתוף חדש</Text>
-        </TouchableOpacity>
+        </Pressable>
       </View>
 
       <View style={[styles.container, contentStyle]}>
         {/* Tabs */}
         <View style={[styles.tabsRow, { backgroundColor: theme.surfaceAlt }]}>
-          <TouchableOpacity
+          <Pressable
             onPress={() => setActiveTab("shared_with_me")}
             style={[
               styles.tab,
@@ -166,9 +165,9 @@ export function SharingScreen() {
               <Text style={[styles.tabBadge, { color: theme.primary }]}>{sharedWithMe.length}</Text>
             </View>
             </View>
-          </TouchableOpacity>
+          </Pressable>
 
-          <TouchableOpacity
+          <Pressable
             onPress={() => setActiveTab("my_shares")}
             style={[
               styles.tab,
@@ -195,7 +194,7 @@ export function SharingScreen() {
               <Text style={[styles.tabBadge, { color: theme.primary }]}>{myShares.length}</Text>
             </View>
             </View>
-          </TouchableOpacity>
+          </Pressable>
         </View>
 
         <ScrollView
@@ -223,7 +222,7 @@ export function SharingScreen() {
                   const shared = coupons.find((c) => c.id === item.coupon?.id) ?? item.coupon;
                   const rem = shared ? Math.max(0, couponRemainingValue(shared as DecryptedCoupon)) : 0;
                   return (
-                    <TouchableOpacity
+                    <Pressable
                       key={item.id}
                       accessibilityRole={item.status === "accepted" ? "button" : undefined}
                       accessibilityLabel={
@@ -231,7 +230,6 @@ export function SharingScreen() {
                           ? `פתיחת פרטי קופון של ${item.coupon?.company || "קופון"}`
                           : undefined
                       }
-                      activeOpacity={item.status === "accepted" ? 0.82 : 1}
                       disabled={item.status !== "accepted" || !item.coupon}
                       onPress={() => {
                         if (item.status === "accepted" && item.coupon) {
@@ -278,14 +276,14 @@ export function SharingScreen() {
                       </View>
                       {item.status === "pending" ? (
                         <View style={styles.invitationActions}>
-                          <TouchableOpacity
+                          <Pressable
                             accessibilityRole="button"
                             onPress={() => respondToShare.mutate({ shareId: item.id, accept: false })}
                             style={[styles.secondaryAction, { borderColor: theme.border }]}
                           >
                             <Text style={[styles.secondaryActionText, { color: theme.textMuted }]}>דחייה</Text>
-                          </TouchableOpacity>
-                          <TouchableOpacity
+                          </Pressable>
+                          <Pressable
                             accessibilityRole="button"
                             onPress={() => respondToShare.mutate({ shareId: item.id, accept: true })}
                             style={[styles.primaryAction, { backgroundColor: theme.primary }]}
@@ -293,10 +291,10 @@ export function SharingScreen() {
                             <Text style={styles.primaryActionText}>
                               {item.share_type === "transfer" ? "אישור קבלת הקופון" : "אישור השיתוף"}
                             </Text>
-                          </TouchableOpacity>
+                          </Pressable>
                         </View>
                       ) : null}
-                    </TouchableOpacity>
+                    </Pressable>
                   );
                 })}
               </ResponsiveGrid>
@@ -347,13 +345,13 @@ export function SharingScreen() {
                   >
                     <View style={styles.shareCardHeader}>
                       {item.status === "pending" || item.status === "accepted" ? (
-                        <TouchableOpacity
+                        <Pressable
                           onPress={() => handleRevoke(item.id, item.coupon?.company)}
                           style={styles.revokeBtn}
                         >
                           <Trash2 size={16} color={theme.danger} />
                           <Text style={[styles.revokeText, { color: theme.danger }]}>בטל</Text>
-                        </TouchableOpacity>
+                        </Pressable>
                       ) : <View />}
 
                       <View style={styles.companyGroup}>
@@ -428,29 +426,29 @@ export function SharingScreen() {
             סוג השיתוף *
           </Text>
           <View style={styles.shareTypeRow}>
-            <TouchableOpacity
+            <Pressable
               onPress={() => { setShareType("shared"); setIsSale(false); setSale(undefined); }}
               style={[styles.shareTypeOption, { borderColor: shareType === "shared" ? theme.primary : theme.border, backgroundColor: shareType === "shared" ? theme.primaryMuted : theme.inputBg }]}
             >
               <Text style={[styles.shareTypeTitle, { color: theme.text }]}>שימוש משותף</Text>
               <Text style={[styles.shareTypeDescription, { color: theme.textMuted }]}>שניכם משתמשים באותה יתרה</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
+            </Pressable>
+            <Pressable
               onPress={() => { setShareType("transfer"); setIsSale(false); setSale(undefined); }}
               style={[styles.shareTypeOption, { borderColor: shareType === "transfer" ? theme.primary : theme.border, backgroundColor: shareType === "transfer" ? theme.primaryMuted : theme.inputBg }]}
             >
               <Text style={[styles.shareTypeTitle, { color: theme.text }]}>העברת בעלות</Text>
               <Text style={[styles.shareTypeDescription, { color: theme.textMuted }]}>הקופון עובר אליו אחרי אישור</Text>
-            </TouchableOpacity>
+            </Pressable>
           </View>
 
-          <TouchableOpacity
+          <Pressable
             onPress={() => { setShareType("transfer"); setIsSale(true); setSale(undefined); }}
             style={[styles.saleTypeOption, { borderColor: isSale ? theme.primary : theme.border, backgroundColor: isSale ? theme.primaryMuted : theme.inputBg }]}
           >
             <Text style={[styles.shareTypeTitle, { color: theme.text }]}>מכירה והעברת בעלות</Text>
             <Text style={[styles.shareTypeDescription, { color: theme.textMuted }]}>המכירה תושלם רק אחרי שהמקבל יאשר</Text>
-          </TouchableOpacity>
+          </Pressable>
 
           <Text style={[styles.fieldLabel, { color: theme.text }]}>
             בחר קופון לשיתוף *
@@ -469,7 +467,7 @@ export function SharingScreen() {
               const isSelected = selectedCouponId === c.id;
               const rem = Math.max(0, couponRemainingValue(c));
               return (
-                <TouchableOpacity
+                <Pressable
                   key={c.id}
                   onPress={() => setSelectedCouponId(c.id)}
                   style={[
@@ -498,7 +496,7 @@ export function SharingScreen() {
                       resizeMode="contain"
                     />
                   </View>
-                </TouchableOpacity>
+                </Pressable>
               );
             })}
           </ScrollView>

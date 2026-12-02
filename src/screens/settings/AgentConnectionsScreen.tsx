@@ -1,5 +1,5 @@
 import React,{useCallback,useEffect,useState,useRef} from 'react';
-import {View,Text,ScrollView,TextInput,TouchableOpacity,StyleSheet,ActivityIndicator} from 'react-native';
+import {View,Text,ScrollView,TextInput,Pressable,StyleSheet,ActivityIndicator} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useRouter} from 'expo-router';
 import {useAuth} from '@/contexts/AuthContext';
@@ -20,7 +20,7 @@ export function AgentConnectionsScreen(){
  const load=useCallback(async()=>{const current=generation.current;setError('');try{const[a,b]=await Promise.all([call({action:'list'}),call({action:'pending'})]);if(current!==generation.current)return;setConnections(a.data||[]);setEndpoint(a.endpoint||'');setPending(b.data||[])}catch(e:any){if(current===generation.current)setError(e.message)}},[call]);
  useEffect(()=>{generation.current++;setToken('');setReceipt('');setConnections([]);setPending([]);setLabel('');setScopes(['wallet.read']);setConsent(false);setEndpoint('');setError('');setBusy(false);void load();return()=>{generation.current++}},[user?.id,load]);
  const text={fontFamily:fonts.body,color:theme.text,textAlign:'right' as const,fontSize:15,lineHeight:24};
- const button=(title:string,onPress:()=>void,disabled=false)=><TouchableOpacity accessibilityRole="button" disabled={disabled||busy} onPress={onPress} style={[styles.button,{backgroundColor:theme.primary,opacity:disabled||busy?0.55:1}]}><Text style={{...text,color:'#fff',fontFamily:fonts.bodyBold}}>{title}</Text></TouchableOpacity>;
+ const button=(title:string,onPress:()=>void,disabled=false)=><Pressable accessibilityRole="button" disabled={disabled||busy} onPress={onPress} style={[styles.button,{backgroundColor:theme.primary,opacity:disabled||busy?0.55:1}]}><Text style={{...text,color:'#fff',fontFamily:fonts.bodyBold}}>{title}</Text></Pressable>;
  async function run(work:()=>Promise<void>){if(busy)return;const current=generation.current;setBusy(true);setError('');try{await work()}catch(e:any){if(current===generation.current)setError(e.message)}finally{if(current===generation.current)setBusy(false)}}
  async function approve(item:Pending){await run(async()=>{const current=generation.current;const result=await call({action:'approve',id:item.id,confirmed:true});if(current!==generation.current)return;setReceipt(JSON.stringify(result.data,null,2));await cache.invalidateQueries();await load()})}
  return <SafeAreaView edges={['top']} style={{flex:1,backgroundColor:theme.background}}><ScrollView contentContainerStyle={styles.container}>
@@ -35,7 +35,7 @@ export function AgentConnectionsScreen(){
  <Text style={{...text,fontFamily:fonts.bodyBold}}>חיבור חדש</Text>
  <TextInput accessibilityLabel="שם החיבור" placeholder="שם הכלי או הסוכן" placeholderTextColor={theme.textSecondary} value={label} onChangeText={setLabel} maxLength={100} style={[styles.input,text,{borderColor:theme.border}]}/>
  {Object.entries(AGENT_SCOPE_LABELS).map(([scope,title])=><View key={scope} style={styles.row}><AppSwitch value={scopes.includes(scope)} onValueChange={v=>setScopes(prev=>v?[...new Set([...prev,scope,...(scope==='secrets.read'?['wallet.read']:[])])]:prev.filter(s=>s!==scope&&(scope!=='wallet.read'||s!=='secrets.read')))}/><Text style={{...text,flex:1}}>{title}</Text></View>)}
- <View style={styles.row}>{[7,30,90].map(d=><TouchableOpacity key={d} accessibilityRole="button" onPress={()=>setDays(d)} style={[styles.input,{borderColor:days===d?theme.primary:theme.border}]}><Text style={text}>{d} ימים{days===d?' ✓':''}</Text></TouchableOpacity>)}</View>
+ <View style={styles.row}>{[7,30,90].map(d=><Pressable key={d} accessibilityRole="button" onPress={()=>setDays(d)} style={[styles.input,{borderColor:days===d?theme.primary:theme.border}]}><Text style={text}>{d} ימים{days===d?' ✓':''}</Text></Pressable>)}</View>
  <View style={styles.row}><AppSwitch value={consent} onValueChange={setConsent}/><Text style={{...text,flex:1}}>קראתי את ההסבר ואני מאשר למסור לכלי שבחרתי מידע לפי ההרשאות שסימנתי. שינויים דורשים אישור נפרד.</Text></View>
  {button('יצירת מפתח חד-פעמי להצגה',()=>void run(async()=>{const current=generation.current;const result=await call({action:'create',label,scopes,days,confirmed:true,consent_version:'coupon-agent-v1'});if(current!==generation.current)return;setToken(result.data.token);setConsent(false);await load()}),!consent||!label.trim()||!scopes.length)}
  {endpoint?<><Text style={text}>כתובת REST/MCP</Text><Text selectable style={[text,styles.code]}>{endpoint}</Text></>:null}

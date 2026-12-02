@@ -4,7 +4,7 @@ import {
   TextInput,
   Text,
   StyleSheet,
-  TouchableOpacity,
+  Pressable,
   TextInputProps,
   ViewStyle,
 } from "react-native";
@@ -80,7 +80,7 @@ export function Input({
         />
 
         {isPassword ? (
-          <TouchableOpacity
+          <Pressable
             onPress={() => setShowPassword(!showPassword)}
             style={styles.eyeButton}
             accessibilityRole="button"
@@ -91,7 +91,7 @@ export function Input({
             ) : (
               <Eye size={18} color={theme.textMuted} />
             )}
-          </TouchableOpacity>
+          </Pressable>
         ) : null}
       </View>
 

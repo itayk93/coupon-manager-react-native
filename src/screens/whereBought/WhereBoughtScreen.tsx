@@ -9,7 +9,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
+  Pressable,
   View,
 } from "react-native";
 import MapView, { Circle, Marker, Region } from "react-native-maps";
@@ -148,7 +148,7 @@ function PaginationDots({ page, totalPages, onChange }: { page: number; totalPag
   return (
     <View style={S.pagination}>
       {Array.from({ length: totalPages }, (_, index) => (
-        <TouchableOpacity
+        <Pressable
           key={index}
           accessibilityRole="button"
           accessibilityLabel={`עמוד ${index + 1} מתוך ${totalPages}`}
@@ -592,30 +592,30 @@ export function WhereBoughtScreen() {
       </MapView>
       )}
 
-      <TouchableOpacity
+      <Pressable
         onPress={() => router.back()}
         accessibilityRole="button"
         accessibilityLabel="חזרה לאפליקציה"
         style={[S.appBack, { top: Math.max(insets.top, 12) }]}
       >
         <ArrowRight size={23} strokeWidth={2.4} color="#1f2430" />
-      </TouchableOpacity>
+      </Pressable>
 
       {searchAreaVisible ? (
-        <TouchableOpacity onPress={applySearchArea} style={[S.searchAreaBtn, { top: Math.max(insets.top, 12) + 60 }]}>
+        <Pressable onPress={applySearchArea} style={[S.searchAreaBtn, { top: Math.max(insets.top, 12) + 60 }]}>
           <Search size={17} strokeWidth={2.3} color="#1a56c4" />
           <Text style={S.searchAreaText}>{viewportKeys ? "עדכן את האזור הזה" : "חפש באזור הזה"}</Text>
-        </TouchableOpacity>
+        </Pressable>
       ) : null}
 
       {areaFeedback ? (
-        <TouchableOpacity
+        <Pressable
           onPress={showAreaResults}
           disabled={!viewportKeys?.length}
           style={[S.areaFeedback, { top: Math.max(insets.top, 12) + 110 }]}
         >
           <Text style={S.areaFeedbackText}>{areaFeedback}</Text>
-        </TouchableOpacity>
+        </Pressable>
       ) : null}
 
       {locationError ? (
@@ -625,9 +625,9 @@ export function WhereBoughtScreen() {
       ) : null}
 
       <Animated.View style={[S.controlDock, { bottom: Animated.add(sheetHeight, new Animated.Value(14)) }]}>
-        <TouchableOpacity onPress={locateMe} style={S.controlButton} accessibilityLabel="המיקום שלי">
+        <Pressable onPress={locateMe} style={S.controlButton} accessibilityLabel="המיקום שלי">
           <Crosshair size={23} strokeWidth={2.1} color="#1a56c4" />
-        </TouchableOpacity>
+        </Pressable>
       </Animated.View>
 
       <Animated.View
@@ -651,9 +651,9 @@ export function WhereBoughtScreen() {
         >
           <View style={S.head}>
             {cityFilter ? (
-              <TouchableOpacity onPress={clearCityFocus} style={S.cityBack}>
+              <Pressable onPress={clearCityFocus} style={S.cityBack}>
                 <Text style={S.cityBackText}>← חזרה לכל הערים</Text>
-              </TouchableOpacity>
+              </Pressable>
             ) : null}
             <Text style={S.title}>{cityFilter ? cityFilter : "איפה קניתי 🌎"}</Text>
 
@@ -672,15 +672,15 @@ export function WhereBoughtScreen() {
 
             <View style={S.tabs}>
               {([["spots", "מקומות"], ["heat", "מפת חום"]] as const).map(([key, label]) => (
-                <TouchableOpacity key={key} onPress={() => setTab(key)} style={[S.tab, tab === key && S.tabOn]}>
+                <Pressable key={key} onPress={() => setTab(key)} style={[S.tab, tab === key && S.tabOn]}>
                   <Text style={[S.tabText, tab === key && S.tabTextOn]}>{label}</Text>
-                </TouchableOpacity>
+                </Pressable>
               ))}
             </View>
 
-            <TouchableOpacity onPress={() => setLegendOpen((open) => !open)} style={S.legendToggle}>
+            <Pressable onPress={() => setLegendOpen((open) => !open)} style={S.legendToggle}>
               <Text style={S.legendToggleText}>{legendOpen ? "הסתר מקרא" : "איך קוראים את המפה? ⓘ"}</Text>
-            </TouchableOpacity>
+            </Pressable>
             {legendOpen ? (
               <View style={S.legend}>
                 <Text style={S.legendCap}>סה״כ הוצאה לכל מקום</Text>
@@ -705,24 +705,24 @@ export function WhereBoughtScreen() {
             />
 
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={S.filterChips}>
-              <TouchableOpacity onPress={() => setPeriod((value) => (value === "all" ? "year" : "all"))} style={[S.filterChip, period === "year" && S.filterChipOn]}>
+              <Pressable onPress={() => setPeriod((value) => (value === "all" ? "year" : "all"))} style={[S.filterChip, period === "year" && S.filterChipOn]}>
                 <Text style={[S.filterChipText, period === "year" && S.filterChipTextOn]}>השנה האחרונה</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => setReturningOnly((value) => !value)} style={[S.filterChip, returningOnly && S.filterChipOn]}>
+              </Pressable>
+              <Pressable onPress={() => setReturningOnly((value) => !value)} style={[S.filterChip, returningOnly && S.filterChipOn]}>
                 <Text style={[S.filterChipText, returningOnly && S.filterChipTextOn]}>חזרתי שוב</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => setHighSpendOnly((value) => !value)} style={[S.filterChip, highSpendOnly && S.filterChipOn]}>
+              </Pressable>
+              <Pressable onPress={() => setHighSpendOnly((value) => !value)} style={[S.filterChip, highSpendOnly && S.filterChipOn]}>
                 <Text style={[S.filterChipText, highSpendOnly && S.filterChipTextOn]}>מעל ₪ 500</Text>
-              </TouchableOpacity>
+              </Pressable>
               {cityFilter ? (
-                <TouchableOpacity onPress={clearCityFocus} style={[S.filterChip, S.filterChipOn]}>
+                <Pressable onPress={clearCityFocus} style={[S.filterChip, S.filterChipOn]}>
                   <Text style={[S.filterChipText, S.filterChipTextOn]}>{cityFilter} ×</Text>
-                </TouchableOpacity>
+                </Pressable>
               ) : null}
               {viewportKeys ? (
-                <TouchableOpacity onPress={clearViewportFilter} style={[S.filterChip, S.filterChipOn]}>
+                <Pressable onPress={clearViewportFilter} style={[S.filterChip, S.filterChipOn]}>
                   <Text style={[S.filterChipText, S.filterChipTextOn]}>אזור המפה · {visible.length} ×</Text>
-                </TouchableOpacity>
+                </Pressable>
               ) : null}
             </ScrollView>
           </View>
@@ -763,7 +763,7 @@ export function WhereBoughtScreen() {
               <Text style={S.sectionCap}>ערים</Text>
               <View {...cityPager.panHandlers}>
                 {cityPager.items.map((row) => (
-                  <TouchableOpacity key={row.city} onPress={() => focusCity(row.city)} style={[S.cityRow, cityFilter === row.city && S.cityRowOn]}>
+                  <Pressable key={row.city} onPress={() => focusCity(row.city)} style={[S.cityRow, cityFilter === row.city && S.cityRowOn]}>
                     <View style={S.cityTop}>
                       <Text style={S.cityName} numberOfLines={1}>{row.city}</Text>
                       <Text style={S.cityMoney}>{money(row.total)}</Text>
@@ -772,7 +772,7 @@ export function WhereBoughtScreen() {
                       <View style={[S.barFill, { width: `${Math.max(2, (row.total / maxCityTotal) * 100)}%` }]} />
                     </View>
                     <Text style={S.cityMeta}>{row.spots} מקומות · {row.visits} שימושים</Text>
-                  </TouchableOpacity>
+                  </Pressable>
                 ))}
                 <PaginationDots page={cityPager.page} totalPages={cityPager.totalPages} onChange={cityPager.setPage} />
               </View>
@@ -788,7 +788,7 @@ export function WhereBoughtScreen() {
             {...spotPager.panHandlers}
           >
             {spotPager.items.map((place, index) => (
-              <TouchableOpacity key={place.id} onPress={() => focusPlace(place)} style={[S.spotRow, selected?.id === place.id && S.spotRowOn]}>
+              <Pressable key={place.id} onPress={() => focusPlace(place)} style={[S.spotRow, selected?.id === place.id && S.spotRowOn]}>
                 <Text style={S.spotRank}>{spotPager.page * PAGE_SIZE + index + 1}</Text>
                 <View style={S.spotMain}>
                   <Text style={S.spotName} numberOfLines={1}>{place.name}</Text>
@@ -798,7 +798,7 @@ export function WhereBoughtScreen() {
                   <Text style={S.spotMoney}>{money(place.total)}</Text>
                   <Text style={S.spotVisits}>{ltr(`${place.visits}×`)}</Text>
                 </View>
-              </TouchableOpacity>
+              </Pressable>
             ))}
             <PaginationDots page={spotPager.page} totalPages={spotPager.totalPages} onChange={spotPager.setPage} />
             {!isLoading && visible.length === 0 && places.length > 0 ? <Text style={S.loading}>אין תוצאות</Text> : null}
@@ -808,12 +808,12 @@ export function WhereBoughtScreen() {
         {selected ? (
           <View style={S.detail}>
             <View style={S.detailHeader}>
-              <TouchableOpacity onPress={() => { setSelected(null); setDrillOpen(false); }} style={S.detailBack}>
+              <Pressable onPress={() => { setSelected(null); setDrillOpen(false); }} style={S.detailBack}>
                 <Text style={S.detailBackText}>← חזרה למפה</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => { setSelected(null); setDrillOpen(false); }} style={S.detailClose}>
+              </Pressable>
+              <Pressable onPress={() => { setSelected(null); setDrillOpen(false); }} style={S.detailClose}>
                 <Text style={S.detailCloseText}>×</Text>
-              </TouchableOpacity>
+              </Pressable>
             </View>
 
             <ScrollView contentContainerStyle={S.detailScroll} showsVerticalScrollIndicator={false}>
@@ -848,15 +848,15 @@ export function WhereBoughtScreen() {
               ) : null}
 
               <View style={S.detailActions}>
-                <TouchableOpacity
+                <Pressable
                   onPress={() => void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${selected.latitude},${selected.longitude}`)}
                   style={S.detailAction}
                 >
                   <Text style={S.detailActionText}>פתיחה במפות</Text>
-                </TouchableOpacity>
-                <TouchableOpacity onPress={() => openCorrection(selected)} style={S.detailAction}>
+                </Pressable>
+                <Pressable onPress={() => openCorrection(selected)} style={S.detailAction}>
                   <Text style={S.detailActionText}>תיקון פרטים</Text>
-                </TouchableOpacity>
+                </Pressable>
               </View>
 
               {correctionOpen ? (
@@ -868,23 +868,23 @@ export function WhereBoughtScreen() {
                     <TextInput value={editLng} onChangeText={setEditLng} keyboardType="decimal-pad" placeholder="קו אורך" placeholderTextColor={palette.lightTextSubtle} style={[S.correctionInput, S.correctionCoordInput]} />
                   </View>
                   <View style={S.correctionButtons}>
-                    <TouchableOpacity onPress={() => setCorrectionOpen(false)} style={S.correctionCancel}>
+                    <Pressable onPress={() => setCorrectionOpen(false)} style={S.correctionCancel}>
                       <Text style={S.correctionCancelText}>ביטול</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity onPress={saveCorrection} style={S.correctionSave}>
+                    </Pressable>
+                    <Pressable onPress={saveCorrection} style={S.correctionSave}>
                       <Text style={S.correctionSaveText}>שמירה במכשיר</Text>
-                    </TouchableOpacity>
+                    </Pressable>
                   </View>
                 </View>
               ) : null}
 
               {selected.transactions.length ? (
                 <>
-                  <TouchableOpacity onPress={() => setDrillOpen((open) => !open)} style={S.drillToggle}>
+                  <Pressable onPress={() => setDrillOpen((open) => !open)} style={S.drillToggle}>
                     <Text style={S.drillToggleText}>
                       {drillOpen ? "הסתר שימושים ▴" : `כל ${selected.transactions.length} השימושים ▾`}
                     </Text>
-                  </TouchableOpacity>
+                  </Pressable>
                   {drillOpen ? (
                     <View style={S.drillList}>
                       {selected.transactions.map((txn) => (

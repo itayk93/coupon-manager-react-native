@@ -5,7 +5,7 @@ import {
   StyleSheet,
   ScrollView,
   ActivityIndicator,
-  TouchableOpacity,
+  Pressable,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -103,7 +103,7 @@ export function UnsubscribeScreen() {
           <Text style={[styles.body, { color: theme.textMuted }]}>
             אפשר לנהל את כל ההתראות — מייל, Push והתראות בתוך האפליקציה — במסך ההגדרות.
           </Text>
-          <TouchableOpacity
+          <Pressable
             style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
             onPress={() =>
               router.replace(session ? "/notification-settings" : "/(auth)/login")
@@ -112,7 +112,7 @@ export function UnsubscribeScreen() {
             <Text style={styles.primaryBtnText}>
               {session ? "פתיחת הגדרות ההתראות" : "התחברות"}
             </Text>
-          </TouchableOpacity>
+          </Pressable>
         </View>
       </SafeAreaView>
     );
@@ -126,12 +126,12 @@ export function UnsubscribeScreen() {
           <TriangleAlert size={40} color={theme.danger} />
           <Text style={[styles.title, { color: theme.text }]}>לא הצלחנו לפתוח את הקישור</Text>
           <Text style={[styles.body, { color: theme.textMuted }]}>{error}</Text>
-          <TouchableOpacity
+          <Pressable
             style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
             onPress={() => router.replace("/notification-settings")}
           >
             <Text style={styles.primaryBtnText}>ניהול ההתראות באפליקציה</Text>
-          </TouchableOpacity>
+          </Pressable>
         </View>
       </SafeAreaView>
     );
@@ -184,7 +184,7 @@ export function UnsubscribeScreen() {
           />
         </View>
 
-        <TouchableOpacity
+        <Pressable
           style={[styles.dangerBtn, { borderColor: theme.dangerBorder }]}
           disabled={saving !== null || (!state.expiry_email && !state.marketing_email)}
           onPress={() => apply("all", true)}
@@ -192,21 +192,21 @@ export function UnsubscribeScreen() {
           <Text style={[styles.dangerBtnText, { color: theme.dangerText }]}>
             הפסקת כל המיילים
           </Text>
-        </TouchableOpacity>
+        </Pressable>
 
         <Text style={[styles.footnote, { color: theme.textSubtle }]}>
           זה משפיע על מיילים בלבד. התראות Push והתראות בתוך האפליקציה נשלטות בנפרד
           במסך העדפות ההתראות.
         </Text>
 
-        <TouchableOpacity
+        <Pressable
           style={[styles.linkBtn, { borderColor: theme.cardBorder }]}
           onPress={() => router.push("/notification-settings")}
         >
           <Text style={[styles.linkBtnText, { color: theme.primary }]}>
             {session ? "פתיחת העדפות ההתראות" : "התחברות לניהול כל ההתראות"}
           </Text>
-        </TouchableOpacity>
+        </Pressable>
       </ScrollView>
     </SafeAreaView>
   );

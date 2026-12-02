@@ -4,7 +4,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
+  Pressable,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -160,13 +160,13 @@ export function ClaimShareScreen() {
           style={styles.cta}
         />
 
-        <TouchableOpacity
+        <Pressable
           onPress={() => handleRespond(false)}
           disabled={claim.isPending}
           style={styles.decline}
         >
           <Text style={[styles.declineText, { color: theme.textMuted }]}>לא, תודה</Text>
-        </TouchableOpacity>
+        </Pressable>
       </View>
     );
   })();

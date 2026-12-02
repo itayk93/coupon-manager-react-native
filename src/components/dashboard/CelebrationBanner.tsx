@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, Pressable, View } from "react-native";
+import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { X } from "lucide-react-native";
 import { useCelebration } from "@/hooks/useCelebration";
@@ -48,8 +49,7 @@ export function CelebrationBanner() {
   if (dismissed.has(id)) return null;
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.9}
+    <Pressable
       onPress={() => {
         const dest = scene.kind === "monthly"
           ? `/monthly-recap?month=${previousYearMonth(israelYearMonth())}`
@@ -66,7 +66,7 @@ export function CelebrationBanner() {
           {scene.text}
         </Text>
       </View>
-      <TouchableOpacity
+      <Pressable
         onPress={(event) => { event.stopPropagation(); dismissed.add(id); forceRender((n) => n + 1); }}
         accessibilityRole="button"
         accessibilityLabel="סגירת החגיגה"
@@ -74,8 +74,8 @@ export function CelebrationBanner() {
         style={styles.close}
       >
         <X size={18} color={theme.textMuted} />
-      </TouchableOpacity>
-    </TouchableOpacity>
+      </Pressable>
+    </Pressable>
   );
 }
 

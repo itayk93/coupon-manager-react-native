@@ -4,12 +4,12 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
-  FlatList,
+  Pressable,
   Image,
   ActivityIndicator,
   Linking,
 } from "react-native";
+import { FlashList } from "@shopify/flash-list";
 import { CheckCheck, Check, ChevronDown, MapPin, ImagePlus, Sparkles, Trash2, AlertTriangle, ChevronLeft, Map, MessageSquareText } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import * as Location from "expo-location";
@@ -539,23 +539,21 @@ export function QuickUsageModal({
             — the form below is the actual screen, not a fallback. */}
         {showForm ? (
           <View style={styles.aiRow}>
-            <TouchableOpacity
+            <Pressable
               onPress={pickUsageScreenshot}
-              activeOpacity={0.82}
               accessibilityRole="button"
               accessibilityLabel="מילוי אוטומטי מצילום מסך"
               style={[styles.aiChip, { backgroundColor: theme.primaryMuted, borderColor: theme.primary }]}
             >
               <ImagePlus size={17} color={theme.primary} />
               <Text style={[styles.aiChipText, { color: theme.primary }]}>מצילום מסך</Text>
-            </TouchableOpacity>
+            </Pressable>
 
-            <TouchableOpacity
+            <Pressable
               onPress={() => {
                 setAiError("");
                 setIsSmsOpen((open) => !open);
               }}
-              activeOpacity={0.82}
               accessibilityRole="button"
               accessibilityState={{ expanded: isSmsOpen }}
               accessibilityLabel="מילוי אוטומטי מהודעת SMS"
@@ -563,7 +561,7 @@ export function QuickUsageModal({
             >
               <MessageSquareText size={17} color={theme.primary} />
               <Text style={[styles.aiChipText, { color: theme.primary }]}>מ-SMS</Text>
-            </TouchableOpacity>
+            </Pressable>
           </View>
         ) : null}
 
@@ -608,8 +606,7 @@ export function QuickUsageModal({
         {(isReviewing || showForm) && matchState !== "not-found" ? (
           <>
         <Text style={[styles.label, { color: theme.text }]}>בחר קופון</Text>
-        <TouchableOpacity
-          activeOpacity={0.85}
+        <Pressable
           onPress={() => setIsPickerOpen(!isPickerOpen)}
           style={[
             styles.couponSelector,
@@ -644,7 +641,7 @@ export function QuickUsageModal({
               לא נבחרו קופונים
             </Text>
           )}
-        </TouchableOpacity>
+        </Pressable>
         {error && !detectedUsages.length ? <Text style={[styles.batchError, { color: theme.danger }]}>{error}</Text> : null}
           </>
         ) : null}
@@ -666,17 +663,16 @@ export function QuickUsageModal({
               return (
               <View key={item.id} style={[styles.usageCard, { borderColor: duplicateOf ? theme.warning : theme.border, backgroundColor: theme.surfaceAlt }]}>
                 <View style={styles.usageCardHeader}>
-                  <TouchableOpacity
+                  <Pressable
                     accessibilityLabel={`מחיקת שימוש ${index + 1}`}
                     onPress={() => setDetectedUsages((all) => all.filter((row) => row.id !== item.id))}
                     style={styles.deleteUsage}
-                  ><Trash2 size={18} color={theme.danger} /></TouchableOpacity>
+                  ><Trash2 size={18} color={theme.danger} /></Pressable>
                   <Text style={[styles.usageIndex, { color: theme.text }]}>שימוש {index + 1}</Text>
                 </View>
                 {duplicateOf ? (
                   <>
-                    <TouchableOpacity
-                      activeOpacity={0.8}
+                    <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={`שימוש ${index + 1} כבר קיים בקופון — הצגת הפרטים`}
                       onPress={() => setExpandedDuplicateId(isExpanded ? null : item.id)}
@@ -690,7 +686,7 @@ export function QuickUsageModal({
                         </Text>
                       </View>
                       <AlertTriangle size={16} color={theme.warning} />
-                    </TouchableOpacity>
+                    </Pressable>
                     {isExpanded ? (
                       <View style={[styles.duplicateDetails, { borderColor: theme.border, backgroundColor: theme.surface }]}>
                         <Text style={[styles.duplicateDetailLine, { color: theme.text }]}>
@@ -701,7 +697,7 @@ export function QuickUsageModal({
                           {duplicateOf.timestamp ? ` · ${formatDateHebrew(duplicateOf.timestamp)}` : ""}
                         </Text>
                         {selectedCoupon ? (
-                          <TouchableOpacity
+                          <Pressable
                             accessibilityRole="button"
                             onPress={() => {
                               onImportPaused?.();
@@ -715,7 +711,7 @@ export function QuickUsageModal({
                           >
                             <ChevronLeft size={16} color={theme.primary} />
                             <Text style={[styles.duplicateOpenLinkText, { color: theme.primary }]}>פתח את השימוש בקופון</Text>
-                          </TouchableOpacity>
+                          </Pressable>
                         ) : null}
                       </View>
                     ) : null}
@@ -741,10 +737,9 @@ export function QuickUsageModal({
                   }
                 />
                 {item.latitude !== null && item.longitude !== null && mapsSearchUrl(item.latitude, item.longitude) ? (
-                  <TouchableOpacity
+                  <Pressable
                     accessibilityRole="link"
                     accessibilityLabel={`פתיחת ${item.placeName || "המיקום"} במפה`}
-                    activeOpacity={0.8}
                     onPress={() => {
                       const url = mapsSearchUrl(item.latitude as number, item.longitude as number);
                       if (url) void Linking.openURL(url);
@@ -753,7 +748,7 @@ export function QuickUsageModal({
                   >
                     <Map size={15} color={theme.primary} />
                     <Text style={[styles.detectedMapButtonText, { color: theme.primary }]}>הצג את המיקום במפה</Text>
-                  </TouchableOpacity>
+                  </Pressable>
                 ) : null}
               </View>
               );
@@ -783,7 +778,7 @@ export function QuickUsageModal({
               },
             ]}
           >
-            <FlatList
+            <FlashList
               data={activeCoupons}
               keyExtractor={(c) => String(c.id)}
               style={{ maxHeight: 200 }}
@@ -791,7 +786,7 @@ export function QuickUsageModal({
                 const rem = Math.max(0, couponRemainingValue(item));
                 const isCurrent = item.id === selectedCouponId;
                 return (
-                  <TouchableOpacity
+                  <Pressable
                     onPress={() => {
                       setSelectedCouponId(item.id);
                       setIsPickerOpen(false);
@@ -832,7 +827,7 @@ export function QuickUsageModal({
                       style={styles.itemLogo}
                       resizeMode="contain"
                     />
-                  </TouchableOpacity>
+                  </Pressable>
                 );
               }}
             />
@@ -912,7 +907,7 @@ export function QuickUsageModal({
 
         {/* Everything below is optional — collapsed so the two required fields
             and the save button fit on screen without scrolling. */}
-        <TouchableOpacity
+        <Pressable
           onPress={() => setIsDetailsOpen((open) => !open)}
           accessibilityRole="button"
           accessibilityState={{ expanded: isDetailsOpen }}
@@ -927,7 +922,7 @@ export function QuickUsageModal({
             color={theme.textMuted}
             style={{ transform: [{ rotate: isDetailsOpen ? "180deg" : "0deg" }] }}
           />
-        </TouchableOpacity>
+        </Pressable>
 
         {isDetailsOpen ? (
           <View style={styles.accordionBody}>

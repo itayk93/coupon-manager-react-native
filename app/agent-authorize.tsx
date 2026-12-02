@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState}from'react';
-import{Text,View,ScrollView,TouchableOpacity,ActivityIndicator,Linking,Platform}from'react-native';
+import{Text,View,ScrollView,Pressable,ActivityIndicator,Linking,Platform}from'react-native';
 import{SafeAreaView}from'react-native-safe-area-context';
 import{useLocalSearchParams,useRouter}from'expo-router';
 import{useAuth}from'@/contexts/AuthContext';
@@ -26,7 +26,7 @@ export default function AgentAuthorize(){
  {info.requested_scopes.map(scope=><View key={scope}style={{flexDirection:'row',gap:14,alignItems:'center'}}><AppSwitch value={scopes.includes(scope)}onValueChange={v=>setScopes(prev=>v?[...new Set([...prev,scope,...(scope==='secrets.read'?['wallet.read']:[])])].filter(s=>info.requested_scopes.includes(s)):prev.filter(s=>s!==scope&&(scope!=='wallet.read'||s!=='secrets.read')))}/><Text style={{...text,flex:1}}>{AGENT_SCOPE_LABELS[scope]||scope}</Text></View>)}
  <Text style={text}>פרטי החיבור נשמרים עד מחיקת החשבון. המפתח נשמר כגיבוב. הצעות ותוצאות נשמרות מוצפנות עד פקיעת התוקף וניקוי יומי; יומן ללא תוכן בקשה נשמר עד 90 יום. אין בכך הסכמה ל-AI או לשיווק. פעולת AI דורשת גם הסכמה נפרדת ועלולה להיות בתשלום.</Text>
  <View style={{flexDirection:'row',gap:14,alignItems:'center'}}><AppSwitch value={consent}onValueChange={setConsent}/><Text style={{...text,flex:1}}>אני מאשר למסור לכלי הזה מידע לפי ההרשאות שסימנתי.</Text></View>
- <TouchableOpacity accessibilityRole="button"disabled={!consent||!scopes.length||busy}onPress={()=>void approve()}style={{padding:16,borderRadius:14,backgroundColor:theme.primary,opacity:!consent||!scopes.length||busy?0.5:1}}><Text style={{...text,color:'#fff',textAlign:'center'}}>אישור וחזרה לכלי</Text></TouchableOpacity>
- </>:null}<TouchableOpacity accessibilityRole="button"onPress={()=>router.replace('/agent-connections')}style={{padding:16}}><Text style={text}>לא מאשר, חזרה לחיבורים שלי</Text></TouchableOpacity>
+ <Pressable accessibilityRole="button"disabled={!consent||!scopes.length||busy}onPress={()=>void approve()}style={{padding:16,borderRadius:14,backgroundColor:theme.primary,opacity:!consent||!scopes.length||busy?0.5:1}}><Text style={{...text,color:'#fff',textAlign:'center'}}>אישור וחזרה לכלי</Text></Pressable>
+ </>:null}<Pressable accessibilityRole="button"onPress={()=>router.replace('/agent-connections')}style={{padding:16}}><Text style={text}>לא מאשר, חזרה לחיבורים שלי</Text></Pressable>
  </ScrollView></SafeAreaView>
 }

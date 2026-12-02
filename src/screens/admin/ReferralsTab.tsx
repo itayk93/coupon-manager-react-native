@@ -1,15 +1,15 @@
 import React, { useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  FlatList,
   I18nManager,
   Share,
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
+  Pressable,
   View,
 } from "react-native";
+import { FlashList } from "@shopify/flash-list";
 import * as Clipboard from "expo-clipboard";
 import { ChevronRight, Copy, Plus, RefreshCw, Search, Share2 } from "lucide-react-native";
 import { Button } from "@/components/ui/button";
@@ -135,22 +135,22 @@ function TabSwitcher({
 
   return (
     <View style={[styles.tabSwitcher, { borderColor: theme.border }]}>
-      <TouchableOpacity
+      <Pressable
         style={[styles.tabBtn, current === "partners" && { backgroundColor: theme.primary }]}
         onPress={() => onChange("partners")}
       >
         <Text style={[styles.tabBtnText, { color: current === "partners" ? "#fff" : theme.text }]}>
           שותפים
         </Text>
-      </TouchableOpacity>
-      <TouchableOpacity
+      </Pressable>
+      <Pressable
         style={[styles.tabBtn, current === "applications" && { backgroundColor: theme.primary }]}
         onPress={() => onChange("applications")}
       >
         <Text style={[styles.tabBtnText, { color: current === "applications" ? "#fff" : theme.text }]}>
           בקשות{pending > 0 ? ` (${pending})` : ""}
         </Text>
-      </TouchableOpacity>
+      </Pressable>
     </View>
   );
 }
@@ -180,7 +180,7 @@ function ApplicationsList() {
   };
 
   return (
-    <FlatList
+    <FlashList
       data={apps}
       keyExtractor={(a) => String(a.id)}
       contentContainerStyle={{ padding: 16, gap: 12 }}
@@ -283,7 +283,7 @@ function PartnerList({ onOpen }: { onOpen: (id: number) => void }) {
 
   return (
     <View style={styles.tabContent}>
-      <FlatList
+      <FlashList
         data={partners}
         keyExtractor={(partner) => String(partner.id)}
         contentContainerStyle={{ paddingBottom: 24 }}
@@ -297,7 +297,7 @@ function PartnerList({ onOpen }: { onOpen: (id: number) => void }) {
                 setIsCreating(true);
               }}
             />
-            <TouchableOpacity
+            <Pressable
               onPress={() => refresh.mutate({ campaignId: null })}
               disabled={refresh.isPending}
               style={styles.refreshRow}
@@ -306,7 +306,7 @@ function PartnerList({ onOpen }: { onOpen: (id: number) => void }) {
                 חשב מחדש את כל הקמפיינים
               </Text>
               <RefreshCw size={14} color={theme.textMuted} />
-            </TouchableOpacity>
+            </Pressable>
           </View>
         }
         ListEmptyComponent={
@@ -344,7 +344,7 @@ function PartnerList({ onOpen }: { onOpen: (id: number) => void }) {
               (entry) => entry.partner_user_id === candidate.id && entry.active,
             );
             return (
-              <TouchableOpacity
+              <Pressable
                 key={candidate.id}
                 disabled={alreadyPartner || createCampaign.isPending}
                 onPress={() =>
@@ -378,7 +378,7 @@ function PartnerList({ onOpen }: { onOpen: (id: number) => void }) {
                 {alreadyPartner ? (
                   <Text style={[styles.badge, { color: theme.textMuted }]}>כבר שותף</Text>
                 ) : null}
-              </TouchableOpacity>
+              </Pressable>
             );
           })}
         </View>
@@ -407,7 +407,7 @@ function PartnerCard({
   const link = referralUrl(APP_BASE_URL, partner.code);
 
   return (
-    <TouchableOpacity
+    <Pressable
       onPress={onOpen}
       style={[
         styles.card,
@@ -430,7 +430,7 @@ function PartnerCard({
         </Text>
       ) : null}
 
-      <TouchableOpacity
+      <Pressable
         onPress={async () => {
           await Clipboard.setStringAsync(link);
           notify.success("הקישור הועתק");
@@ -441,7 +441,7 @@ function PartnerCard({
           {link}
         </Text>
         <Copy size={14} color={theme.textMuted} />
-      </TouchableOpacity>
+      </Pressable>
 
       <View style={styles.summaryRow}>
         <Summary label="הצטרפו" value={partner.joined} theme={theme} />
@@ -462,7 +462,7 @@ function PartnerCard({
           <Summary label="עקיף: נשארו" value={partner.indirect_retained} theme={theme} tint="#8b5cf6" />
         </View>
       ) : null}
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -536,15 +536,15 @@ function PartnerDetail({ campaignId, onBack }: { campaignId: number; onBack: () 
 
   return (
     <View style={styles.tabContent}>
-      <FlatList
+      <FlashList
         data={visible}
         keyExtractor={(row) => String(row.id)}
         contentContainerStyle={{ paddingBottom: 24 }}
         ListHeaderComponent={
           <View style={{ gap: 12 }}>
-            <TouchableOpacity onPress={onBack} style={styles.backRow}>
+            <Pressable onPress={onBack} style={styles.backRow}>
               <Text style={[styles.backText, { color: theme.primary }]}>‹ כל השותפים</Text>
-            </TouchableOpacity>
+            </Pressable>
 
             <View
               style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
@@ -553,13 +553,13 @@ function PartnerDetail({ campaignId, onBack }: { campaignId: number; onBack: () 
                 <Text style={[styles.cardTitle, { color: theme.text }]}>
                   {partner?.partner_name}
                 </Text>
-                <TouchableOpacity
+                <Pressable
                   onPress={() => refresh.mutate({ campaignId })}
                   disabled={refresh.isPending}
                   style={styles.refreshBtn}
                 >
                   <RefreshCw size={16} color={theme.textMuted} />
-                </TouchableOpacity>
+                </Pressable>
               </View>
 
               {partner ? <IssuedLink code={partner.code} /> : null}
@@ -637,7 +637,7 @@ function PartnerDetail({ campaignId, onBack }: { campaignId: number; onBack: () 
 
             <View style={styles.chipRow}>
               {FILTERS.map((option) => (
-                <TouchableOpacity
+                <Pressable
                   key={option.key}
                   onPress={() => setFilter(option.key)}
                   style={[
@@ -653,7 +653,7 @@ function PartnerDetail({ campaignId, onBack }: { campaignId: number; onBack: () 
                   >
                     {option.label}
                   </Text>
-                </TouchableOpacity>
+                </Pressable>
               ))}
             </View>
 
@@ -681,7 +681,7 @@ function PartnerDetail({ campaignId, onBack }: { campaignId: number; onBack: () 
           )
         }
         renderItem={({ item }) => (
-          <TouchableOpacity
+          <Pressable
             onPress={() => setSelected(item)}
             style={[styles.row, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
           >
@@ -710,7 +710,7 @@ function PartnerDetail({ campaignId, onBack }: { campaignId: number; onBack: () 
                 </Text>
               ) : null}
             </View>
-          </TouchableOpacity>
+          </Pressable>
         )}
       />
 

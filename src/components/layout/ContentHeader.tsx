@@ -1,5 +1,6 @@
 import React from "react";
-import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, Pressable, View } from "react-native";
+import { Image } from "expo-image";
 import { usePathname, useRouter } from "expo-router";
 import { useContentStyle } from "@/hooks/useResponsive";
 import { useAppTheme } from "@/contexts/ThemeContext";
@@ -27,19 +28,18 @@ export function ContentHeader() {
   return (
     <View style={[styles.shell, { backgroundColor: theme.card, borderBottomColor: theme.cardBorder }]}>
       <View style={[styles.bar, contentStyle]}>
-      <TouchableOpacity
+      <Pressable
         onPress={() => router.navigate("/(tabs)")}
-        activeOpacity={0.8}
         style={styles.brand}
       >
         <BrandMark width={180} />
-      </TouchableOpacity>
+      </Pressable>
 
       <View style={styles.nav}>
         {LINKS.map((link) => {
           const active = pathname === link.path;
           return (
-            <TouchableOpacity key={link.path} onPress={() => router.push(link.path)}>
+            <Pressable key={link.path} onPress={() => router.push(link.path)}>
               <Text
                 style={[
                   styles.navText,
@@ -48,7 +48,7 @@ export function ContentHeader() {
               >
                 {link.label}
               </Text>
-            </TouchableOpacity>
+            </Pressable>
           );
         })}
         </View>

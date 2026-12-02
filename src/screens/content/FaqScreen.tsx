@@ -4,7 +4,7 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
+  Pressable,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -62,10 +62,9 @@ export function FaqScreen() {
                 { backgroundColor: theme.card, borderColor: theme.cardBorder },
               ]}
             >
-              <TouchableOpacity
+              <Pressable
                 onPress={() => toggle(idx)}
                 style={styles.itemHeader}
-                activeOpacity={0.8}
               >
                 {isOpen ? (
                   <ChevronUp size={18} color={theme.primary} />
@@ -75,7 +74,7 @@ export function FaqScreen() {
                 <Text style={[styles.questionText, { color: theme.text }]}>
                   {item.q}
                 </Text>
-              </TouchableOpacity>
+              </Pressable>
 
               {isOpen ? (
                 <View

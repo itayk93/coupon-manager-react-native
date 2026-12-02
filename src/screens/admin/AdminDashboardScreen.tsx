@@ -4,11 +4,11 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
-  FlatList,
+  Pressable,
   TextInput,
   Image,
 } from "react-native";
+import { FlashList } from "@shopify/flash-list";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Search, Plus, Trash2, Send } from "lucide-react-native";
@@ -160,10 +160,9 @@ export function AdminDashboardScreen() {
             ).filter(tab => tab.key !== "instinct" || instinctAllowed).map((tab) => {
               const isCurrent = activeTab === tab.key;
               return (
-                <TouchableOpacity
+                <Pressable
                   key={tab.key}
                   onPress={() => setActiveTab(tab.key)}
-                  activeOpacity={0.7}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: isCurrent }}
                   style={[
@@ -182,7 +181,7 @@ export function AdminDashboardScreen() {
                   >
                     {tab.label}
                   </Text>
-                </TouchableOpacity>
+                </Pressable>
               );
             })}
           </ScrollView>
@@ -251,7 +250,7 @@ export function AdminDashboardScreen() {
               />
             </View>
 
-            <FlatList
+            <FlashList
               data={users}
               keyExtractor={(u: any) => String(u.id)}
               contentContainerStyle={{ paddingBottom: 24 }}
@@ -292,7 +291,7 @@ export function AdminDashboardScreen() {
               style={{ marginBottom: 12 }}
             />
 
-            <FlatList
+            <FlashList
               data={companies}
               keyExtractor={(c) => String(c.id)}
               contentContainerStyle={{ paddingBottom: 24 }}
@@ -303,7 +302,7 @@ export function AdminDashboardScreen() {
                     { backgroundColor: theme.card, borderColor: theme.cardBorder },
                   ]}
                 >
-                  <TouchableOpacity
+                  <Pressable
                     onPress={() => {
                       notify.confirm(
                         "מחיקת חברה",
@@ -314,7 +313,7 @@ export function AdminDashboardScreen() {
                     }}
                   >
                     <Trash2 size={16} color={theme.danger} />
-                  </TouchableOpacity>
+                  </Pressable>
 
                   <View style={styles.companyAdminInfo}>
                     <Text style={[styles.companyAdminName, { color: theme.text }]}>
@@ -335,7 +334,7 @@ export function AdminDashboardScreen() {
         {/* Tab 3: Tags */}
         {activeTab === "tags" ? (
           <View style={styles.tabContent}>
-            <FlatList
+            <FlashList
               data={tags}
               keyExtractor={(t) => String(t.id)}
               contentContainerStyle={{ paddingBottom: 24 }}
@@ -346,7 +345,7 @@ export function AdminDashboardScreen() {
                     { backgroundColor: theme.card, borderColor: theme.cardBorder },
                   ]}
                 >
-                  <TouchableOpacity
+                  <Pressable
                     onPress={() => {
                       notify.confirm(
                         "מחיקת תגית",
@@ -357,7 +356,7 @@ export function AdminDashboardScreen() {
                     }}
                   >
                     <Trash2 size={16} color={theme.danger} />
-                  </TouchableOpacity>
+                  </Pressable>
 
                   <Text style={[styles.tagAdminName, { color: theme.primary }]}>
                     #{item.name} ({item.count || 0} קופונים)
@@ -391,7 +390,7 @@ export function AdminDashboardScreen() {
               />
             </View>
 
-            <FlatList
+            <FlashList
               data={messages}
               keyExtractor={(m) => String(m.id)}
               contentContainerStyle={{ paddingBottom: 24 }}
@@ -402,12 +401,12 @@ export function AdminDashboardScreen() {
                     { backgroundColor: theme.card, borderColor: theme.cardBorder },
                   ]}
                 >
-                  <TouchableOpacity
+                  <Pressable
                     onPress={() => deleteMessage.mutate(item.id)}
                     style={{ alignSelf: "flex-start" }}
                   >
                     <Trash2 size={16} color={theme.danger} />
-                  </TouchableOpacity>
+                  </Pressable>
                   <Text style={[styles.msgText, { color: theme.text }]}>
                     {item.message_text}
                   </Text>

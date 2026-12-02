@@ -5,7 +5,7 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
+  Pressable,
   Platform,
 } from "react-native";
 import QRCodeSVG from "react-native-qrcode-svg";
@@ -70,8 +70,7 @@ export function CouponBarcodeView({ coupon }: CouponBarcodeViewProps) {
 
         {/* Action Buttons Row: Copy + Show QR */}
         <View style={styles.actionButtonsRow}>
-          <TouchableOpacity
-            activeOpacity={0.8}
+          <Pressable
             onPress={handleCopyCode}
             style={[
               styles.actionButton,
@@ -90,11 +89,10 @@ export function CouponBarcodeView({ coupon }: CouponBarcodeViewProps) {
                 {copied ? "הועתק!" : "העתק קוד"}
               </Text>
             </Animated.View>
-          </TouchableOpacity>
+          </Pressable>
 
           {code ? (
-            <TouchableOpacity
-              activeOpacity={0.8}
+            <Pressable
               onPress={handleOpenQrModal}
               style={[
                 styles.actionButton,
@@ -109,7 +107,7 @@ export function CouponBarcodeView({ coupon }: CouponBarcodeViewProps) {
               <Text style={[styles.qrActionButtonText, { color: theme.text }]}>
                 הצג QR
               </Text>
-            </TouchableOpacity>
+            </Pressable>
           ) : null}
         </View>
 
@@ -151,8 +149,7 @@ export function CouponBarcodeView({ coupon }: CouponBarcodeViewProps) {
             📱 הצג לקופאי לסריקה בקופה
           </Text>
 
-          <TouchableOpacity
-            activeOpacity={0.8}
+          <Pressable
             onPress={handleCopyCode}
             style={[
               styles.modalCodeBox,
@@ -181,7 +178,7 @@ export function CouponBarcodeView({ coupon }: CouponBarcodeViewProps) {
             >
               {code}
             </Text>
-          </TouchableOpacity>
+          </Pressable>
 
           {coupon.card_exp || coupon.cvv ? (
             <View

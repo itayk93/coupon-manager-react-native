@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
-import { View, Text, StyleSheet, TouchableOpacity, Image, TextInput } from "react-native";
+import { View, Text, StyleSheet, Pressable, TextInput } from "react-native";
+import { Image } from "expo-image";
 import { Search, Check, LayoutGrid } from "lucide-react-native";
 import { Modal } from "@/components/ui/Modal";
 import { getCompanyLogoSource } from "@/lib/companyLogos";
@@ -53,7 +54,7 @@ export function CompanyFilterSheet({ visible, onClose, companies, selected, onSe
         />
       </View>
 
-      <TouchableOpacity
+      <Pressable
         onPress={() => pick(null)}
         style={[styles.row, { borderColor: theme.border }]}
       >
@@ -62,12 +63,12 @@ export function CompanyFilterSheet({ visible, onClose, companies, selected, onSe
         </View>
         <Text style={[styles.name, { color: theme.text }]}>כל החברות</Text>
         {selected === null ? <Check size={18} color={theme.primary} /> : null}
-      </TouchableOpacity>
+      </Pressable>
 
       {filtered.map((entry) => {
         const isCurrent = companyKey(selected) === companyKey(entry.name);
         return (
-          <TouchableOpacity
+          <Pressable
             key={entry.name}
             onPress={() => pick(isCurrent ? null : entry.name)}
             style={[styles.row, { borderColor: theme.border }]}
@@ -84,7 +85,7 @@ export function CompanyFilterSheet({ visible, onClose, companies, selected, onSe
             </Text>
             <Text style={[styles.count, { color: theme.textMuted }]}>{entry.count}</Text>
             {isCurrent ? <Check size={18} color={theme.primary} /> : null}
-          </TouchableOpacity>
+          </Pressable>
         );
       })}
 

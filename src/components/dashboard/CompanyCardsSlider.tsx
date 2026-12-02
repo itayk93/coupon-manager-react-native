@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import { View, Text, StyleSheet, Pressable } from "react-native";
 import { ShimmerLogo } from "@/components/coupons/ShimmerLogo";
 import { getCompanyLogoSource } from "@/lib/companyLogos";
 import { useAppTheme } from "@/contexts/ThemeContext";
@@ -59,7 +59,7 @@ export function CompanyCardsSlider({
     <View style={styles.container}>
       <View style={styles.titleRow}>
         {!showAll && companyCards.length > collapsedCount ? (
-          <TouchableOpacity
+          <Pressable
             onPress={() => setIsExpanded((current) => !current)}
             accessibilityRole="button"
             accessibilityState={{ expanded: isExpanded }}
@@ -67,7 +67,7 @@ export function CompanyCardsSlider({
             <Text style={[styles.showAll, { color: theme.textMuted }]}>
               {expanded ? showLessLabel : showAllLabel}
             </Text>
-          </TouchableOpacity>
+          </Pressable>
         ) : <View />}
         <Text style={[styles.sectionTitle, { color: theme.text }]}> 
           חברות עם קופונים פעילים

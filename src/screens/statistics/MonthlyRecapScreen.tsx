@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ScrollView, StyleSheet, Text, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { AlertCircle, ChevronLeft, Play } from "lucide-react-native";
@@ -88,15 +88,14 @@ export function MonthlyRecapScreen() {
             </Text>
           </View>
 
-          <TouchableOpacity
-            activeOpacity={0.85}
+          <Pressable
             onPress={() => pushMonthlyOpening(recap)}
             accessibilityRole="button"
             style={[styles.replayBtn, { backgroundColor: theme.primary }]}
           >
             <Play size={16} color="#ffffff" />
             <Text style={styles.replayBtnText}>צפה שוב באנימציה</Text>
-          </TouchableOpacity>
+          </Pressable>
 
           {recap.giftsUsed > 0 && (
             <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
@@ -129,8 +128,7 @@ export function MonthlyRecapScreen() {
           )}
 
           {recap.missingCostCount > 0 && (
-            <TouchableOpacity
-              activeOpacity={0.85}
+            <Pressable
               onPress={() => router.push("/(tabs)/coupons")}
               accessibilityRole="button"
               style={[styles.card, { backgroundColor: theme.warningBg, borderColor: theme.warning }]}
@@ -144,7 +142,7 @@ export function MonthlyRecapScreen() {
               <Text style={[styles.cardText, { color: theme.warningText }]}>
                 נוצלו {formatIls(Math.round(recap.missingCostValue))} מקופונים ללא עלות מוזנת. הוסף עלות כדי לספור אותם בחיסכון.
               </Text>
-            </TouchableOpacity>
+            </Pressable>
           )}
 
           {recap.clean ? (
@@ -162,37 +160,34 @@ export function MonthlyRecapScreen() {
               <Text style={[styles.cardText, { color: theme.dangerText }]}>
                 אין מה לעשות עם אלה עכשיו. אפשר לוודא שזה לא יקרה שוב לקופונים שעוד בארנק.
               </Text>
-              <TouchableOpacity
-                activeOpacity={0.85}
+              <Pressable
                 onPress={() => router.push("/at-risk")}
                 accessibilityRole="button"
                 style={styles.cardLink}
               >
                 <ChevronLeft size={15} color={theme.dangerText} />
                 <Text style={[styles.cardLinkText, { color: theme.dangerText }]}>מה בסכנה עכשיו</Text>
-              </TouchableOpacity>
+              </Pressable>
             </View>
           )}
 
-          <TouchableOpacity
-            activeOpacity={0.85}
+          <Pressable
             onPress={() => router.push("/monthly-recaps")}
             accessibilityRole="button"
             style={[styles.card, styles.cardRow, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
           >
             <ChevronLeft size={16} color={theme.textSubtle} />
             <Text style={[styles.cardTitle, styles.cardRowTitle, { color: theme.text }]}>לכל הסיכומים החודשיים</Text>
-          </TouchableOpacity>
+          </Pressable>
 
-          <TouchableOpacity
-            activeOpacity={0.85}
+          <Pressable
             onPress={() => router.push("/milestones")}
             accessibilityRole="button"
             style={[styles.card, styles.cardRow, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
           >
             <ChevronLeft size={16} color={theme.textSubtle} />
             <Text style={[styles.cardTitle, styles.cardRowTitle, { color: theme.text }]}>אבני הדרך שלי</Text>
-          </TouchableOpacity>
+          </Pressable>
         </ScrollView>
       )}
     </SafeAreaView>

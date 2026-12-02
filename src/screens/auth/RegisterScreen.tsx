@@ -3,7 +3,7 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
+  Pressable,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -215,7 +215,7 @@ export function RegisterScreen() {
               </Text>
             </View>
 
-            <TouchableOpacity activeOpacity={0.85} onPress={handleRegister} disabled={loading}>
+            <Pressable onPress={handleRegister} disabled={loading}>
               <LinearGradient
                 colors={[palette.primary, palette.primaryDeep]}
                 start={{ x: 0, y: 0 }}
@@ -224,12 +224,12 @@ export function RegisterScreen() {
               >
                 <Text style={styles.submitText}>{loading ? "נרשם..." : "הרשמה"}</Text>
               </LinearGradient>
-            </TouchableOpacity>
+            </Pressable>
 
             <View style={styles.footerRow}>
-              <TouchableOpacity onPress={() => router.push("/(auth)/login")}>
+              <Pressable onPress={() => router.push("/(auth)/login")}>
                 <Text style={[styles.link, { color: theme.primary }]}>התחברות</Text>
-              </TouchableOpacity>
+              </Pressable>
               <Text style={[styles.footerText, { color: theme.textMuted }]}>כבר יש לכם חשבון?</Text>
             </View>
           </View>

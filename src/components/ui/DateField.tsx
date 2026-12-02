@@ -1,5 +1,5 @@
 import React from "react";
-import { Platform, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Platform, StyleSheet, Text, Pressable, View } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Calendar } from "lucide-react-native";
 import { useAppTheme } from "@/contexts/ThemeContext";
@@ -63,8 +63,7 @@ export function DateField({
         <Text maxFontSizeMultiplier={1.35} style={[styles.label, { color: theme.label }]}>{label}</Text>
       ) : null}
 
-      <TouchableOpacity
-        activeOpacity={0.7}
+      <Pressable
         onPress={() => setOpen(true)}
         accessibilityRole="button"
         accessibilityLabel={label || placeholder}
@@ -89,7 +88,7 @@ export function DateField({
         >
           {selected ? value : placeholder}
         </Text>
-      </TouchableOpacity>
+      </Pressable>
 
       {open ? (
         <DateTimePicker

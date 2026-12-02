@@ -3,7 +3,7 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
+  Pressable,
   TextInput,
   Platform,
   ActivityIndicator,
@@ -281,14 +281,14 @@ export function BarcodeScannerScreen() {
         showBack
         onBack={() => router.back()}
         rightAction={
-          <TouchableOpacity
+          <Pressable
             onPress={() => setShowTutorial(true)}
             style={[styles.helpButton, { backgroundColor: theme.surfaceAlt }]}
             accessibilityRole="button"
             accessibilityLabel="הצגת מדריך למסך הוספת קופון"
           >
             <HelpCircle size={20} color={theme.primary} />
-          </TouchableOpacity>
+          </Pressable>
         }
       />
 
@@ -306,7 +306,7 @@ export function BarcodeScannerScreen() {
           ).map((mode) => {
             const current = activeTab === mode.key;
             return (
-              <TouchableOpacity
+              <Pressable
                 key={mode.key}
                 onPress={() => setActiveTab(mode.key)}
                 accessibilityRole="tab"
@@ -327,12 +327,12 @@ export function BarcodeScannerScreen() {
                 >
                   {mode.label}
                 </Text>
-              </TouchableOpacity>
+              </Pressable>
             );
           })}
         </View>
 
-        <TouchableOpacity
+        <Pressable
           onPress={() => router.push("/coupons/add")}
           style={styles.manualLink}
           accessibilityRole="button"
@@ -342,7 +342,7 @@ export function BarcodeScannerScreen() {
           <Text style={[styles.manualLinkText, { color: theme.textMuted }]}>
             מעדיף למלא לבד? טופס ידני
           </Text>
-        </TouchableOpacity>
+        </Pressable>
 
         {activeTab === "camera" ? (
           <View style={styles.cameraContainer}>
@@ -408,7 +408,7 @@ export function BarcodeScannerScreen() {
                     </Text>
                   </View>
                 ) : scanned ? (
-                  <TouchableOpacity
+                  <Pressable
                     onPress={() => {
                       scannedRef.current = false;
                       setScanned(false);
@@ -417,7 +417,7 @@ export function BarcodeScannerScreen() {
                   >
                     <RotateCcw size={18} color="#ffffff" />
                     <Text style={styles.rescanText}>סרוק שוב</Text>
-                  </TouchableOpacity>
+                  </Pressable>
                 ) : null}
               </View>
             )}
@@ -587,13 +587,13 @@ export function BarcodeScannerScreen() {
             </View>
 
             <Button title="יאללה, מוסיפים קופון" onPress={closeTutorial} />
-            <TouchableOpacity
+            <Pressable
               onPress={closeTutorial}
               style={styles.tutorialSkip}
               accessibilityRole="button"
             >
               <Text style={[styles.tutorialSkipText, { color: theme.textMuted }]}>אולי אחר כך</Text>
-            </TouchableOpacity>
+            </Pressable>
           </View>
         </View>
       </Modal>

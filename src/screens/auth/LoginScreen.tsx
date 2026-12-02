@@ -3,7 +3,7 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
+  Pressable,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -196,16 +196,15 @@ export function LoginScreen() {
                 icon={<Lock size={18} color={theme.textSubtle} />}
               />
 
-              <TouchableOpacity
+              <Pressable
                 onPress={() => router.push("/(auth)/forgot-password")}
                 style={styles.forgotRow}
               >
                 <Text style={[styles.link, { color: theme.primary }]}>שכחתי סיסמה</Text>
-              </TouchableOpacity>
+              </Pressable>
 
-              <TouchableOpacity
+              <Pressable
                 testID="login-submit"
-                activeOpacity={0.85}
                 onPress={handleLogin}
                 disabled={busy}
                 style={busy ? styles.busy : undefined}
@@ -218,7 +217,7 @@ export function LoginScreen() {
                 >
                   <Text style={styles.submitText}>{loading ? "מתחבר..." : "התחברות"}</Text>
                 </LinearGradient>
-              </TouchableOpacity>
+              </Pressable>
 
               <View style={styles.dividerRow}>
                 <View style={[styles.dividerLine, { backgroundColor: theme.cardBorder }]} />
@@ -227,8 +226,7 @@ export function LoginScreen() {
               </View>
 
               <View style={styles.socialRow}>
-                <TouchableOpacity
-                  activeOpacity={0.85}
+                <Pressable
                   onPress={() => handleSocialLogin("google")}
                   disabled={busy}
                   style={[
@@ -241,10 +239,9 @@ export function LoginScreen() {
                   <Text style={[styles.socialText, { color: theme.label }]}>
                     {socialLoading === "google" ? "מתחבר..." : "Google"}
                   </Text>
-                </TouchableOpacity>
+                </Pressable>
 
-                <TouchableOpacity
-                  activeOpacity={0.85}
+                <Pressable
                   onPress={() => handleSocialLogin("apple")}
                   disabled={busy}
                   style={[styles.socialBtn, styles.appleBtn, busy && styles.busy]}
@@ -253,14 +250,14 @@ export function LoginScreen() {
                   <Text style={[styles.socialText, styles.appleText]}>
                     {socialLoading === "apple" ? "מתחבר..." : "Apple"}
                   </Text>
-                </TouchableOpacity>
+                </Pressable>
               </View>
             </View>
 
             <View style={styles.footerRow}>
-              <TouchableOpacity onPress={() => router.push("/(auth)/register")}>
+              <Pressable onPress={() => router.push("/(auth)/register")}>
                 <Text style={[styles.link, { color: theme.primary }]}>הרשמה</Text>
-              </TouchableOpacity>
+              </Pressable>
               <Text style={[styles.footerText, { color: theme.textMuted }]}>אין לכם חשבון?</Text>
             </View>
           </View>

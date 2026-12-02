@@ -3,11 +3,11 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
+  Pressable,
   Image,
-  FlatList,
   TextInput,
 } from "react-native";
+import { FlashList } from "@shopify/flash-list";
 import { Search, Plus } from "lucide-react-native";
 import { Modal } from "@/components/ui/Modal";
 import { getCompanyLogoSource } from "@/lib/companyLogos";
@@ -129,7 +129,7 @@ export function CompanyPickerModal({
         </View>
 
         {search.trim().length > 0 && !filtered.includes(search.trim()) ? (
-          <TouchableOpacity
+          <Pressable
             onPress={handleCreateCustom}
             style={[
               styles.customCompanyBtn,
@@ -143,11 +143,11 @@ export function CompanyPickerModal({
               השתמש ב- "{search.trim()}"
             </Text>
             <Plus size={18} color={theme.primary} />
-          </TouchableOpacity>
+          </Pressable>
         ) : null}
 
         {/* List of Companies */}
-        <FlatList
+        <FlashList
           data={filtered}
           numColumns={2}
           keyExtractor={(item) => item}
@@ -156,8 +156,7 @@ export function CompanyPickerModal({
           renderItem={({ item }) => {
             const logo = getCompanyLogoSource(item);
             return (
-              <TouchableOpacity
-                activeOpacity={0.8}
+              <Pressable
                 onPress={() => handleSelect(item)}
                 style={[
                   styles.companyItem,
@@ -180,7 +179,7 @@ export function CompanyPickerModal({
                 >
                   {item}
                 </Text>
-              </TouchableOpacity>
+              </Pressable>
             );
           }}
         />

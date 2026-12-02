@@ -4,7 +4,7 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
+  Pressable,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { RotateCcw, Trash2, Sparkles, FileText } from "lucide-react-native";
@@ -114,25 +114,25 @@ export function RecentlyDeletedScreen() {
                   </Text>
 
                   <View style={styles.actions}>
-                    <TouchableOpacity
+                    <Pressable
                       onPress={() => handleRestore(coupon)}
                       disabled={restore.isPending}
                       style={[styles.btn, { backgroundColor: theme.primary }]}
                     >
                       <RotateCcw size={16} color="#ffffff" />
                       <Text style={[styles.btnText, { color: "#ffffff" }]}>שחזור</Text>
-                    </TouchableOpacity>
+                    </Pressable>
 
-                    <TouchableOpacity
+                    <Pressable
                       onPress={() => handlePurge(coupon)}
                       disabled={purge.isPending}
                       style={[styles.btn, { backgroundColor: theme.surfaceAlt }]}
                     >
                       <Trash2 size={16} color={theme.danger} />
                       <Text style={[styles.btnText, { color: theme.danger }]}>מחיקה לצמיתות</Text>
-                    </TouchableOpacity>
+                    </Pressable>
 
-                    <TouchableOpacity
+                    <Pressable
                       onPress={() =>
                         router.push({ pathname: "/coupons/[id]", params: { id: String(coupon.id) } })
                       }
@@ -142,7 +142,7 @@ export function RecentlyDeletedScreen() {
                     >
                       <FileText size={16} color={theme.primary} />
                       <Text style={[styles.btnText, { color: theme.primary }]}>פרטים</Text>
-                    </TouchableOpacity>
+                    </Pressable>
                   </View>
                 </View>
               );

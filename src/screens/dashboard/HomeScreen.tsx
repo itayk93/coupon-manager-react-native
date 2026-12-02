@@ -4,7 +4,7 @@ import {
   Text,
   StyleSheet,
   RefreshControl,
-  TouchableOpacity,
+  Pressable,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { scrollTo } from "react-native-reanimated";
@@ -138,9 +138,8 @@ export function HomeScreen() {
   };
 
   const stat = (value: string, label: string, onPress: () => void) => (
-    <TouchableOpacity
+    <Pressable
       onPress={onPress}
-      activeOpacity={0.85}
       style={[styles.stat, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
       accessibilityRole="button"
       accessibilityLabel={`${label}: ${value}`}
@@ -149,7 +148,7 @@ export function HomeScreen() {
       <Text style={[styles.statLabel, { color: theme.textMuted }]} numberOfLines={1}>
         {label}
       </Text>
-    </TouchableOpacity>
+    </Pressable>
   );
 
   return (
@@ -241,14 +240,14 @@ export function HomeScreen() {
                 )}
               </View>
 
-              <TouchableOpacity
+              <Pressable
                 onPress={() => router.navigate("/coupons")}
                 style={styles.seeAllBtn}
                 accessibilityRole="button"
               >
                 <ChevronLeft size={16} color={theme.primary} />
                 <Text style={[styles.seeAllText, { color: theme.primary }]}>לכל הקופונים</Text>
-              </TouchableOpacity>
+              </Pressable>
             </>
           ) : null}
 

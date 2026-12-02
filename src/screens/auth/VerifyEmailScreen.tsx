@@ -7,7 +7,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
+  Pressable,
   View,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -114,7 +114,7 @@ export function VerifyEmailScreen() {
 
           {error ? <Text style={styles.error}>{error}</Text> : null}
 
-          <TouchableOpacity
+          <Pressable
             style={[styles.button, code.length !== CODE_LENGTH && styles.buttonDisabled]}
             onPress={() => verify()}
             disabled={code.length !== CODE_LENGTH || verifying}
@@ -124,15 +124,15 @@ export function VerifyEmailScreen() {
             ) : (
               <Text style={styles.buttonText}>אישור</Text>
             )}
-          </TouchableOpacity>
+          </Pressable>
 
-          <TouchableOpacity onPress={resend} disabled={resending}>
+          <Pressable onPress={resend} disabled={resending}>
             <Text style={styles.link}>{resending ? "שולח..." : "לא הגיע? שליחת קוד חדש"}</Text>
-          </TouchableOpacity>
+          </Pressable>
 
-          <TouchableOpacity onPress={() => router.replace("/(auth)/login")}>
+          <Pressable onPress={() => router.replace("/(auth)/login")}>
             <Text style={styles.secondaryLink}>חזרה להתחברות</Text>
-          </TouchableOpacity>
+          </Pressable>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>

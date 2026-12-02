@@ -4,7 +4,7 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
+  Pressable,
   Platform,
   Animated,
   Easing,
@@ -33,7 +33,7 @@ type CouponCardProps = {
   selected?: boolean;
 };
 
-const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
+const AnimatedTouchable = Animated.createAnimatedComponent(Pressable);
 
 import { formatIls } from "@/lib/formatIls";
 import { formatDateShort, daysUntil } from "@/lib/formatDate";
@@ -198,7 +198,6 @@ export function CouponCard({
 
   return (
     <AnimatedTouchable
-      activeOpacity={0.88}
       onPress={handleCardPress}
       onPressIn={hold.handlers.onPressIn}
       onPressOut={hold.handlers.onPressOut}
@@ -318,7 +317,7 @@ export function CouponCard({
           {/* Copying the code is the moment the coupon is actually used, so it
               carries the brand fill. Reporting usage comes afterwards and sits
               quiet, which keeps one filled button per card. */}
-          <TouchableOpacity
+          <Pressable
             onPress={handleCopy}
             style={[styles.actionBtn, { backgroundColor: headerColor }]}
           >
@@ -330,9 +329,9 @@ export function CouponCard({
                 {copied ? "הועתק" : "העתקת קוד"}
               </Text>
             </Animated.View>
-          </TouchableOpacity>
+          </Pressable>
 
-          <TouchableOpacity
+          <Pressable
             onPress={handleSecondaryAction}
             style={[
               styles.actionBtn,
@@ -343,7 +342,7 @@ export function CouponCard({
             <Text style={[styles.actionText, { color: theme.label }]}>
               {isInactive ? "עריכת קופון" : "דיווח שימוש"}
             </Text>
-          </TouchableOpacity>
+          </Pressable>
         </View>
       </Animated.View>
     </AnimatedTouchable>

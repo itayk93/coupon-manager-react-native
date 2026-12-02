@@ -4,7 +4,7 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
+  Pressable,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -252,24 +252,24 @@ function CouponForm({
           onNext || onPrev ? (
             <View style={styles.batchNav}>
               {onPrev ? (
-                <TouchableOpacity
+                <Pressable
                   onPress={onPrev}
                   style={[styles.skipButton, { backgroundColor: theme.surfaceAlt }]}
                   accessibilityRole="button"
                   accessibilityLabel="חזרה לקופון הקודם"
                 >
                   <Text style={[styles.skipButtonText, { color: theme.primary }]}>הקודם</Text>
-                </TouchableOpacity>
+                </Pressable>
               ) : null}
               {onNext ? (
-                <TouchableOpacity
+                <Pressable
                   onPress={onNext}
                   style={[styles.skipButton, { backgroundColor: theme.surfaceAlt }]}
                   accessibilityRole="button"
                   accessibilityLabel="דילוג לקופון הבא בלי לשמור"
                 >
                   <Text style={[styles.skipButtonText, { color: theme.primary }]}>דלג</Text>
-                </TouchableOpacity>
+                </Pressable>
               ) : null}
             </View>
           ) : undefined
@@ -308,8 +308,7 @@ function CouponForm({
           <Text style={[styles.fieldLabel, { color: theme.text }]}>
             חברה / רשת *
           </Text>
-          <TouchableOpacity
-            activeOpacity={0.8}
+          <Pressable
             onPress={() => setIsCompanyPickerOpen(true)}
             style={[
               styles.companySelector,
@@ -339,7 +338,7 @@ function CouponForm({
                 <Building2 size={20} color={theme.textMuted} />
               )}
             </View>
-          </TouchableOpacity>
+          </Pressable>
           {errors.company ? (
             <Text style={[styles.errorText, { color: theme.danger }]}>
               {errors.company}
@@ -419,7 +418,7 @@ function CouponForm({
             helperText="בחירה מלוח השנה (פורמט: שנה-חודש-יום)"
           />
 
-          <TouchableOpacity
+          <Pressable
             onPress={() => setShowAdvanced((value) => !value)}
             accessibilityRole="button"
             accessibilityState={{ expanded: showAdvanced }}
@@ -436,7 +435,7 @@ function CouponForm({
                 עלות, קופון חד־פעמי, הערות, קישור, פרטי כרטיס ותגיות
               </Text>
             </View>
-          </TouchableOpacity>
+          </Pressable>
 
           {showAdvanced ? <>
 
@@ -567,7 +566,7 @@ function CouponForm({
                 {[null, ...AUTO_PROVIDERS].map((provider) => {
                   const isSelected = autoProvider === provider;
                   return (
-                    <TouchableOpacity
+                    <Pressable
                       key={provider ?? "none"}
                       onPress={() => setAutoProvider(provider)}
                       style={[
@@ -590,7 +589,7 @@ function CouponForm({
                       >
                         {provider ?? "ללא"}
                       </Text>
-                    </TouchableOpacity>
+                    </Pressable>
                   );
                 })}
               </View>
@@ -600,12 +599,12 @@ function CouponForm({
           {/* Tags Section */}
           <Text style={[styles.fieldLabel, { color: theme.text }]}>תגיות</Text>
           <View style={styles.addTagRow}>
-            <TouchableOpacity
+            <Pressable
               onPress={handleAddTag}
               style={[styles.addTagBtn, { backgroundColor: theme.primary }]}
             >
               <Plus size={18} color="#ffffff" />
-            </TouchableOpacity>
+            </Pressable>
             <Input
               placeholder="הוסף תגית..."
               value={newTagInput}
@@ -623,14 +622,14 @@ function CouponForm({
                   { backgroundColor: theme.surfaceAlt },
                 ]}
               >
-                <TouchableOpacity
+                <Pressable
                   onPress={() => handleRemoveTag(t)}
                   accessibilityRole="button"
                   accessibilityLabel={`הסרת התגית ${t}`}
                   hitSlop={8}
                 >
                   <X size={14} color={theme.primary} />
-                </TouchableOpacity>
+                </Pressable>
                 <Text style={[styles.tagBadgeText, { color: theme.text }]}>
                   #{t}
                 </Text>

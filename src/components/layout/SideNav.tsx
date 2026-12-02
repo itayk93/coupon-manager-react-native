@@ -1,5 +1,6 @@
 import React from "react";
-import { Image, Platform, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Platform, StyleSheet, Text, Pressable, View } from "react-native";
+import { Image } from "expo-image";
 import { usePathname, useRouter, useSegments } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
@@ -56,8 +57,7 @@ export function SideNav() {
         },
       ]}
     >
-      <TouchableOpacity
-        activeOpacity={0.8}
+      <Pressable
         onPress={() => router.navigate("/")}
         style={[styles.brand, expanded ? styles.brandExpanded : styles.brandRail]}
         accessibilityRole="button"
@@ -73,7 +73,7 @@ export function SideNav() {
             קופון מאסטר
           </Text>
         ) : null}
-      </TouchableOpacity>
+      </Pressable>
 
       <View style={styles.items}>
         {items.map((item) => {
@@ -83,9 +83,8 @@ export function SideNav() {
           const showBadge = item.path === "/notifications" && unread > 0;
 
           return (
-            <TouchableOpacity
+            <Pressable
               key={item.path}
-              activeOpacity={0.7}
               onPress={() => router.navigate(item.path)}
               accessibilityRole="button"
               accessibilityLabel={item.label}
@@ -118,7 +117,7 @@ export function SideNav() {
               >
                 {item.label}
               </Text>
-            </TouchableOpacity>
+            </Pressable>
           );
         })}
       </View>

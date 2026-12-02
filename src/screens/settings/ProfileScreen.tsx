@@ -4,7 +4,7 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
+  Pressable,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
@@ -172,8 +172,7 @@ export function ProfileScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <TouchableOpacity
-          activeOpacity={0.85}
+        <Pressable
           onPress={() => setAvatarPickerOpen(true)}
           accessibilityRole="button"
           accessibilityLabel="החלפת תמונת פרופיל"
@@ -185,7 +184,7 @@ export function ProfileScreen() {
           <ProfileAvatar value={profile?.profile_image} size={96} />
           <Text style={[styles.avatarTitle, { color: theme.text }]}>תמונת פרופיל</Text>
           <Text style={[styles.avatarHint, { color: theme.textMuted }]}>לחצו כדי לבחור דמות או להעלות תמונה</Text>
-        </TouchableOpacity>
+        </Pressable>
 
         {/* Personal Details Card */}
         <View
@@ -293,9 +292,8 @@ export function ProfileScreen() {
             const linked = linkedProviders.includes(provider);
             const label = provider === "google" ? "Google" : "Apple";
             return (
-              <TouchableOpacity
+              <Pressable
                 key={provider}
-                activeOpacity={0.8}
                 disabled={linked || linkingProvider !== null}
                 onPress={() => handleLinkProvider(provider)}
                 style={[
@@ -313,7 +311,7 @@ export function ProfileScreen() {
                   {linked ? "מחובר" : linkingProvider === provider ? "מתחבר..." : "חיבור"}
                 </Text>
                 <Text style={[styles.connectionLabel, { color: theme.text }]}>{label}</Text>
-              </TouchableOpacity>
+              </Pressable>
             );
           })}
         </View>
@@ -343,7 +341,7 @@ export function ProfileScreen() {
         title="בחירת תמונת פרופיל"
         subtitle="20 דמויות של קופון מאסטר או תמונה מהגלריה"
       >
-        <TouchableOpacity
+        <Pressable
           onPress={pickProfileImage}
           disabled={avatarLoading}
           style={[styles.uploadButton, { borderColor: theme.primary, backgroundColor: theme.primaryTint }]}
@@ -352,12 +350,12 @@ export function ProfileScreen() {
             {avatarLoading ? "מעלה תמונה..." : "העלאה מהגלריה"}
           </Text>
           <Camera size={20} color={theme.primary} />
-        </TouchableOpacity>
+        </Pressable>
         <View style={styles.avatarGrid}>
           {PROFILE_AVATARS.map((avatar) => {
             const selected = profile?.profile_image === avatar;
             return (
-              <TouchableOpacity
+              <Pressable
                 key={avatar}
                 onPress={() => void saveAvatar(avatar)}
                 disabled={updateProfile.isPending || avatarLoading}
@@ -374,7 +372,7 @@ export function ProfileScreen() {
                     <Check size={12} color="#FFFFFF" strokeWidth={3} />
                   </View>
                 ) : null}
-              </TouchableOpacity>
+              </Pressable>
             );
           })}
         </View>

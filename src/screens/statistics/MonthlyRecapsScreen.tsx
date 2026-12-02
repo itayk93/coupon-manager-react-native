@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ScrollView, StyleSheet, Text, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { ArrowDown, ArrowUp, Award, ChevronLeft, Sparkles } from "lucide-react-native";
@@ -94,7 +94,7 @@ export function MonthlyRecapsScreen() {
             <Text style={[styles.sectionTitle, { color: theme.text }]}>12 החודשים האחרונים</Text>
             <View style={styles.barsRow}>
               {chartMonths.map((m) => (
-                <TouchableOpacity
+                <Pressable
                   key={m.key}
                   onPress={() => router.push(`/monthly-recap?month=${m.key}` as any)}
                   style={styles.barCol}
@@ -120,14 +120,13 @@ export function MonthlyRecapsScreen() {
                     />
                   </View>
                   <Text style={[styles.barLabel, { color: theme.textSubtle }]}>{m.shortLabel}</Text>
-                </TouchableOpacity>
+                </Pressable>
               ))}
             </View>
           </View>
 
           {showYearlyBanner && (
-            <TouchableOpacity
-              activeOpacity={0.88}
+            <Pressable
               onPress={() => pushYearlyOpening(yearly)}
               accessibilityRole="button"
               accessibilityLabel={`צפה בסיכום השנתי של ${currentYear}`}
@@ -145,15 +144,14 @@ export function MonthlyRecapsScreen() {
                   {formatIls(Math.round(yearly.totalSaved))} נחסכו השנה · צפה בסטורי
                 </Text>
               </View>
-            </TouchableOpacity>
+            </Pressable>
           )}
 
           {/* Month cards newest -> oldest */}
           <View style={styles.list}>
             {historyRows.map((row) => (
-              <TouchableOpacity
+              <Pressable
                 key={row.key}
-                activeOpacity={0.85}
                 onPress={() => router.push(`/monthly-recap?month=${row.key}` as any)}
                 accessibilityRole="button"
                 style={[styles.rowCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
@@ -192,7 +190,7 @@ export function MonthlyRecapsScreen() {
                     )}
                   </View>
                 </View>
-              </TouchableOpacity>
+              </Pressable>
             ))}
           </View>
         </ScrollView>

@@ -3,7 +3,7 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
+  Pressable,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -141,8 +141,7 @@ export function ResetPasswordScreen() {
             {status === "checking" ? (
               <ActivityIndicator color={theme.primary} style={styles.loader} />
             ) : status === "invalid" ? (
-              <TouchableOpacity
-                activeOpacity={0.85}
+              <Pressable
                 onPress={() => router.replace("/(auth)/forgot-password")}
               >
                 <LinearGradient
@@ -153,7 +152,7 @@ export function ResetPasswordScreen() {
                 >
                   <Text style={styles.submitText}>בקשת קישור חדש</Text>
                 </LinearGradient>
-              </TouchableOpacity>
+              </Pressable>
             ) : (
               <>
                 <Input
@@ -174,7 +173,7 @@ export function ResetPasswordScreen() {
                   icon={<Lock size={18} color={theme.textSubtle} />}
                 />
 
-                <TouchableOpacity activeOpacity={0.85} onPress={handleSubmit} disabled={saving}>
+                <Pressable onPress={handleSubmit} disabled={saving}>
                   <LinearGradient
                     colors={[palette.primary, palette.primaryDeep]}
                     start={{ x: 0, y: 0 }}
@@ -185,14 +184,14 @@ export function ResetPasswordScreen() {
                       {saving ? "מעדכן..." : "עדכון סיסמה"}
                     </Text>
                   </LinearGradient>
-                </TouchableOpacity>
+                </Pressable>
               </>
             )}
 
             <View style={styles.footerRow}>
-              <TouchableOpacity onPress={() => router.replace("/(auth)/login")}>
+              <Pressable onPress={() => router.replace("/(auth)/login")}>
                 <Text style={[styles.link, { color: theme.primary }]}>חזרה להתחברות</Text>
-              </TouchableOpacity>
+              </Pressable>
             </View>
           </View>
         </ScrollView>

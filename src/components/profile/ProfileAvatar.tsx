@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Image, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
 import Svg, { Circle, Ellipse, Path, Rect } from "react-native-svg";
 import { signedProfileImageUrl } from "@/lib/profileImage";
 

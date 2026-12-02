@@ -1,4 +1,4 @@
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts } from "@/lib/theme";
@@ -14,12 +14,12 @@ export default function NotFoundScreen() {
       <Text style={[styles.subtitle, { color: theme.textMuted }]}>
         הדף שניסית להגיע אליו לא קיים, הוסר, או שהקישור שבור.
       </Text>
-      <TouchableOpacity
+      <Pressable
         style={[styles.button, { backgroundColor: theme.primary }]}
         onPress={() => router.replace("/(tabs)")}
       >
         <Text style={styles.buttonText}>חזרה לדף הבית</Text>
-      </TouchableOpacity>
+      </Pressable>
     </View>
   );
 }

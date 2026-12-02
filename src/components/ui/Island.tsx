@@ -1,5 +1,6 @@
 import React from "react";
-import { AccessibilityInfo, Animated, Easing, Image, Platform, Pressable, StyleSheet, Text, View, type ImageSourcePropType } from "react-native";
+import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, Text, View, type ImageSourcePropType } from "react-native";
+import { Image } from "expo-image";
 import { MascotAnimation, type MascotState } from "@/components/ui/MascotAnimation";
 import { initialWindowMetrics, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Sparkles } from "lucide-react-native";

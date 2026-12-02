@@ -8,7 +8,7 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
+  Pressable,
   Image,
   Linking,
   Platform,
@@ -131,19 +131,19 @@ function DeleteConfirm({
       </Text>
 
       <View style={styles.confirmActions}>
-        <TouchableOpacity
+        <Pressable
           disabled={busy}
           onPress={onConfirm}
           style={[styles.confirmBtn, { backgroundColor: theme.danger }]}
         >
           <Text style={[styles.confirmBtnText, { color: "#ffffff" }]}>מחיקה</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
+        </Pressable>
+        <Pressable
           onPress={onCancel}
           style={[styles.confirmBtn, { backgroundColor: theme.card }]}
         >
           <Text style={[styles.confirmBtnText, { color: theme.text }]}>ביטול</Text>
-        </TouchableOpacity>
+        </Pressable>
       </View>
     </Animated.View>
   );
@@ -412,19 +412,19 @@ export function CouponDetailScreen({ couponId: pinned, embedded = false, onDismi
         rightAction={
           isSharedWithMe ? undefined : (
             <View style={styles.headerRightGroup}>
-              <TouchableOpacity
+              <Pressable
                 onPress={() => router.push({ pathname: "/coupons/edit", params: { couponId: coupon.public_id } })}
                 style={[styles.headerIconBtn, { backgroundColor: theme.surfaceAlt }]}
               >
                 <Edit3 size={18} color={theme.text} />
-              </TouchableOpacity>
+              </Pressable>
 
-              <TouchableOpacity
+              <Pressable
                 onPress={handleDelete}
                 style={[styles.headerIconBtn, { backgroundColor: "rgba(239, 68, 68, 0.15)" }]}
               >
                 <Trash2 size={18} color={theme.danger} />
-              </TouchableOpacity>
+              </Pressable>
             </View>
           )
         }
@@ -578,20 +578,18 @@ export function CouponDetailScreen({ couponId: pinned, embedded = false, onDismi
         {canShare || overflowActions.length > 0 ? (
           <View style={styles.actionsGrid}>
             {canShare ? (
-              <TouchableOpacity
-                activeOpacity={0.85}
+              <Pressable
                 onPress={() => setIsQuickShareOpen(true)}
                 accessibilityRole="button"
                 style={[styles.actionBtn, { backgroundColor: theme.surfaceAlt }]}
               >
                 <Share2 size={18} color={theme.text} />
                 <Text style={[styles.actionBtnText, { color: theme.text }]}>שתף</Text>
-              </TouchableOpacity>
+              </Pressable>
             ) : null}
 
             {overflowActions.length > 0 ? (
-              <TouchableOpacity
-                activeOpacity={0.85}
+              <Pressable
                 onPress={() => setIsMoreOpen(true)}
                 accessibilityRole="button"
                 accessibilityLabel="פעולות נוספות על הקופון"
@@ -599,7 +597,7 @@ export function CouponDetailScreen({ couponId: pinned, embedded = false, onDismi
               >
                 <MoreHorizontal size={18} color={theme.text} />
                 <Text style={[styles.actionBtnText, { color: theme.text }]}>עוד</Text>
-              </TouchableOpacity>
+              </Pressable>
             ) : null}
           </View>
         ) : null}
@@ -609,7 +607,7 @@ export function CouponDetailScreen({ couponId: pinned, embedded = false, onDismi
         coupon.strauss_coupon_url ||
         coupon.xgiftcard_coupon_url ||
         coupon.xtra_coupon_url ? (
-          <TouchableOpacity
+          <Pressable
             onPress={handleOpenUrl}
             style={[
               styles.externalLinkBtn,
@@ -623,13 +621,12 @@ export function CouponDetailScreen({ couponId: pinned, embedded = false, onDismi
             <Text style={[styles.externalLinkText, { color: theme.secondary }]}>
               פתיחת שובר מקוון באתר החברה
             </Text>
-          </TouchableOpacity>
+          </Pressable>
         ) : null}
 
         {/* Home-screen widget is available only in native app builds. */}
         {isWidgetSupported ? (
-          <TouchableOpacity
-            activeOpacity={0.85}
+          <Pressable
             onPress={widget.toggle}
             disabled={widget.isSaving}
             accessibilityState={{ busy: widget.isSaving }}
@@ -669,7 +666,7 @@ export function CouponDetailScreen({ couponId: pinned, embedded = false, onDismi
                   : "גישה מהירה לקוד בלי לפתוח את האפליקציה"}
               </Text>
             </View>
-          </TouchableOpacity>
+          </Pressable>
         ) : null}
 
         {/* Tags */}
@@ -750,7 +747,7 @@ export function CouponDetailScreen({ couponId: pinned, embedded = false, onDismi
             </Text>
             <View style={styles.historyHeaderActions}>
               {!isSharedWithMe && history.some((h) => h.source_table !== "sum_row" && typeof h.id === "number") ? (
-                <TouchableOpacity
+                <Pressable
                   onPress={() => {
                     setPendingDeleteId(null);
                     setIsEditingHistory((prev) => !prev);
@@ -770,7 +767,7 @@ export function CouponDetailScreen({ couponId: pinned, embedded = false, onDismi
                   >
                     {isEditingHistory ? "סיום" : "עריכה"}
                   </Text>
-                </TouchableOpacity>
+                </Pressable>
               ) : null}
               <History size={16} color={theme.primary} />
             </View>
@@ -799,7 +796,7 @@ export function CouponDetailScreen({ couponId: pinned, embedded = false, onDismi
                     {/* RTL: the row reads from the right, so its action sits at
                         the end of the line — the left edge. */}
                     {isEditingHistory && canDelete ? (
-                      <TouchableOpacity
+                      <Pressable
                         onPress={() =>
                           setPendingDeleteId(isPendingDelete ? null : String(h.id))
                         }
@@ -817,7 +814,7 @@ export function CouponDetailScreen({ couponId: pinned, embedded = false, onDismi
                           size={16}
                           color={isPendingDelete ? "#ffffff" : theme.danger}
                         />
-                      </TouchableOpacity>
+                      </Pressable>
                     ) : null}
 
                     <Text
@@ -845,8 +842,7 @@ export function CouponDetailScreen({ couponId: pinned, embedded = false, onDismi
                         <View style={styles.historyPlaceRow}>
                           <Text style={[styles.historyPlace, { color: theme.text }]}>{h.place_name}</Text>
                           {typeof h.latitude === "number" && typeof h.longitude === "number" ? (
-                            <TouchableOpacity
-                              activeOpacity={0.75}
+                            <Pressable
                               accessibilityRole="button"
                               accessibilityLabel={`הצגת מפה עבור ${h.place_name}`}
                               accessibilityHint="פותח מפה גדולה שאפשר להזיז ולהגדיל"
@@ -864,7 +860,7 @@ export function CouponDetailScreen({ couponId: pinned, embedded = false, onDismi
                               }
                             >
                               <MapPin size={16} color={theme.primary} strokeWidth={2.2} />
-                            </TouchableOpacity>
+                            </Pressable>
                           ) : null}
                         </View>
                       ) : null}
@@ -910,8 +906,7 @@ export function CouponDetailScreen({ couponId: pinned, embedded = false, onDismi
 
       {!isFullyUsed ? (
         <View style={[styles.bottomActionBar, { backgroundColor: theme.card, borderTopColor: theme.cardBorder }]}>
-          <TouchableOpacity
-            activeOpacity={0.85}
+          <Pressable
             onPress={() => {
               if (Platform.OS !== "web") void Haptics.selectionAsync().catch(() => {});
               setIsUsageOpen(true);
@@ -922,7 +917,7 @@ export function CouponDetailScreen({ couponId: pinned, embedded = false, onDismi
           >
             <ReceiptText size={20} color="#ffffff" />
             <Text style={styles.actionBtnTextWhite}>דיווח שימוש</Text>
-          </TouchableOpacity>
+          </Pressable>
         </View>
       ) : null}
 
@@ -959,14 +954,14 @@ export function CouponDetailScreen({ couponId: pinned, embedded = false, onDismi
           <View style={styles.merchantDirectoryLoading}>
             <AlertTriangle size={28} color={theme.danger} />
             <Text style={[styles.merchantDirectoryTitle, { color: theme.text }]}>לא הצלחנו להשלים את הבדיקה</Text>
-            <TouchableOpacity
+            <Pressable
               onPress={() => void merchantDirectory.refetch()}
               accessibilityRole="button"
               style={[styles.merchantDirectoryRetry, { borderColor: theme.primary }]}
             >
               <RefreshCw size={17} color={theme.primary} />
               <Text style={[styles.merchantDirectoryRetryText, { color: theme.primary }]}>בדיקה חוזרת</Text>
-            </TouchableOpacity>
+            </Pressable>
           </View>
         ) : merchantDirectory.data?.merchants.length ? (
           <View style={styles.merchantDirectoryList}>
@@ -977,9 +972,8 @@ export function CouponDetailScreen({ couponId: pinned, embedded = false, onDismi
               </Text>
             </View>
             {merchantDirectory.data.merchants.map((merchant) => (
-              <TouchableOpacity
+              <Pressable
                 key={`${merchant.name}-${merchant.sourceUrl}`}
-                activeOpacity={0.8}
                 onPress={() => void handleOpenMerchantSource(merchant.sourceUrl)}
                 accessibilityRole="link"
                 accessibilityLabel={`פתיחת המקור עבור ${merchant.name}`}
@@ -993,7 +987,7 @@ export function CouponDetailScreen({ couponId: pinned, embedded = false, onDismi
                   ) : null}
                   <Text style={[styles.merchantDirectorySource, { color: theme.primary }]}>פתיחת המקור הרשמי</Text>
                 </View>
-              </TouchableOpacity>
+              </Pressable>
             ))}
           </View>
         ) : (
@@ -1002,14 +996,14 @@ export function CouponDetailScreen({ couponId: pinned, embedded = false, onDismi
             <Text style={[styles.merchantDirectoryTitle, { color: theme.text }]}>לא נמצאה רשימה מאומתת</Text>
             <Text style={[styles.merchantDirectorySubtitle, { color: theme.textMuted }]}>לא מציגים חנויות בלי מקור רשמי שמאמת אותן.</Text>
             {merchantDirectory.data?.sources[0] ? (
-              <TouchableOpacity
+              <Pressable
                 onPress={() => void handleOpenMerchantSource(merchantDirectory.data!.sources[0])}
                 accessibilityRole="link"
                 style={[styles.merchantDirectoryRetry, { borderColor: theme.primary }]}
               >
                 <ExternalLink size={17} color={theme.primary} />
                 <Text style={[styles.merchantDirectoryRetryText, { color: theme.primary }]}>פתיחת המקור שנבדק</Text>
-              </TouchableOpacity>
+              </Pressable>
             ) : null}
           </View>
         )}
@@ -1028,9 +1022,8 @@ export function CouponDetailScreen({ couponId: pinned, embedded = false, onDismi
       >
         <View style={styles.moreList}>
           {overflowActions.map((action) => (
-            <TouchableOpacity
+            <Pressable
               key={action.key}
-              activeOpacity={0.85}
               onPress={() => {
                 pendingOverflowAction.current = action.onPress;
                 setIsMoreOpen(false);
@@ -1042,7 +1035,7 @@ export function CouponDetailScreen({ couponId: pinned, embedded = false, onDismi
               <Text style={[styles.moreRowText, { color: theme.text }]}>
                 {action.label}
               </Text>
-            </TouchableOpacity>
+            </Pressable>
           ))}
         </View>
       </Modal>
