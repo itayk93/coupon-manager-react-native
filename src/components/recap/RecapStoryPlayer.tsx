@@ -27,7 +27,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from "react-native-reanimated";
-import { Award, Coins, Gift, Medal, Pause, Share2, ShieldAlert, Sparkles, TrendingUp, X } from "lucide-react-native";
+import { Award, Coins, Gift, Pause, Share2, ShieldAlert, Sparkles, TrendingUp, X } from "lucide-react-native";
 import { Kuponi } from "@/components/ui/Kuponi";
 import { IlsAmount } from "@/components/ui/IlsAmount";
 import type { RecapStory, ScenePalette, StoryScene } from "@/lib/recapStory";
@@ -37,6 +37,10 @@ import { fonts } from "@/lib/theme";
 /** AI-generated celebration art (ChatGPT, on-model from the approved reference):
  *  the hero scene's centerpiece. Quiet months keep the live mascot loop. */
 const HERO_ART = require("../../../assets/recap/kuponi-coin-celebration.png");
+/** Same session, same character: the trophy lift for winning beats. */
+const TROPHY_ART = require("../../../assets/recap/kuponi-trophy.png");
+/** And the confetti wave that closes the story. */
+const CLOSING_ART = require("../../../assets/recap/kuponi-confetti-wave.png");
 
 const TICK_MS = 50;
 
@@ -405,7 +409,11 @@ function SceneContent({
             התואר שלך
           </Animated.Text>
           <Animated.View entering={grow(200)}>
-            <Kuponi state={scene.mascot} size={200} />
+            {scene.mascot === "trophy" || scene.mascot === "cheering" ? (
+              <Image source={TROPHY_ART} style={styles.trophyArt} resizeMode="contain" accessibilityLabel="קופוני מרים גביע" />
+            ) : (
+              <Kuponi state={scene.mascot} size={200} />
+            )}
           </Animated.View>
           <Animated.Text entering={enter(400)} style={[styles.personaTitle, { color: scene.palette.onBackground, transform: [{ rotate: "-1.5deg" }] }]}>
             {scene.title}
@@ -421,8 +429,8 @@ function SceneContent({
         <View style={styles.center}>
           {scene.clean ? (
             <>
-              <Animated.View entering={grow(0)} style={styles.medalCircle}>
-                <Medal size={52} color="#fde047" />
+              <Animated.View entering={grow(0)}>
+                <Image source={TROPHY_ART} style={styles.trophyArtClean} resizeMode="contain" accessibilityLabel="קופוני מרים גביע" />
               </Animated.View>
               <Animated.Text entering={enter(250)} style={[styles.megaTitle, { color: scene.palette.onBackground }]}>
                 חודש נקי!
@@ -472,7 +480,10 @@ function SceneContent({
     case "closing":
       return (
         <View style={styles.center}>
-          <Animated.Text entering={enter(0)} style={[styles.megaTitle, { color: scene.palette.onBackground }]}>
+          <Animated.View entering={grow(0)}>
+            <Image source={CLOSING_ART} style={styles.closingArt} resizeMode="contain" accessibilityLabel="קופוני נפרד בקונפטי" />
+          </Animated.View>
+          <Animated.Text entering={enter(150)} style={[styles.megaTitle, { color: scene.palette.onBackground }]}>
             {scene.title}
           </Animated.Text>
           <Animated.View entering={grow(250)} style={[styles.summaryCard, { borderColor: scene.palette.accent }]}>
@@ -667,6 +678,9 @@ const styles = StyleSheet.create({
   giantCurrency: { fontSize: 48 },
   heroMascotWrap: { position: "relative", alignItems: "center", justifyContent: "center" },
   heroArt: { width: 252, height: 252 },
+  trophyArt: { width: 224, height: 224 },
+  trophyArtClean: { width: 200, height: 200 },
+  closingArt: { width: 168, height: 168 },
   burst: { position: "absolute", top: -8, left: -40, right: -40, height: 140, zIndex: 3 },
   burstCoin: { position: "absolute", bottom: 0 },
   backdropNumeral: {
