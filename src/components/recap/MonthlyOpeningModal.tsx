@@ -2,6 +2,10 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Modal } from "react-native";
 import { useRouter } from "expo-router";
 import { RecapStoryPlayer } from "./RecapStoryPlayer";
+import { WrappedMonthStory, WrappedYearStory } from "./WrappedStory";
+import { useCoupons } from "@/hooks/useCoupons";
+import { useWrappedYear } from "@/hooks/useCouponUsage";
+import { wrappedYearScenes } from "@/lib/wrappedRecap";
 import { buildMonthlyStory, buildYearlyStory } from "@/lib/recapStory";
 import type { MonthlyRecap } from "@/lib/monthlyRecap";
 import type { YearlyRecap } from "@/lib/yearlyRecap";
@@ -27,32 +31,15 @@ export function MonthlyOpeningModal({
   recap: MonthlyRecap | null;
   onClose: (recap: MonthlyRecap) => void;
 }) {
-  const router = useRouter();
-  const story = useMemo(() => (recap ? buildMonthlyStory(recap) : null), [recap]);
   const handleClose = useCallback(() => {
     if (recap) onClose(recap);
   }, [onClose, recap]);
 
-  if (!recap || !story) return null;
+  if (!recap) return null;
 
   return (
     <Modal visible transparent={false} animationType="fade" statusBarTranslucent onRequestClose={handleClose}>
-      <RecapStoryPlayer
-        story={story}
-        onClose={handleClose}
-        onShowHistory={() => {
-          handleClose();
-          router.push("/monthly-recaps");
-        }}
-        onShowAtRisk={
-          recap.clean
-            ? undefined
-            : () => {
-                handleClose();
-                router.push("/at-risk");
-              }
-        }
-      />
+      <WrappedMonthStory recap={recap} onClose={handleClose} />
     </Modal>
   );
 }
@@ -65,23 +52,34 @@ export function YearlyOpeningModal({
   onClose: (recap: YearlyRecap) => void;
 }) {
   const router = useRouter();
-  const story = useMemo(() => (recap ? buildYearlyStory(recap) : null), [recap]);
+  const { data: coupons } = useCoupons();
+  const wrapped = useWrappedYear(coupons ?? [], recap ? recap.year : null);
+  // The old dark story stays as the fallback when the ledger cannot be read
+  // or the year has nothing for the new scenes to say.
+  const fallbackStory = useMemo(() => (recap ? buildYearlyStory(recap) : null), [recap]);
   const handleClose = useCallback(() => {
     if (recap) onClose(recap);
   }, [onClose, recap]);
 
-  if (!recap || !story) return null;
+  if (!recap || !fallbackStory) return null;
+
+  const wrappedReady = wrapped.data && wrappedYearScenes(wrapped.data).length > 0;
+  const useFallback = wrapped.isError || (wrapped.data && !wrappedReady);
 
   return (
     <Modal visible transparent={false} animationType="fade" statusBarTranslucent onRequestClose={handleClose}>
-      <RecapStoryPlayer
-        story={story}
-        onClose={handleClose}
-        onShowHistory={() => {
-          handleClose();
-          router.push("/monthly-recaps");
-        }}
-      />
+      {wrappedReady && wrapped.data ? (
+        <WrappedYearStory data={wrapped.data} onClose={handleClose} />
+      ) : useFallback ? (
+        <RecapStoryPlayer
+          story={fallbackStory}
+          onClose={handleClose}
+          onShowHistory={() => {
+            handleClose();
+            router.push("/monthly-recaps");
+          }}
+        />
+      ) : null}
     </Modal>
   );
 }
