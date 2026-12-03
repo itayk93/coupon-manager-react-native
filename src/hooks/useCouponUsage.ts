@@ -1,3 +1,4 @@
+import { wrappedYear, type WrappedData } from "@/lib/wrappedRecap";
 import { withoutVerifiedMirrors } from "@/lib/verifiedCouponTransactions";
 import { couponUsedValue } from "@/lib/couponTotals";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -234,6 +235,35 @@ export function useMonthlyBreakdown(coupons: DecryptedCoupon[] = []) {
       return monthlySavingsBreakdown(coupons, usage, transactions);
     },
     enabled: !!user && coupons.length > 0,
+  });
+}
+
+/** The year's Wrapped numbers: the ledger for every coupon that was spent from, folded by `wrappedYear`. */
+export function useWrappedYear(coupons: DecryptedCoupon[] = [], year: number | null) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: [
+      "wrapped_year",
+      user?.id,
+      year,
+      coupons.map((c) => `${c.id}:${couponUsedValue(c)}:${c.cost ?? "null"}:${c.status}`).join(","),
+    ],
+    queryFn: async (): Promise<WrappedData> => {
+      const ids = coupons.filter((c) => couponUsedValue(c) > 0).map((c) => c.id);
+      const [usage, transactions] =
+        ids.length === 0
+          ? [[], []]
+          : await Promise.all([
+              fetchLedger<UsageLedgerRow>("coupon_usage", "id, coupon_id, timestamp, used_amount, details, action", ids),
+              fetchLedger<TransactionLedgerRow>(
+                "coupon_transaction",
+                "id, coupon_id, transaction_date, usage_amount, recharge_amount, location, source, reference_number",
+                ids
+              ),
+            ]);
+      return wrappedYear(coupons, usage, transactions, year as number);
+    },
+    enabled: !!user && year !== null && coupons.length > 0,
   });
 }
 
