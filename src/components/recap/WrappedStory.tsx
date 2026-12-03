@@ -24,7 +24,7 @@ import { useCountTo } from "@/hooks/useCountTo";
 import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { fonts } from "@/lib/theme";
 import { formatIlsNumber } from "@/lib/formatIls";
-import { israelMonthLabel } from "@/lib/israelTime";
+import { israelMonthLabel, previousYearMonth } from "@/lib/israelTime";
 import type { MonthlyRecap } from "@/lib/monthlyRecap";
 import { pickPersonality } from "@/lib/recapStory";
 import {
@@ -108,19 +108,55 @@ function CountNum({ to, color, size = 70, prefix }: { to: number; color: string;
   );
 }
 
-function Floaty({ Icon, color, left, top, delay, size = 30 }: { Icon: LucideIcon; color: string; left: string; top: string; delay: number; size?: number }) {
-  const t = useSharedValue(0);
+const TICKET_COLORS = [C.yellow, C.sky, C.red, "#5b9bd8", "#ffffff"];
+const TICKET_SIZE = { md: { w: 24, h: 15, gap: 4 }, sm: { w: 18, h: 11, gap: 3 }, xs: { w: 14, h: 9, gap: 2 } } as const;
+
+function Ticket({ w, h, color, delay, rot, faded, still, Icon }: { w: number; h: number; color: string; delay: number; rot: number; faded: boolean; still: boolean; Icon?: LucideIcon }) {
+  const t = useSharedValue(still ? 1 : 0);
   useEffect(() => {
-    t.value = withDelay(delay, withRepeat(withTiming(1, { duration: 3200, easing: Easing.inOut(Easing.sin) }), -1, false));
-  }, [delay, t]);
+    if (still) return;
+    t.value = withDelay(delay, withTiming(1, { duration: 700, easing: Easing.out(Easing.cubic) }));
+  }, [delay, still, t]);
   const style = useAnimatedStyle(() => ({
-    opacity: t.value < 0.25 ? t.value * 4 : 1 - (t.value - 0.25) / 0.75,
-    transform: [{ translateY: 20 - t.value * 70 }, { scale: 0.6 + t.value * 0.5 }, { rotate: `${t.value * 12}deg` }],
+    opacity: t.value * (faded ? 0.28 : 1),
+    transform: [{ translateY: (1 - t.value) * -420 }, { rotate: `${(1 - t.value) * rot}deg` }],
   }));
+  if (Icon) {
+    return (
+      <Animated.View style={[{ width: Math.max(w - 4, 12), height: Math.max(w - 4, 12), alignItems: "center", justifyContent: "center" }, style]}>
+        <Icon size={Math.max(w - 6, 10)} color="#fff" />
+      </Animated.View>
+    );
+  }
   return (
-    <Animated.View pointerEvents="none" style={[{ position: "absolute", left: left as never, top: top as never }, style]}>
-      <Icon size={size} color={color} />
+    <Animated.View style={[{ width: w, height: h, borderRadius: 3, backgroundColor: color, justifyContent: "center" }, style]}>
+      <View style={{ position: "absolute", top: 2, bottom: 2, start: Math.round(w * 0.3), borderStartWidth: 1.5, borderStyle: "dashed", borderColor: "rgba(0,0,0,0.28)" }} />
     </Animated.View>
+  );
+}
+
+/** Tickets raining into the lower part of a scene, one per coupon; `off` of them dimmed. Capped for performance. */
+function Tickets({ n, size = "md", colors = TICKET_COLORS, off, icons, heightPct = 38 }: { n: number; size?: "md" | "sm" | "xs"; colors?: string[]; off?: number; icons?: LucideIcon[]; heightPct?: number }) {
+  const count = Math.min(Math.max(n, 0), 110);
+  const sz = TICKET_SIZE[size];
+  const still = useReduceMotion();
+  const limit = off === undefined ? count : Math.round((off / Math.max(n, 1)) * count);
+  return (
+    <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: `${heightPct}%`, flexDirection: "row", flexWrap: "wrap", alignContent: "flex-end", justifyContent: "center", gap: sz.gap, overflow: "hidden", paddingHorizontal: 12 }}>
+      {Array.from({ length: count }, (_, i) => (
+        <Ticket
+          key={i}
+          w={sz.w}
+          h={sz.h}
+          color={colors[i % colors.length]}
+          delay={300 + Math.min(i * 20, 2200)}
+          rot={((i * 37) % 40) - 20}
+          faded={i >= limit}
+          still={still}
+          Icon={icons && i % 8 === 7 ? icons[Math.floor(i / 8) % icons.length] : undefined}
+        />
+      ))}
+    </View>
   );
 }
 
@@ -188,9 +224,7 @@ function yearScenes(d: WrappedData): ShellScene[] {
             <>
               <In><Head color="#fff" size={54}>{`${d.year} שלך,\nמסוכמת`}</Head></In>
               <In d={0.4}><Text style={[s.sub, { color: "#fff" }]}>{`${d.couponsAdded} קופונים נכנסו לארנק השנה`}</Text></In>
-              {[Banknote, Star, ShoppingCart, Gift, Coins, Sparkles].map((Icon, i) => (
-                <Floaty key={i} Icon={Icon} color="#fff" left={`${[8, 72, 20, 60, 40, 84][i]}%`} top={`${[58, 64, 78, 80, 68, 52][i]}%`} delay={i * 450} />
-              ))}
+              <Tickets n={d.couponsAdded} icons={[Banknote, Star, ShoppingCart, Gift]} heightPct={46} />
             </>
           ),
         });
@@ -288,6 +322,7 @@ function yearScenes(d: WrappedData): ShellScene[] {
                 </Text>
               </In>
               <In d={1.2}><Note color="#fff">נחסכו = שווי הקופון פחות מה ששילמת עליו, על החלק שהשתמשת בו</Note></In>
+              <Tickets n={top.uses} size="xs" colors={[pal.accent]} icons={[Coins, Star]} heightPct={30} />
               {d.runnersUp.length > 0 ? (
                 <In d={1.4} style={s.chips}>
                   {d.runnersUp.map((n, i) => (
@@ -341,6 +376,7 @@ function yearScenes(d: WrappedData): ShellScene[] {
                   ))}
                 </View>
                 <In d={1.4}><Text style={[s.sub, { color: "#fff", fontSize: 17 }]}>{`${d.fullyUsed} מתוך ${d.couponsAdded} קופונים נוצלו עד הסוף`}</Text></In>
+                <Tickets n={d.couponsAdded} size="sm" colors={["#ffffff"]} off={d.fullyUsed} icons={[Star]} heightPct={26} />
                 <In d={1.6}><Note color="#fff">{`שילמת = מה ששילמת בפועל על ${d.couponsAdded} הקופונים שהוספת השנה. קיבלת = המחיר המקורי שלהם. נוצל = כמה מהשווי הזה כבר מימשת בפועל`}</Note></In>
               </>
             );
@@ -435,6 +471,7 @@ function yearScenes(d: WrappedData): ShellScene[] {
           id, bg: C.black, fg: "#fff", ms: 0, label: `הסוג שלך ב-${d.year}`,
           render: () => (
             <>
+              <Tickets n={d.totalUses} size="xs" icons={[Coins, Star, Sparkles]} heightPct={11} />
               <View style={s.typeMascot}><In d={1.6}><Kuponi state="gift" size={96} /></In></View>
               <In><Head color="#fff" size={46}>{TYPE_TITLE[d.type]}</Head></In>
               <In d={0.9}>
@@ -463,7 +500,7 @@ function yearScenes(d: WrappedData): ShellScene[] {
 function monthScenes(r: MonthlyRecap): ShellScene[] {
   const out: ShellScene[] = [];
   const personality = pickPersonality(r);
-  const prev = israelMonthLabel(r.key.replace(/-(\d\d)$/, (_, m) => `-${String(Number(m) === 1 ? 12 : Number(m) - 1).padStart(2, "0")}`), false);
+  const prev = israelMonthLabel(previousYearMonth(r.key), false);
   const quiet = r.saved <= 0 && r.giftsUsed <= 0;
 
   out.push({
@@ -541,7 +578,7 @@ function monthScenes(r: MonthlyRecap): ShellScene[] {
 
 // ------------------------------------------------------------------ shell
 
-function Shell({ scenes, onClose, onDone }: { scenes: ShellScene[]; onClose: () => void; onDone?: () => void }) {
+function Shell({ scenes, onClose, onDone, cta }: { scenes: ShellScene[]; onClose: () => void; onDone?: () => void; cta?: { label: string; onPress: () => void } }) {
   const [i, setI] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -552,17 +589,17 @@ function Shell({ scenes, onClose, onDone }: { scenes: ShellScene[]; onClose: () 
 
   useEffect(() => {
     if (paused || scene.ms === 0) return;
-    const timer = setInterval(() => {
-      setElapsed((e) => {
-        if (e + TICK_MS >= scene.ms) {
-          setI((n) => Math.min(n + 1, total - 1));
-          return 0;
-        }
-        return e + TICK_MS;
-      });
-    }, TICK_MS);
+    const timer = setInterval(() => setElapsed((e) => e + TICK_MS), TICK_MS);
     return () => clearInterval(timer);
-  }, [paused, i, scene.ms, total]);
+  }, [paused, i, scene.ms]);
+
+  // Advance once the scene has had its time; kept out of the state updater so it stays pure.
+  useEffect(() => {
+    if (scene.ms > 0 && elapsed >= scene.ms) {
+      setElapsed(0);
+      setI((n) => Math.min(n + 1, total - 1));
+    }
+  }, [elapsed, scene.ms, total]);
 
   useEffect(() => {
     if (i === total - 1 && !done.current) {
@@ -599,6 +636,11 @@ function Shell({ scenes, onClose, onDone }: { scenes: ShellScene[]; onClose: () 
         <View style={s.scene} key={`${i}-${reduceMotion ? "r" : "m"}`}>
           {scene.render()}
         </View>
+        {cta && i === total - 1 ? (
+          <Pressable style={s.cta} onPress={cta.onPress} accessibilityRole="button" accessibilityLabel={cta.label}>
+            <Text style={[s.ctaText, { color: scene.fg, borderColor: scene.fg }]}>{cta.label}</Text>
+          </Pressable>
+        ) : null}
         <View style={s.taps} pointerEvents="box-none">
           <Pressable style={s.tap} onPress={() => go(i + 1)} onLongPress={() => setPaused(true)} onPressOut={() => setPaused(false)} accessibilityLabel="הבא" />
           <View style={{ flex: 1 }} pointerEvents="none" />
@@ -615,9 +657,10 @@ export function WrappedYearStory({ data, onClose, onDone }: { data: WrappedData;
   return <Shell scenes={scenes} onClose={onClose} onDone={onDone} />;
 }
 
-export function WrappedMonthStory({ recap, onClose, onDone }: { recap: MonthlyRecap; onClose: () => void; onDone?: () => void }) {
+export function WrappedMonthStory({ recap, onClose, onDone, onShowAtRisk }: { recap: MonthlyRecap; onClose: () => void; onDone?: () => void; onShowAtRisk?: () => void }) {
   const scenes = useMemo(() => monthScenes(recap), [recap]);
-  return <Shell scenes={scenes} onClose={onClose} onDone={onDone} />;
+  const cta = onShowAtRisk ? { label: "מה עוד אפשר להציל", onPress: onShowAtRisk } : undefined;
+  return <Shell scenes={scenes} onClose={onClose} onDone={onDone} cta={cta} />;
 }
 
 const s = StyleSheet.create({
@@ -625,10 +668,12 @@ const s = StyleSheet.create({
   safe: { flex: 1 },
   progress: { flexDirection: "row-reverse", gap: 4, paddingHorizontal: 14, paddingTop: 8 },
   seg: { flex: 1, height: 3, borderRadius: 2, overflow: "hidden" },
-  topRow: { flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 22, paddingTop: 12, zIndex: 3 },
+  topRow: { flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 22, paddingTop: 12, zIndex: 5 },
   topLabel: { fontFamily: fonts.bodyBold, fontSize: 13, opacity: 0.75 },
   scene: { flex: 1, paddingHorizontal: 26, paddingTop: 28, paddingBottom: 24, gap: 18 },
-  taps: { ...StyleSheet.absoluteFill, top: 90, flexDirection: "row" },
+  taps: { ...StyleSheet.absoluteFill, top: 110, bottom: 84, flexDirection: "row" },
+  cta: { position: "absolute", bottom: 28, alignSelf: "center", zIndex: 4 },
+  ctaText: { fontFamily: fonts.displaySemi, fontSize: 15, borderWidth: 2, borderRadius: 99, paddingHorizontal: 18, paddingVertical: 8, overflow: "hidden" },
   tap: { width: "40%", height: "100%" },
   head: { fontFamily: fonts.display, textAlign: "right", writingDirection: "rtl", letterSpacing: -1 },
   sub: { fontFamily: fonts.displaySemi, fontSize: 20, lineHeight: 26, textAlign: "right", writingDirection: "rtl" },

@@ -90,15 +90,11 @@ export function pickWrappedType(discount: number, usage: number): WrappedType {
   return "starter";
 }
 
-const DAY_FMT = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "Asia/Jerusalem",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
-
+/** Israel calendar day (`YYYY-MM-DD`) of an instant. Built from `israelParts`, the app's one Intl path, so it does not depend on a locale's date format. */
 export function israelDay(at: number): string {
-  return DAY_FMT.format(new Date(at));
+  const p = israelParts(new Date(at));
+  if (!p) return new Date(at).toISOString().slice(0, 10);
+  return `${p.y}-${String(p.m).padStart(2, "0")}-${String(p.d).padStart(2, "0")}`;
 }
 
 function dayNumber(day: string): number {

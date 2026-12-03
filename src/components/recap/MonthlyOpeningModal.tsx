@@ -3,6 +3,7 @@ import { Modal } from "react-native";
 import { useRouter } from "expo-router";
 import { RecapStoryPlayer } from "./RecapStoryPlayer";
 import { WrappedMonthStory, WrappedYearStory } from "./WrappedStory";
+import { KuponiLoading } from "@/components/ui/KuponiLoading";
 import { useCoupons } from "@/hooks/useCoupons";
 import { useWrappedYear } from "@/hooks/useCouponUsage";
 import { wrappedYearScenes } from "@/lib/wrappedRecap";
@@ -31,6 +32,7 @@ export function MonthlyOpeningModal({
   recap: MonthlyRecap | null;
   onClose: (recap: MonthlyRecap) => void;
 }) {
+  const router = useRouter();
   const handleClose = useCallback(() => {
     if (recap) onClose(recap);
   }, [onClose, recap]);
@@ -39,7 +41,18 @@ export function MonthlyOpeningModal({
 
   return (
     <Modal visible transparent={false} animationType="fade" statusBarTranslucent onRequestClose={handleClose}>
-      <WrappedMonthStory recap={recap} onClose={handleClose} />
+      <WrappedMonthStory
+        recap={recap}
+        onClose={handleClose}
+        onShowAtRisk={
+          recap.clean
+            ? undefined
+            : () => {
+                handleClose();
+                router.push("/at-risk");
+              }
+        }
+      />
     </Modal>
   );
 }
@@ -64,7 +77,8 @@ export function YearlyOpeningModal({
   if (!recap || !fallbackStory) return null;
 
   const wrappedReady = wrapped.data && wrappedYearScenes(wrapped.data).length > 0;
-  const useFallback = wrapped.isError || (wrapped.data && !wrappedReady);
+  // No coupons to read (query idle) counts as nothing to tell too: fall back instead of a blank screen.
+  const useFallback = wrapped.isError || (!wrapped.data && wrapped.fetchStatus === "idle") || (wrapped.data && !wrappedReady);
 
   return (
     <Modal visible transparent={false} animationType="fade" statusBarTranslucent onRequestClose={handleClose}>
@@ -79,7 +93,9 @@ export function YearlyOpeningModal({
             router.push("/monthly-recaps");
           }}
         />
-      ) : null}
+      ) : (
+        <KuponiLoading />
+      )}
     </Modal>
   );
 }
