@@ -17,6 +17,7 @@ import { CouponCodeBox } from "@/components/coupons/CouponCodeBox";
 import { DecryptedCoupon } from "@/hooks/useCoupons";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts, palette } from "@/lib/theme";
+import { getRedeemTarget, openRedeemTarget } from "@/lib/voucherRedeem";
 
 
 type CouponBarcodeViewProps = {
@@ -41,6 +42,9 @@ export function CouponBarcodeView({ coupon }: CouponBarcodeViewProps) {
     }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+    // Wolt: after copying, jump straight to Wolt's redeem-code screen.
+    const redeem = getRedeemTarget(coupon.company);
+    if (redeem) void openRedeemTarget(redeem);
   };
 
   const handleOpenQrModal = () => {
@@ -86,7 +90,11 @@ export function CouponBarcodeView({ coupon }: CouponBarcodeViewProps) {
                 <Copy size={18} color="#ffffff" />
               )}
               <Text style={styles.actionButtonText}>
-                {copied ? "הועתק!" : "העתק קוד"}
+                {copied
+                  ? "הועתק!"
+                  : getRedeemTarget(coupon.company)
+                    ? "העתק ופתח ב-Wolt"
+                    : "העתק קוד"}
               </Text>
             </Animated.View>
           </Pressable>

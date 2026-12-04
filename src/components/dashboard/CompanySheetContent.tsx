@@ -30,6 +30,7 @@ import { couponRouteId } from "@/lib/entityId";
 import { formatDateShort, daysUntil } from "@/lib/formatDate";
 import { formatIls } from "@/lib/formatIls";
 import { fonts, radii } from "@/lib/theme";
+import { getRedeemTarget, openRedeemTarget } from "@/lib/voucherRedeem";
 
 /**
  * PILOT (formSheet): the CompanySheet's content, lifted out of its hand-rolled
@@ -147,6 +148,9 @@ export function CompanySheetContent({ company, coupons, onClose }: CompanySheetC
     logActivity("view_coupon_code", { couponId: coupon.id });
     setCopiedRowId(coupon.id);
     setTimeout(() => setCopiedRowId(null), 2000);
+    // Wolt: after copying, jump straight to Wolt's redeem-code screen.
+    const redeem = getRedeemTarget(coupon.company);
+    if (redeem) void openRedeemTarget(redeem);
   };
 
   const handleCopy = async () => {
@@ -157,6 +161,8 @@ export function CompanySheetContent({ company, coupons, onClose }: CompanySheetC
     }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+    const redeem = getRedeemTarget(openCode.company);
+    if (redeem) void openRedeemTarget(redeem);
   };
 
   // The sheet is a route now: dismiss it before pushing the next screen, so the
@@ -324,7 +330,11 @@ export function CompanySheetContent({ company, coupons, onClose }: CompanySheetC
                         <Copy size={14} color={headText} />
                       )}
                       <Text style={[styles.copyBtnText, { color: headText }]}>
-                        {copiedRowId === c.id ? "הועתק" : "העתקת קוד"}
+                        {copiedRowId === c.id
+                          ? "הועתק"
+                          : getRedeemTarget(c.company)
+                            ? "העתקה ופתיחה ב-Wolt"
+                            : "העתקת קוד"}
                       </Text>
                     </Pressable>
                   ) : null}
@@ -417,7 +427,11 @@ export function CompanySheetContent({ company, coupons, onClose }: CompanySheetC
                 >
                   {copied ? <Check size={16} color="#ffffff" /> : <Copy size={16} color="#ffffff" />}
                   <Text style={styles.codePrimaryText}>
-                    {copied ? "הועתק" : "העתקת קוד"}
+                    {copied
+                      ? "הועתק"
+                      : getRedeemTarget(openCode.company)
+                        ? "העתקה ופתיחה ב-Wolt"
+                        : "העתקת קוד"}
                   </Text>
                 </Pressable>
 

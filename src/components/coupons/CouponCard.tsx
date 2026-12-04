@@ -21,6 +21,7 @@ import { usePopOnTrue } from "@/hooks/usePopOnTrue";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts, radii, shadows } from "@/lib/theme";
 import { couponRouteId } from "@/lib/entityId";
+import { getRedeemTarget, openRedeemTarget } from "@/lib/voucherRedeem";
 import { isCouponExpired, isCouponUsed, couponUsedValue } from "@/lib/couponTotals";
 
 
@@ -102,6 +103,9 @@ export function CouponCard({
     }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+    // Wolt: after copying, jump straight to Wolt's redeem-code screen.
+    const redeem = getRedeemTarget(coupon.company);
+    if (redeem) void openRedeemTarget(redeem);
   };
 
   const isInactive = isFullyUsed || isExpired;
@@ -326,7 +330,11 @@ export function CouponCard({
                 <Check size={14} color={headerText} />
               ) : null}
               <Text style={[styles.actionText, { color: headerText }]}>
-                {copied ? "הועתק" : "העתקת קוד"}
+                {copied
+                  ? "הועתק"
+                  : getRedeemTarget(coupon.company)
+                    ? "העתקה ופתיחה ב-Wolt"
+                    : "העתקת קוד"}
               </Text>
             </Animated.View>
           </Pressable>
