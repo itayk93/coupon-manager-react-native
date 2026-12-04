@@ -138,7 +138,7 @@ export function CompanySheetContent({ company, coupons, onClose }: CompanySheetC
   // Copy straight from a row, without going through the enlarged-code overlay.
   const [copiedRowId, setCopiedRowId] = React.useState<number | null>(null);
 
-  const copyRowCode = async (coupon: DecryptedCoupon) => {
+  const copyRowCode = async (coupon: DecryptedCoupon, jumpToRedeem = false) => {
     if (!coupon.code) return;
     await Clipboard.setStringAsync(coupon.code);
     if (Platform.OS !== "web") {
@@ -148,12 +148,12 @@ export function CompanySheetContent({ company, coupons, onClose }: CompanySheetC
     logActivity("view_coupon_code", { couponId: coupon.id });
     setCopiedRowId(coupon.id);
     setTimeout(() => setCopiedRowId(null), 2000);
-    // Wolt: after copying, jump straight to Wolt's redeem-code screen.
-    const redeem = getRedeemTarget(coupon.company);
+    // Wolt icon only: after copying, jump to Wolt's redeem-code screen.
+    const redeem = jumpToRedeem ? getRedeemTarget(coupon.company) : null;
     if (redeem) void openRedeemTarget(redeem);
   };
 
-  const handleCopy = async () => {
+  const handleCopy = async (jumpToRedeem = false) => {
     if (!openCode?.code) return;
     await Clipboard.setStringAsync(openCode.code);
     if (Platform.OS !== "web") {
@@ -161,7 +161,7 @@ export function CompanySheetContent({ company, coupons, onClose }: CompanySheetC
     }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-    const redeem = getRedeemTarget(openCode.company);
+    const redeem = jumpToRedeem ? getRedeemTarget(openCode.company) : null;
     if (redeem) void openRedeemTarget(redeem);
   };
 
@@ -318,11 +318,12 @@ export function CompanySheetContent({ company, coupons, onClose }: CompanySheetC
                       the one thing the sheet is opened for had no visible
                       affordance. It is now the only filled control in it. */}
                   {c.code ? (
+                    <View style={styles.copyRow}>
                     <Pressable
                       onPress={() => copyRowCode(c)}
                       accessibilityRole="button"
                       accessibilityLabel={`העתקת הקוד של ${c.company}`}
-                      style={[styles.copyBtn, { backgroundColor: brand }]}
+                      style={[styles.copyBtn, styles.copyBtnFlex, { backgroundColor: brand }]}
                     >
                       {copiedRowId === c.id ? (
                         <Check size={14} color={headText} />
@@ -330,13 +331,21 @@ export function CompanySheetContent({ company, coupons, onClose }: CompanySheetC
                         <Copy size={14} color={headText} />
                       )}
                       <Text style={[styles.copyBtnText, { color: headText }]}>
-                        {copiedRowId === c.id
-                          ? "הועתק"
-                          : getRedeemTarget(c.company)
-                            ? "העתקה ופתיחה ב-Wolt"
-                            : "העתקת קוד"}
+                        {copiedRowId === c.id ? "הועתק" : "העתקת קוד"}
                       </Text>
                     </Pressable>
+                    {getRedeemTarget(c.company) ? (
+                      <Pressable
+                        onPress={() => copyRowCode(c, true)}
+                        accessibilityRole="button"
+                        accessibilityLabel="העתקה ופתיחה ב-Wolt"
+                        hitSlop={4}
+                        style={[styles.redeemIconBtn, { borderColor: brand }]}
+                      >
+                        <ExternalLink size={16} color={brand} />
+                      </Pressable>
+                    ) : null}
+                    </View>
                   ) : null}
 
                   {c.card_exp || c.cvv ? (
@@ -420,20 +429,28 @@ export function CompanySheetContent({ company, coupons, onClose }: CompanySheetC
                   </Text>
                 </View>
 
+                <View style={styles.codePrimaryRow}>
                 <Pressable
-                  onPress={handleCopy}
-                  style={[styles.codePrimaryBtn, { backgroundColor: theme.primary }]}
+                  onPress={() => handleCopy()}
+                  style={[styles.codePrimaryBtn, styles.codePrimaryFlex, { backgroundColor: theme.primary }]}
                   accessibilityLabel="העתקת קוד"
                 >
                   {copied ? <Check size={16} color="#ffffff" /> : <Copy size={16} color="#ffffff" />}
                   <Text style={styles.codePrimaryText}>
-                    {copied
-                      ? "הועתק"
-                      : getRedeemTarget(openCode.company)
-                        ? "העתקה ופתיחה ב-Wolt"
-                        : "העתקת קוד"}
+                    {copied ? "הועתק" : "העתקת קוד"}
                   </Text>
                 </Pressable>
+                {getRedeemTarget(openCode.company) ? (
+                  <Pressable
+                    onPress={() => handleCopy(true)}
+                    accessibilityRole="button"
+                    accessibilityLabel="העתקה ופתיחה ב-Wolt"
+                    style={[styles.codeRedeemIconBtn, { borderColor: theme.primary }]}
+                  >
+                    <ExternalLink size={18} color={theme.primary} />
+                  </Pressable>
+                ) : null}
+                </View>
 
                 <View style={styles.codeSecondaryRow}>
                   <Pressable
@@ -604,6 +621,36 @@ const styles = StyleSheet.create({
   fill: {
     height: "100%",
     borderRadius: radii.pill,
+  },
+  copyRow: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 8,
+  },
+  copyBtnFlex: { flex: 1 },
+  redeemIconBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: radii.md,
+    borderWidth: 1.5,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  codePrimaryRow: {
+    marginTop: 6,
+    width: "100%",
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 8,
+  },
+  codePrimaryFlex: { flex: 1, width: undefined, marginTop: 0 },
+  codeRedeemIconBtn: {
+    width: 46,
+    height: 46,
+    borderRadius: radii.lg,
+    borderWidth: 1.5,
+    alignItems: "center",
+    justifyContent: "center",
   },
   copyBtn: {
     height: 40,

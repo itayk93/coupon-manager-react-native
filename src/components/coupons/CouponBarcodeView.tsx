@@ -11,7 +11,7 @@ import {
 import QRCodeSVG from "react-native-qrcode-svg";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
-import { Copy, Check, QrCode } from "lucide-react-native";
+import { Copy, Check, QrCode, ExternalLink } from "lucide-react-native";
 import { Modal } from "@/components/ui/Modal";
 import { CouponCodeBox } from "@/components/coupons/CouponCodeBox";
 import { DecryptedCoupon } from "@/hooks/useCoupons";
@@ -34,7 +34,7 @@ export function CouponBarcodeView({ coupon }: CouponBarcodeViewProps) {
 
   const code = coupon.code || "";
 
-  const handleCopyCode = async () => {
+  const handleCopyCode = async (jumpToRedeem = false) => {
     if (!code) return;
     await Clipboard.setStringAsync(code);
     if (Platform.OS !== "web") {
@@ -42,8 +42,8 @@ export function CouponBarcodeView({ coupon }: CouponBarcodeViewProps) {
     }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-    // Wolt: after copying, jump straight to Wolt's redeem-code screen.
-    const redeem = getRedeemTarget(coupon.company);
+    // Wolt icon only: after copying, jump to Wolt's redeem-code screen.
+    const redeem = jumpToRedeem ? getRedeemTarget(coupon.company) : null;
     if (redeem) void openRedeemTarget(redeem);
   };
 
@@ -75,7 +75,7 @@ export function CouponBarcodeView({ coupon }: CouponBarcodeViewProps) {
         {/* Action Buttons Row: Copy + Show QR */}
         <View style={styles.actionButtonsRow}>
           <Pressable
-            onPress={handleCopyCode}
+            onPress={() => handleCopyCode()}
             style={[
               styles.actionButton,
               copied
@@ -90,14 +90,21 @@ export function CouponBarcodeView({ coupon }: CouponBarcodeViewProps) {
                 <Copy size={18} color="#ffffff" />
               )}
               <Text style={styles.actionButtonText}>
-                {copied
-                  ? "הועתק!"
-                  : getRedeemTarget(coupon.company)
-                    ? "העתק ופתח ב-Wolt"
-                    : "העתק קוד"}
+                {copied ? "הועתק!" : "העתק קוד"}
               </Text>
             </Animated.View>
           </Pressable>
+
+          {code && getRedeemTarget(coupon.company) ? (
+            <Pressable
+              onPress={() => handleCopyCode(true)}
+              accessibilityRole="button"
+              accessibilityLabel="העתקה ופתיחה ב-Wolt"
+              style={[styles.redeemIconButton, { borderColor: theme.primary }]}
+            >
+              <ExternalLink size={18} color={theme.primary} />
+            </Pressable>
+          ) : null}
 
           {code ? (
             <Pressable
@@ -158,7 +165,7 @@ export function CouponBarcodeView({ coupon }: CouponBarcodeViewProps) {
           </Text>
 
           <Pressable
-            onPress={handleCopyCode}
+            onPress={() => handleCopyCode()}
             style={[
               styles.modalCodeBox,
               {
@@ -282,6 +289,13 @@ const styles = StyleSheet.create({
     color: "#ffffff",
     fontSize: 14,
     fontWeight: "800",
+  },
+  redeemIconButton: {
+    width: 48,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    alignItems: "center",
+    justifyContent: "center",
   },
   qrActionButton: {
     borderWidth: 1,

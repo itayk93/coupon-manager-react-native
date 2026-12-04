@@ -12,7 +12,7 @@ import {
 import { useRouter } from "expo-router";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
-import { Check } from "lucide-react-native";
+import { Check, ExternalLink } from "lucide-react-native";
 import { DecryptedCoupon } from "@/hooks/useCoupons";
 import { getCompanyColor, getCompanyLogoSource, getContrastText } from "@/lib/companyLogos";
 import { ShimmerLogo } from "@/components/coupons/ShimmerLogo";
@@ -94,7 +94,7 @@ export function CouponCard({
   // date still keeps its red, since that is the one case worth interrupting on.
   const daysColor = isExpired || isFullyUsed ? theme.danger : theme.success;
 
-  const handleCopy = async (e: any) => {
+  const handleCopy = async (e: any, jumpToRedeem = false) => {
     e?.stopPropagation?.();
     if (!coupon.code) return;
     await Clipboard.setStringAsync(coupon.code);
@@ -103,8 +103,8 @@ export function CouponCard({
     }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-    // Wolt: after copying, jump straight to Wolt's redeem-code screen.
-    const redeem = getRedeemTarget(coupon.company);
+    // Wolt icon only: after copying, jump to Wolt's redeem-code screen.
+    const redeem = jumpToRedeem ? getRedeemTarget(coupon.company) : null;
     if (redeem) void openRedeemTarget(redeem);
   };
 
@@ -330,14 +330,22 @@ export function CouponCard({
                 <Check size={14} color={headerText} />
               ) : null}
               <Text style={[styles.actionText, { color: headerText }]}>
-                {copied
-                  ? "הועתק"
-                  : getRedeemTarget(coupon.company)
-                    ? "העתקה ופתיחה ב-Wolt"
-                    : "העתקת קוד"}
+                {copied ? "הועתק" : "העתקת קוד"}
               </Text>
             </Animated.View>
           </Pressable>
+
+          {getRedeemTarget(coupon.company) ? (
+            <Pressable
+              onPress={(e) => handleCopy(e, true)}
+              accessibilityRole="button"
+              accessibilityLabel="העתקה ופתיחה ב-Wolt"
+              hitSlop={4}
+              style={[styles.redeemIconBtn, { borderColor: headerColor }]}
+            >
+              <ExternalLink size={16} color={headerColor} />
+            </Pressable>
+          ) : null}
 
           <Pressable
             onPress={handleSecondaryAction}
@@ -542,6 +550,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
+  },
+  redeemIconBtn: {
+    width: 44,
+    minHeight: 44,
+    borderRadius: radii.md,
+    borderWidth: 1.5,
+    alignItems: "center",
+    justifyContent: "center",
   },
   actionBtnQuiet: {
     borderWidth: 1,
