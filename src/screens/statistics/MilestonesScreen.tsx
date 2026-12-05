@@ -187,7 +187,7 @@ function Hero({ summary }: { summary: MilestoneSummary }) {
 
   return (
     <View style={[styles.hero, { backgroundColor: theme.primaryTint, borderColor: theme.cardBorder }]}>
-      <Kuponi state="hop" size="large" />
+      <Kuponi state="hop" size="medium" />
       <SpeechBubble
         tail="up"
         isHeading
@@ -511,7 +511,7 @@ const styles = StyleSheet.create({
     gap: SPEECH_TAIL_CLEARANCE,
     borderWidth: 1,
     borderRadius: radii.hero,
-    paddingVertical: 18,
+    paddingVertical: 12,
     paddingHorizontal: 16,
   },
   bubble: { maxWidth: 300 },
