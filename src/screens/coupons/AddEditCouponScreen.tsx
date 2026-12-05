@@ -638,17 +638,24 @@ function CouponForm({
           </View>
           </> : null}
 
-          <Button
-            title={isEditing ? "שמור שינויים" : onNext ? "שמור והמשך לקופון הבא" : "הוסף קופון לארנק"}
-            onPress={handleSubmit}
-            loading={isSaving}
-            disabled={!canSubmit || isSaving}
-            style={{ marginTop: 18 }}
-          />
+
             </>
           ) : null}
         </View>
         </ScrollView>
+
+        {/* Sticky save: the form is long, so the primary action stays above
+            the nav instead of waiting at the bottom of the scroll. */}
+        {!blocked ? (
+          <View style={[styles.footer, { backgroundColor: theme.card, borderTopColor: theme.cardBorder }]}>
+            <Button
+              title={isEditing ? "שמור שינויים" : onNext ? "שמור והמשך לקופון הבא" : "הוסף קופון לארנק"}
+              onPress={handleSubmit}
+              loading={isSaving}
+              disabled={!canSubmit || isSaving}
+            />
+          </View>
+        ) : null}
       </KeyboardAvoidingView>
 
       <CompanyPickerModal
@@ -691,7 +698,12 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 16,
     paddingVertical: 14,
-    paddingBottom: 40,
+    paddingBottom: 24,
+  },
+  footer: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   card: {
     borderRadius: 24,
