@@ -231,6 +231,8 @@ export function CouponCard({
           size={56}
           style={[styles.logoFrame, { backgroundColor: theme.card }]}
           imageStyle={styles.logoImg}
+          fallbackLabel={coupon.company}
+          fallbackColor={brand}
         />
 
         <View style={styles.headerTitleGroup}>
