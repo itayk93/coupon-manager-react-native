@@ -157,7 +157,7 @@ export function RecentlyDeletedScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  content: { padding: 16, paddingBottom: 40, gap: 12 },
+  content: { padding: 16, paddingBottom: 120, gap: 12 },
   note: { fontSize: 13, textAlign: "right", lineHeight: 19 },
   card: { borderRadius: radii.lg, borderWidth: 1, padding: 14, gap: 8 },
   cardHead: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" },
