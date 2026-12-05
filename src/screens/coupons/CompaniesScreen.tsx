@@ -94,5 +94,5 @@ export function CompaniesScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 40 },
+  content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 120 },
 });
