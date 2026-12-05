@@ -571,7 +571,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 16,
     paddingVertical: 12,
-    paddingBottom: 40,
+    paddingBottom: 120,
   },
   kpiGrid: {
     flexDirection: "row-reverse",
