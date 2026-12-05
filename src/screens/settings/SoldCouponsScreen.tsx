@@ -47,6 +47,8 @@ export function SoldCouponsScreen() {
                 size={56}
                 style={[styles.logoFrame, { backgroundColor: theme.card }]}
                 imageStyle={styles.logoImage}
+                fallbackLabel={sale.company_snapshot}
+                fallbackColor={brandColor}
               />
               <Text numberOfLines={1} style={[styles.company, { color: brandTextColor }]}>
                 {sale.company_snapshot || "ללא חברה"}
