@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
     paddingTop: 10,
   },
   scrollContent: {
-    paddingBottom: 32,
+    paddingBottom: 120,
   },
   group: {
     borderRadius: 18,
