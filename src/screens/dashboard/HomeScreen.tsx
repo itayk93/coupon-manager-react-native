@@ -14,6 +14,7 @@ import { ChevronLeft, Sparkles } from "lucide-react-native";
 import { CouponAccessHero } from "@/components/dashboard/CouponAccessHero";
 import { MonthlySavingsCard } from "@/components/dashboard/MonthlySavingsCard";
 import { WeeklyQuestsCard } from "@/components/dashboard/WeeklyQuestsCard";
+import { BadgesCard } from "@/components/dashboard/BadgesCard";
 import { CouponSection } from "@/components/dashboard/CouponSection";
 import { CompanyCardsSlider } from "@/components/dashboard/CompanyCardsSlider";
 import { CompanySheet } from "@/components/dashboard/CompanySheet";
@@ -26,7 +27,7 @@ import { PullUpIndicator, usePullUpAction } from "@/components/ui/PullUpAction";
 import { useContentStyle } from "@/hooks/useResponsive";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useCoupons, DecryptedCoupon } from "@/hooks/useCoupons";
-import { useCouponUsageStats, useSavingsByMonth } from "@/hooks/useCouponUsage";
+import { useCouponUsageStats, useSavingsByMonth, useUsageTimestamps } from "@/hooks/useCouponUsage";
 import { useCouponTagsMap } from "@/hooks/useTags";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts, radii } from "@/lib/theme";
@@ -37,6 +38,8 @@ import { companyKey } from "@/lib/companyName";
 import { dashboardVisibleCoupons } from "@/lib/dashboardCouponOrder";
 import { israelYearMonth } from "@/lib/israelTime";
 import { weeklyQuests } from "@/lib/weeklyQuests";
+import { badges as walletBadges } from "@/lib/badges";
+import { weeklyStreak } from "@/lib/streaks";
 import { widgetSelection } from "@/lib/widgetSelection";
 import { expiringSoon } from "@/lib/homeHero";
 import { couponRouteId } from "@/lib/entityId";
@@ -66,6 +69,10 @@ export function HomeScreen() {
   );
   // The week runs Sunday to Saturday; 0 on Saturday itself.
   const questDaysLeft = 6 - new Date().getDay();
+  // The badges and the streak read the same wallet; nothing is stored.
+  const { data: usageRows = [] } = useUsageTimestamps(coupons);
+  const badgeList = useMemo(() => walletBadges(coupons, usageRows, savingsMonths), [coupons, usageRows, savingsMonths]);
+  const streak = useMemo(() => weeklyStreak(usageRows.map((r) => r.timestamp)), [usageRows]);
   const { data: tagsMap = {} } = useCouponTagsMap();
   const [isUsageOpen, setIsUsageOpen] = useState(false);
   const [usageCoupon, setUsageCoupon] = useState<DecryptedCoupon | null>(null);
@@ -209,6 +216,8 @@ export function HomeScreen() {
           <MonthlySavingsCard monthSavings={monthSavings} />
 
           <WeeklyQuestsCard quests={quests} daysLeft={questDaysLeft} />
+
+          <BadgesCard badges={badgeList} streak={streak} />
 
           <CompanyCardsSlider
             companyCards={cards}
