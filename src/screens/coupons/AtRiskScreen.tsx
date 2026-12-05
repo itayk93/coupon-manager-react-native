@@ -199,7 +199,7 @@ export function AtRiskScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { padding: 16, paddingBottom: 40 },
+  content: { padding: 16, paddingBottom: 120 },
   // `CouponCard` carries its own bottom margin, so the page spaces itself and
   // only the hero needs a gap of its own. No `gap` here: the space between the
   // balloon and the character is the sprite's own lift, which has to be able to
@@ -215,4 +215,3 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
 });
-
