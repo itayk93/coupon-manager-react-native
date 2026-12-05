@@ -15,6 +15,7 @@ import { useResponsive } from "@/hooks/useResponsive";
 import { fonts, radii } from "@/lib/theme";
 import { EXPIRY_PERFORMANCE, expiryLevel } from "@/lib/expiryUrgency";
 import { formatIls } from "@/lib/formatIls";
+import { useCountUp } from "@/lib/useCountUp";
 import { isSpendableCoupon, totalRemainingValue } from "@/lib/couponTotals";
 import { isReceivedCoupon } from "@/lib/couponSavings";
 import type { DecryptedCoupon } from "@/hooks/useCoupons";
@@ -96,6 +97,9 @@ export function CouponAccessHero({ coupons, isLoading, justSavedCoupon }: Coupon
   const mascotSize = width < 360 ? 104 : isTablet ? 132 : 122;
   const summary = useMemo(() => homeHeroSummary(coupons), [coupons]);
   const remaining = useMemo(() => totalRemainingValue(coupons), [coupons]);
+  // The balance counts up to itself when the wallet loads or changes,
+  // instead of snapping between figures.
+  const animatedRemaining = useCountUp(remaining);
   const spendableCount = useMemo(() => coupons.filter(isSpendableCoupon).length, [coupons]);
 
   const openSearch = (query: string) => {
@@ -170,7 +174,7 @@ export function CouponAccessHero({ coupons, isLoading, justSavedCoupon }: Coupon
                 // to a few points and never grows it back. 30pt fits any
                 // balance this bubble will hold.
               >
-                {formatIls(remaining)}
+                {formatIls(animatedRemaining)}
               </Text>
               <Text style={[styles.amountCaption, { color: theme.textMuted }]} numberOfLines={1}>
                 {spendableCount === 1 ? "נשאר לך בקופון אחד" : `נשארו לך ב-${spendableCount} קופונים`}
@@ -418,4 +422,3 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 });
-
