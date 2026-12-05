@@ -13,6 +13,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { ChevronLeft, Sparkles } from "lucide-react-native";
 import { CouponAccessHero } from "@/components/dashboard/CouponAccessHero";
 import { MonthlySavingsCard } from "@/components/dashboard/MonthlySavingsCard";
+import { WeeklyQuestsCard } from "@/components/dashboard/WeeklyQuestsCard";
 import { CouponSection } from "@/components/dashboard/CouponSection";
 import { CompanyCardsSlider } from "@/components/dashboard/CompanyCardsSlider";
 import { CompanySheet } from "@/components/dashboard/CompanySheet";
@@ -35,6 +36,7 @@ import { companyCards } from "@/lib/companyCards";
 import { companyKey } from "@/lib/companyName";
 import { dashboardVisibleCoupons } from "@/lib/dashboardCouponOrder";
 import { israelYearMonth } from "@/lib/israelTime";
+import { weeklyQuests } from "@/lib/weeklyQuests";
 import { widgetSelection } from "@/lib/widgetSelection";
 import { expiringSoon } from "@/lib/homeHero";
 import { couponRouteId } from "@/lib/entityId";
@@ -57,6 +59,13 @@ export function HomeScreen() {
   const { data: usageStats } = useCouponUsageStats(coupons);
   const { data: savingsMonths = {} } = useSavingsByMonth(coupons);
   const monthSavings = savingsMonths[israelYearMonth()] ?? 0;
+  // The weekly quests read the same wallet and usage stats; nothing is stored.
+  const quests = useMemo(
+    () => weeklyQuests(coupons, usageStats?.latestUsageByCoupon ?? {}),
+    [coupons, usageStats]
+  );
+  // The week runs Sunday to Saturday; 0 on Saturday itself.
+  const questDaysLeft = 6 - new Date().getDay();
   const { data: tagsMap = {} } = useCouponTagsMap();
   const [isUsageOpen, setIsUsageOpen] = useState(false);
   const [usageCoupon, setUsageCoupon] = useState<DecryptedCoupon | null>(null);
@@ -198,6 +207,8 @@ export function HomeScreen() {
           {/* Monthly level: the same savings the statistics screen totals,
               turned into a rank so the month has a goal. */}
           <MonthlySavingsCard monthSavings={monthSavings} />
+
+          <WeeklyQuestsCard quests={quests} daysLeft={questDaysLeft} />
 
           <CompanyCardsSlider
             companyCards={cards}
