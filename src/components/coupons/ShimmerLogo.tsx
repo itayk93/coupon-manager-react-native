@@ -8,7 +8,10 @@ import {
   ImageStyle,
   ViewStyle,
   StyleProp,
+  Text,
 } from "react-native";
+import { useAppTheme } from "@/contexts/ThemeContext";
+import { fonts } from "@/lib/theme";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTiltValue } from "@/hooks/useTilt";
 
@@ -21,6 +24,14 @@ type ShimmerLogoProps = {
   size: number;
   style?: StyleProp<ViewStyle>;
   imageStyle?: StyleProp<ImageStyle>;
+  /**
+   * Company name the frame belongs to. When the logo image fails to load
+   * (dead URL, missing bucket file), the frame shows the company's first
+   * letter instead of staying an empty tile.
+   */
+  fallbackLabel?: string;
+  /** Brand colour behind the fallback letter; defaults to the theme primary. */
+  fallbackColor?: string;
 };
 
 /**
@@ -33,8 +44,13 @@ export function ShimmerLogo({
   size,
   style,
   imageStyle,
+  fallbackLabel,
+  fallbackColor,
 }: ShimmerLogoProps) {
   const { roll, active } = useTiltValue();
+  const { theme } = useAppTheme();
+  const [failed, setFailed] = React.useState(false);
+  const initial = (fallbackLabel || "").trim().charAt(0);
 
   const travel = size * 1.3;
   const slide = roll.interpolate({
@@ -54,11 +70,23 @@ export function ShimmerLogo({
 
   return (
     <View style={[styles.frame, style]}>
-      <Image
-        source={source}
-        style={[styles.logo, imageStyle]}
-        resizeMode="contain"
-      />
+      {failed && initial ? (
+        <View
+          style={[
+            styles.fallback,
+            { backgroundColor: fallbackColor || theme.primary, borderRadius: size * 0.18 },
+          ]}
+        >
+          <Text style={[styles.fallbackText, { fontSize: size * 0.42 }]}>{initial}</Text>
+        </View>
+      ) : (
+        <Image
+          source={source}
+          style={[styles.logo, imageStyle]}
+          resizeMode="contain"
+          onError={() => setFailed(true)}
+        />
+      )}
 
       {active ? (
         <AnimatedGradient
@@ -100,5 +128,15 @@ const styles = StyleSheet.create({
   sheen: {
     position: "absolute",
     pointerEvents: "none",
+  },
+  fallback: {
+    width: "100%",
+    height: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  fallbackText: {
+    color: "#ffffff",
+    fontFamily: fonts.bodyBold,
   },
 });
