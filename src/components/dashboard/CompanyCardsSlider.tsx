@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { View, Text, StyleSheet, Pressable } from "react-native";
 import { ShimmerLogo } from "@/components/coupons/ShimmerLogo";
-import { getCompanyLogoSource } from "@/lib/companyLogos";
+import { getCompanyColor, getCompanyLogoSource } from "@/lib/companyLogos";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { isFemaleUser } from "@/lib/gender";
 import { PressableScale } from "@/components/ui/PressableScale";
@@ -102,6 +102,8 @@ export function CompanyCardsSlider({
                 size={72}
                 style={[styles.logoWrapper, { borderColor: theme.surfaceAlt }]}
                 imageStyle={styles.logo}
+                fallbackLabel={item.company}
+                fallbackColor={getCompanyColor(item.company || "")}
               />
 
               <Text numberOfLines={1} style={[styles.companyName, { color: theme.text }]}>
