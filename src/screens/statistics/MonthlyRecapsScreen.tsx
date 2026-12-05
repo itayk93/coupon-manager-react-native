@@ -201,7 +201,7 @@ export function MonthlyRecapsScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { padding: 16, paddingBottom: 40, gap: 16 },
+  content: { padding: 16, paddingBottom: 120, gap: 16 },
   chartCard: { borderWidth: 1, borderRadius: radii.card, padding: 16, gap: 12 },
   sectionTitle: { fontFamily: fonts.bodyBold, fontSize: 16, textAlign: "right", writingDirection: "rtl" },
   barsRow: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", height: 130, paddingTop: 18 },
