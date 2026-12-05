@@ -504,7 +504,7 @@ const RAIL_INSET = DOT / 2 - 1;
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { padding: 16, paddingBottom: 40, gap: 16 },
+  content: { padding: 16, paddingBottom: 120, gap: 16 },
 
   hero: {
     alignItems: "center",
