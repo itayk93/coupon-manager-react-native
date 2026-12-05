@@ -138,7 +138,7 @@ export function pickPersonality(recap: MonthlyRecap): Personality {
     return { title: "שובר השיאים", line: "שיא חדש בארנק. הרמה הבאה: אגדות.", mascot: "cheering" };
   }
   if (recap.clean && recap.usageCount >= 10) {
-    return { title: "מנצל אלוף", line: "אפס פספוסים. כל קופון נוצל עד השקל האחרון.", mascot: "trophy" };
+    return { title: "אפס פספוסים", line: "כל קופון נוצל עד השקל האחרון.", mascot: "trophy" };
   }
   if (recap.delta > 0 && recap.previousSaved > 0) {
     return { title: "במגמת עלייה", line: "חודש אחר חודש, רק למעלה. הגרף שלך מתרגש.", mascot: "approve" };
