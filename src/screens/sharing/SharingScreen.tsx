@@ -622,7 +622,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: 32,
+    paddingBottom: 120,
   },
   shareCard: {
     borderRadius: radii.xl,
