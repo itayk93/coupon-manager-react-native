@@ -1278,7 +1278,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   listContent: {
-    paddingBottom: 32,
+    paddingBottom: 120,
   },
   couponRow: {
     width: "100%",
