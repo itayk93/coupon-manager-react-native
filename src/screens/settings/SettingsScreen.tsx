@@ -495,7 +495,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 16,
     paddingVertical: 14,
-    paddingBottom: 40,
+    paddingBottom: 120,
   },
   profileCard: {
     flexDirection: "row",
