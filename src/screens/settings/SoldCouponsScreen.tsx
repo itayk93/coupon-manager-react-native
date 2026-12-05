@@ -21,6 +21,9 @@ export function SoldCouponsScreen() {
   const router = useRouter();
   const { theme } = useAppTheme();
   const { data: sales = [], isLoading } = useCouponSales();
+  const completed = sales.filter((s) => s.status === "completed");
+  const totalRevenue = completed.reduce((sum, s) => sum + s.sale_price, 0);
+  const totalProfit = completed.reduce((sum, s) => sum + (s.sale_price - s.coupon_cost_snapshot), 0);
   return <SafeAreaView edges={[]} style={[styles.safe, { backgroundColor: theme.background }]}>
     <Header title="קופונים שמכרתי" showBack onBack={() => router.back()} />
     {isLoading ? <KuponiLoading title="טוען מכירות" subtitle="אוסף את כל מה שמכרת" /> : <ScrollView contentContainerStyle={[styles.content, contentStyle]}>
@@ -29,6 +32,24 @@ export function SoldCouponsScreen() {
           title="עוד לא מכרת קופונים"
           subtitle="אחרי המכירה הראשונה יופיעו כאן המחיר, פרטי הקונה והרווח שלך."
         />
+      ) : null}
+      {completed.length > 0 ? (
+        <View style={[styles.summary, shadows.card, { backgroundColor: theme.card }]}>
+          <View style={styles.summaryItem}>
+            <Text style={[styles.summaryValue, { color: theme.text }]}>{formatIls(totalRevenue)}</Text>
+            <Text style={[styles.summaryLabel, { color: theme.textMuted }]}>סך מכירות</Text>
+          </View>
+          <View style={styles.summaryItem}>
+            <Text style={[styles.summaryValue, { color: totalProfit >= 0 ? theme.success : theme.danger }]}>
+              {formatIls(totalProfit)}
+            </Text>
+            <Text style={[styles.summaryLabel, { color: theme.textMuted }]}>רווח מצטבר</Text>
+          </View>
+          <View style={styles.summaryItem}>
+            <Text style={[styles.summaryValue, { color: theme.text }]}>{completed.length}</Text>
+            <Text style={[styles.summaryLabel, { color: theme.textMuted }]}>קופונים נמכרו</Text>
+          </View>
+        </View>
       ) : null}
       {sales.map((sale) => {
         const profit = sale.sale_price - sale.coupon_cost_snapshot;
@@ -74,6 +95,23 @@ export function SoldCouponsScreen() {
 }
 const styles = StyleSheet.create({
   safe: { flex: 1 },
+  summary: {
+    borderRadius: radii.sheet,
+    flexDirection: "row-reverse",
+    paddingVertical: 14,
+    paddingHorizontal: 8,
+  },
+  summaryItem: { flex: 1, alignItems: "center", gap: 2 },
+  summaryValue: {
+    fontFamily: fonts.display,
+    fontSize: 20,
+    fontWeight: "800",
+  },
+  summaryLabel: {
+    fontFamily: fonts.body,
+    fontSize: 12,
+    textAlign: "center",
+  },
   content: { padding: 16, paddingBottom: 120, gap: 20 },
   card: {
     borderRadius: radii.sheet,
