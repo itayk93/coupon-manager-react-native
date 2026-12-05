@@ -144,9 +144,15 @@ export function AtRiskScreen() {
         <KuponiLoading title="בודק מה עומד לפוג" subtitle="עובר על התאריכים בארנק" />
       ) : atRisk.length === 0 ? (
         <ScrollView contentContainerStyle={styles.content}>
+          {/* Nothing at risk is a win, so the empty state celebrates it:
+              relieved Kuponi, a headline that says so, and a way back to the
+              wallet rather than a dead end. */}
           <EmptyState
-            title="שום דבר לא בסכנה כרגע"
+            visual={<Kuponi state="relieved" size="large" loop={false} />}
+            title="הכול בשליטה!"
             subtitle="אין קופון שפג בשבועיים הקרובים. אחזור להציק כשיהיה."
+            actionTitle="לכל הקופונים"
+            onAction={() => router.push("/coupons")}
             largeVisual
           />
         </ScrollView>
