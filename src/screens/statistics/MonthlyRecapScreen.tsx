@@ -196,7 +196,7 @@ export function MonthlyRecapScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { padding: 16, paddingBottom: 40, gap: 14 },
+  content: { padding: 16, paddingBottom: 120, gap: 14 },
   hero: { alignItems: "center", gap: SPEECH_TAIL_CLEARANCE },
   bubble: { maxWidth: 300 },
   figure: { alignItems: "center", gap: 2, paddingVertical: 20, borderRadius: radii.card, borderWidth: 1 },
