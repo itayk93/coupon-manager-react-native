@@ -1,4 +1,5 @@
 import { wrappedYear, type WrappedData } from "@/lib/wrappedRecap";
+import type { BadgeUsageRow } from "@/lib/badges";
 import { withoutVerifiedMirrors } from "@/lib/verifiedCouponTransactions";
 import { couponUsedValue } from "@/lib/couponTotals";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -205,6 +206,53 @@ export function useSavingsByMonth(coupons: DecryptedCoupon[] = []) {
         ),
       ]);
       return savingsByMonth(coupons, usage, transactions);
+    },
+    enabled: !!user && coupons.length > 0,
+  });
+}
+
+/**
+ * Every usage moment across the wallet, for the streak and the badges.
+ * Both ledger tables, the hidden audit rows left out, and the same
+ * "prior usage" fill-in as useCouponUsageStats for coupons whose spending
+ * predates their history rows.
+ */
+export function useUsageTimestamps(coupons: DecryptedCoupon[] = []) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["usage_timestamps", user?.id, coupons.map((c) => `${c.id}:${couponUsedValue(c)}`).join(",")],
+    queryFn: async (): Promise<BadgeUsageRow[]> => {
+      const ids = coupons.map((c) => c.id);
+      if (ids.length === 0) return [];
+      const [usage, transactions] = await Promise.all([
+        fetchLedger<UsageLedgerRow>("coupon_usage", "id, coupon_id, timestamp, details, action", ids),
+        fetchLedger<TransactionLedgerRow>(
+          "coupon_transaction",
+          "id, coupon_id, transaction_date, usage_amount, recharge_amount, location, source, reference_number",
+          ids
+        ),
+      ]);
+      const rows: BadgeUsageRow[] = [];
+      for (const u of usage) {
+        if (isHiddenLedgerRow(u.details || u.action || "")) continue;
+        const ts = Date.parse(u.timestamp ?? "");
+        if (!Number.isNaN(ts)) rows.push({ coupon_id: Number(u.coupon_id), timestamp: ts });
+      }
+      for (const t of withoutVerifiedMirrors(transactions)) {
+        if (isHiddenLedgerRow(t.location || t.source || "")) continue;
+        const ts = Date.parse(t.transaction_date ?? "");
+        if (!Number.isNaN(ts)) rows.push({ coupon_id: Number(t.coupon_id), timestamp: ts });
+      }
+      // Spending that predates the ledger rows still happened; the same
+      // fill-in rule as useCouponUsageStats.
+      const seen = new Set(rows.map((r) => r.coupon_id));
+      for (const c of coupons) {
+        if (couponUsedValue(c) > 0 && !seen.has(Number(c.id)) && c.date_added) {
+          const ts = Date.parse(c.date_added);
+          if (!Number.isNaN(ts)) rows.push({ coupon_id: Number(c.id), timestamp: ts });
+        }
+      }
+      return rows;
     },
     enabled: !!user && coupons.length > 0,
   });
