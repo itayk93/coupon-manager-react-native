@@ -12,6 +12,7 @@ import { GestureDetector } from "react-native-gesture-handler";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ChevronLeft, Sparkles } from "lucide-react-native";
 import { CouponAccessHero } from "@/components/dashboard/CouponAccessHero";
+import { MonthlySavingsCard } from "@/components/dashboard/MonthlySavingsCard";
 import { CouponSection } from "@/components/dashboard/CouponSection";
 import { CompanyCardsSlider } from "@/components/dashboard/CompanyCardsSlider";
 import { CompanySheet } from "@/components/dashboard/CompanySheet";
@@ -24,7 +25,7 @@ import { PullUpIndicator, usePullUpAction } from "@/components/ui/PullUpAction";
 import { useContentStyle } from "@/hooks/useResponsive";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useCoupons, DecryptedCoupon } from "@/hooks/useCoupons";
-import { useCouponUsageStats } from "@/hooks/useCouponUsage";
+import { useCouponUsageStats, useSavingsByMonth } from "@/hooks/useCouponUsage";
 import { useCouponTagsMap } from "@/hooks/useTags";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts, radii } from "@/lib/theme";
@@ -33,6 +34,7 @@ import { onTabRetap } from "@/lib/tabBarRetap";
 import { companyCards } from "@/lib/companyCards";
 import { companyKey } from "@/lib/companyName";
 import { dashboardVisibleCoupons } from "@/lib/dashboardCouponOrder";
+import { israelYearMonth } from "@/lib/israelTime";
 import { widgetSelection } from "@/lib/widgetSelection";
 import { expiringSoon } from "@/lib/homeHero";
 import { couponRouteId } from "@/lib/entityId";
@@ -53,6 +55,8 @@ export function HomeScreen() {
   const { theme } = useAppTheme();
   const { data: coupons = [], isLoading, refetch, isRefetching } = useCoupons();
   const { data: usageStats } = useCouponUsageStats(coupons);
+  const { data: savingsMonths = {} } = useSavingsByMonth(coupons);
+  const monthSavings = savingsMonths[israelYearMonth()] ?? 0;
   const { data: tagsMap = {} } = useCouponTagsMap();
   const [isUsageOpen, setIsUsageOpen] = useState(false);
   const [usageCoupon, setUsageCoupon] = useState<DecryptedCoupon | null>(null);
@@ -191,6 +195,10 @@ export function HomeScreen() {
               so naming the shop is the shortest route there. Same component and
               same ordering as the dashboard, so a shop is never near the top on
               one screen and buried on the other. */}
+          {/* Monthly level: the same savings the statistics screen totals,
+              turned into a rank so the month has a goal. */}
+          <MonthlySavingsCard monthSavings={monthSavings} />
+
           <CompanyCardsSlider
             companyCards={cards}
             selectedCompany={sheetCompany}
