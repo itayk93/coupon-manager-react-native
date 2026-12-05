@@ -174,12 +174,19 @@ export function StatisticsScreen() {
         text: "שווה לבדוק את הקופונים הפעילים לפני התאריך הבא.",
       };
     }
+    if (statusStats.active > 0) {
+      return {
+        state: "relieved" as const,
+        title: "מעולה! אף קופון לא התפספס",
+        text: "כל הקופונים שלך בתוקף. ככה ממשיכים.",
+      };
+    }
     return {
       state: "talking" as const,
       title: "כל חיסכון מתחיל במימוש",
       text: "כאן יופיע הסיפור החודשי שלך ככל שישתמשו בקופונים.",
     };
-  }, [monthlyTrend, statusStats.expired]);
+  }, [monthlyTrend, statusStats.expired, statusStats.active]);
 
   const kpiConfigs: KpiConfig[] = [
     { key: "remaining", title: "יתרה זמינה" },
