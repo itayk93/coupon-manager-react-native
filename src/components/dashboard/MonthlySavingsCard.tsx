@@ -29,12 +29,12 @@ export function MonthlySavingsCard({ monthSavings }: { monthSavings: number }) {
   return (
     <View style={[styles.card, shadows.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
       <View style={styles.headerRow}>
+        <Text style={[styles.title, { color: theme.text }]}>החיסכון שלי החודש</Text>
         <View style={[styles.levelPill, { backgroundColor: `${activeColor}1F` }]}>
           <Text style={[styles.levelPillText, { color: activeColor }]}>
             {current ? `דרגת ${current.label}` : "התחלה"}
           </Text>
         </View>
-        <Text style={[styles.title, { color: theme.text }]}>החיסכון שלי החודש</Text>
       </View>
 
       <Text style={[styles.amount, { color: theme.text }]}>{formatIls(monthSavings)}</Text>
