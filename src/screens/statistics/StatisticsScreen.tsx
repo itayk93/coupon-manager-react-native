@@ -5,6 +5,8 @@ import {
   StyleSheet,
   ScrollView,
   Pressable,
+  Animated,
+  Easing,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -42,6 +44,33 @@ import { isReceivedCoupon, totalRealizedSavings } from "@/lib/couponSavings";
 /** Space between the four figures at the top, in points. */
 const KPI_GAP = 10;
 
+
+function KpiSkeletonCard({ width }: { width: number }) {
+  const { theme } = useAppTheme();
+  const pulse = React.useRef(new Animated.Value(0.45)).current;
+
+  React.useEffect(() => {
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 0.9, duration: 650, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
+        Animated.timing(pulse, { toValue: 0.45, duration: 650, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
+      ]),
+    );
+    animation.start();
+    return () => animation.stop();
+  }, [pulse]);
+
+  return (
+    <View
+      style={[styles.kpiCard, { width, backgroundColor: theme.card, borderColor: theme.cardBorder }]}
+      accessibilityLabel="טוען נתונים"
+    >
+      <Animated.View style={{ width: "55%", height: 10, borderRadius: 5, backgroundColor: theme.surfaceAlt, opacity: pulse }} />
+      <Animated.View style={{ width: "70%", height: 22, borderRadius: 8, marginTop: 10, backgroundColor: theme.surfaceAlt, opacity: pulse }} />
+    </View>
+  );
+}
+
 export function StatisticsScreen() {
   const router = useRouter();
   const { theme } = useAppTheme();
@@ -50,7 +79,7 @@ export function StatisticsScreen() {
   // Two figures across a phone, as drawn; all four in a row once an iPad can
   // hold them.
   const kpiWidth = columnWidth(isCompact ? 2 : columns(130, 4, KPI_GAP), KPI_GAP);
-  const { data: coupons = [] } = useCoupons();
+  const { data: coupons = [], isLoading: couponsLoading } = useCoupons();
   const { data: sales = [] } = useCouponSales();
   const [activeKpi, setActiveKpi] = useState<KpiConfig | null>(null);
   const [activeMonth, setActiveMonth] = useState<string | null>(null);
@@ -200,6 +229,9 @@ export function StatisticsScreen() {
             { config: kpiConfigs[2], label: "סך הכל נוצל", value: usedValue, color: theme.text, icon: <CheckCircle2 size={16} color={theme.primary} /> },
             { config: kpiConfigs[3], label: "סך שווי קופונים", value: totalValue, color: theme.text, icon: <TrendingUp size={16} color={theme.warning} /> },
           ].map((kpi) => (
+            couponsLoading ? (
+              <KpiSkeletonCard key={kpi.config.key} width={kpiWidth} />
+            ) : (
             <PressableScale
               key={kpi.config.key}
               haptic
@@ -228,6 +260,7 @@ export function StatisticsScreen() {
                 minimumFontScale={0.72}
               />
             </PressableScale>
+            )
           ))}
         </View>
 
