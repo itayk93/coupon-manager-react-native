@@ -310,7 +310,7 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     // Adding a coupon lives in the bottom bar's centre button, so nothing
     // floats over the end of the page any more.
-    paddingBottom: 32,
+    paddingBottom: 120,
   },
   skeletons: {
     marginTop: 4,
