@@ -74,7 +74,7 @@ export function SoldCouponsScreen() {
 }
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { padding: 16, paddingBottom: 40, gap: 20 },
+  content: { padding: 16, paddingBottom: 120, gap: 20 },
   card: {
     borderRadius: radii.sheet,
     overflow: "hidden",
