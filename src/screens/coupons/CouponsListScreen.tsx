@@ -58,6 +58,7 @@ import { companyKey } from "@/lib/companyName";
 import { CouponCardSkeleton } from "@/components/coupons/CouponCardSkeleton";
 import { EdgeFade } from "@/components/ui/EdgeFade";
 import { useOfflineWalletStatus } from "@/hooks/useOfflineWalletStatus";
+import { useOnline } from "@/hooks/useOnline";
 import { WifiOff } from "lucide-react-native";
 import { useAuth } from "@/contexts/AuthContext";
 import { isMerchantQuery, useCouponMerchantSearch } from "@/hooks/useCouponMerchantSearch";
@@ -219,6 +220,7 @@ export function CouponsListScreen() {
   const { data: tagsMap = {} } = useCouponTagsMap();
   const triggerAutoUpdate = useTriggerAutoUpdate();
   const offline = useOfflineWalletStatus();
+  const online = useOnline();
   const { user } = useAuth();
   const showMaintainerAutoUpdate = user?.id === 1;
 
@@ -547,6 +549,15 @@ export function CouponsListScreen() {
           </View>
 
           <View style={[styles.container, contentStyle]}>
+            {!online && !offline.usingCache ? (
+              <View
+                style={[styles.offlineBanner, { backgroundColor: theme.warningBg, borderColor: theme.warning }]}
+                accessibilityRole="alert"
+              >
+                <WifiOff size={16} color={theme.warningText} />
+                <Text style={[styles.offlineText, { color: theme.warningText }]}>מצב אופליין — הוספה ועדכון קופונים יעבדו כשהחיבור יחזור</Text>
+              </View>
+            ) : null}
             {offline.usingCache ? (
               <View
                 style={[styles.offlineBanner, { backgroundColor: theme.warningBg, borderColor: theme.warning }]}

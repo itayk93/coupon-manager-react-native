@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useOnline } from "@/hooks/useOnline";
 import { useRouter } from "expo-router";
 import { useAddCoupon, useUpdateCoupon, useCoupons, DecryptedCoupon } from "@/hooks/useCoupons";
 import { useCouponTags, useSetCouponTags } from "@/hooks/useTags";
@@ -229,7 +230,30 @@ export function useCouponForm({
     }
   };
 
+  const online = useOnline();
+  // A ref, not state: a second tap in the same frame still sees the first save in flight.
+  const submitting = useRef(false);
   const handleSubmit = async () => {
+    if (submitting.current) return;
+    if (!online) {
+      notify.error(
+        "אין חיבור",
+        isEditing
+          ? "השינויים לא נשמרו. אפשר לנסות שוב כשהחיבור יחזור."
+          : "הקופון לא נשמר. הטיוטה נשמרה, אפשר לנסות שוב כשהחיבור יחזור."
+      );
+      if (!isEditing) void persistDraft();
+      return;
+    }
+    submitting.current = true;
+    try {
+      await handleSubmitOnce();
+    } finally {
+      submitting.current = false;
+    }
+  };
+
+  const handleSubmitOnce = async () => {
     const validationErrors = validateCouponForm(currentFields(), { allowEmptyCode });
     setErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) return;
