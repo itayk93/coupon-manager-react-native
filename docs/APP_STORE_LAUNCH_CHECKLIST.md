@@ -155,3 +155,13 @@ Full findings and code fixes: `compliance-audit/REMEDIATION-2026-09-05.md`. Item
 - [ ] Closed testing: 12 testers over 14 consecutive days if the Play account is a new personal account.
 - [ ] Android Developer Verification: register and verify developer identity before 2026-09-30 (required for Brazil, Indonesia, Singapore, Thailand installs).
 - [ ] Confirm no Play Billing migration is needed — the app ships no billing SDK (Play Billing 8 deadline is not applicable).
+
+## Pre-submission tips (Itay's guidelines)
+
+Source: an Instagram reel Itay sent on 7 Dec 2026 ("Things I wish I knew before I put my first app on the App Store", instagram.com/reel/Dgfh2K8gUN4). Apple links were checked on the same day. Re-check Apple's pages before relying on a detail.
+
+1. **Review rules nobody tells you about.** Apple can reject an app for small things, for example naming Android (or another platform) in the description. Read the App Review Guidelines before submitting and keep store text, screenshots and release notes free of other platforms.
+2. **Set a business address, not the home address.** In the EU, Apple shows trader contact details (address, phone, email) on the app page. A solo developer who uses a home address will publish it. Use a business address, phone and email in App Store Connect trader status. https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/
+3. **Join the App Store Small Business Program before the first sale.** The commission drops from 30% to 15%. It is not automatic, the account holder has to apply. https://developer.apple.com/app-store/small-business-program/
+4. **Ship an update screen from the first release.** People do not update on their own. This repo has one: it reads `public/app-version.json` from the web deploy and compares it with the installed version. Raise `minVersion` to force an update, raise `latestVersion` to suggest one, and fill `iosUrl` / `androidUrl` with the store links once the app is live. With no store link the screen stays hidden. It fails open (offline or bad file means nothing is shown). Expo OTA updates only replace JavaScript, so this is what retires old native builds.
+5. **Nominate the app for free featuring.** Submit a nomination in App Store Connect for a launch or a big update. https://developer.apple.com/help/app-store-connect/manage-featuring-nominations/nominate-your-app-for-featuring/
