@@ -33,6 +33,7 @@ import {
 import { Outfit_600SemiBold, Outfit_800ExtraBold } from "@expo-google-fonts/outfit";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BiometricGate } from "@/components/layout/BiometricGate";
+import { UpdateGate } from "@/components/layout/UpdateGate";
 import { BrandLaunchAnimation } from "@/components/layout/BrandLaunchAnimation";
 import { BrandWaitOverlay } from "@/components/layout/BrandWaitOverlay";
 import { ScreenTransition } from "@/components/layout/ScreenTransition";
@@ -287,6 +288,7 @@ function RootLayoutNav() {
             </View>
           </SafeAreaView>
           <BiometricGate />
+          <UpdateGate />
           <SharedScreenshotUsage />
           <AiConsentHost />
           <ConfirmHost />
