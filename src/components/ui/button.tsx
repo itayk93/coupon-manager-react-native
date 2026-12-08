@@ -1,17 +1,11 @@
 import React from "react";
-import {
-  Text,
-  ActivityIndicator,
-  StyleSheet,
-  ViewStyle,
-  TextStyle,
-  Platform,
-} from "react-native";
+import { ActivityIndicator, StyleSheet, ViewStyle, TextStyle, Platform } from 'react-native';
 import { PressableScale } from "./PressableScale";
 import * as Haptics from "expo-haptics";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts, radii, shadows } from "@/lib/theme";
 import { rowStart } from "@/lib/rtl";
+import { AppText as Text } from '@/components/AppText';
 
 type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger" | "warning";
 type ButtonSize = "sm" | "md" | "lg";

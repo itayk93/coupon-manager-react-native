@@ -1,13 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  Pressable,
-  TextInput,
-  Image,
-} from "react-native";
+import { View, StyleSheet, ScrollView, Pressable, Image } from 'react-native';
 import { FlashList } from "@shopify/flash-list";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -42,6 +34,7 @@ import { useContentStyle, useResponsive } from "@/hooks/useResponsive";
 import { fonts, radii, shadows } from "@/lib/theme";
 import { rowStart } from "@/lib/rtl";
 import { notify } from "@/lib/notify";
+import { AppText as Text, AppTextInput as TextInput } from '@/components/AppText';
 
 type AdminTab =
   | "instinct"

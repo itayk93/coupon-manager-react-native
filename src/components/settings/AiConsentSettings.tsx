@@ -1,5 +1,5 @@
 import React,{useRef,useState} from 'react';
-import {View,Text,Pressable} from 'react-native';
+import { View, Pressable } from 'react-native';
 import {useRouter} from 'expo-router';
 import {useAppTheme} from '@/contexts/ThemeContext';
 import {useQueryClient} from '@tanstack/react-query';
@@ -7,6 +7,7 @@ import {useAiConsent} from '@/lib/aiConsent';
 import {saveAiConsent} from '@/lib/aiConsentPersistence';
 import {fonts,radii} from '@/lib/theme';
 import {notify} from '@/lib/notify';
+import { AppText as Text } from '@/components/AppText';
 export function AiConsentSettings({prompt=false, expectedOwnerId, onSaved}: {prompt?:boolean; expectedOwnerId?:string; onSaved?:(granted:boolean)=>void} = {}){
  const{theme}=useAppTheme(),router=useRouter(),query=useQueryClient(),consent=useAiConsent();const[busy,setBusy]=useState(false);const[saveError,setSaveError]=useState('');const saving=useRef(false);
  const text={fontFamily:fonts.body,color:theme.text,textAlign:'right' as const,lineHeight:23,fontSize:14};

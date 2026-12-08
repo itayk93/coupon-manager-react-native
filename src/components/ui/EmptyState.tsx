@@ -1,10 +1,11 @@
 import React from "react";
-import { View, Text, StyleSheet, ViewStyle } from "react-native";
+import { View, StyleSheet, ViewStyle } from 'react-native';
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts, radii } from "@/lib/theme";
 import { Button } from "./button";
 import { Kuponi } from "@/components/ui/Kuponi";
 import { SpeechBubble, SPEECH_TAIL_CLEARANCE } from "@/components/ui/SpeechBubble";
+import { AppText as Text } from '@/components/AppText';
 
 type EmptyStateProps = {
   icon?: React.ReactNode;

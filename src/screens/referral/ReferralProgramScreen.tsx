@@ -1,13 +1,5 @@
 import React, { useState } from "react";
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  Pressable,
-  View,
-} from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Pressable, View } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   CheckCircle,
@@ -33,6 +25,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useMyReferralStatus } from "@/hooks/useReferral";
 import { useMyApplication, useSubmitApplication } from "@/hooks/useReferralApplication";
 import { fonts, radii, shadows } from "@/lib/theme";
+import { AppText as Text, AppTextInput as TextInput } from '@/components/AppText';
 
 const REWARDS = [
   { target: 10, metric: "מופעלים", prize: "קופון ₪ 50", icon: Gift, color: "#3b82f6" },

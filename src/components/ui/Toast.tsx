@@ -1,12 +1,13 @@
 import { useNativeDriver } from "@/lib/animation";
 import React from "react";
-import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AlertTriangle, CheckCircle2, Info, X } from "lucide-react-native";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { useResponsive } from "@/hooks/useResponsive";
 import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { fonts, radii, shadows } from "@/lib/theme";
+import { AppText as Text } from '@/components/AppText';
 
 export type ToastKind = "success" | "error" | "warning";
 

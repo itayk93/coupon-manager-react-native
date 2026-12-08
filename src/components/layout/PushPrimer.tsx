@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Linking, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Check } from "lucide-react-native";
 import { MascotAnimation } from "@/components/ui/MascotAnimation";
 import { useAuth } from "@/contexts/AuthContext";
@@ -10,6 +10,7 @@ import { hasSeenPushPrimer, markPushPrimerSeen } from "@/lib/onboardingPrefs";
 import { notify } from "@/lib/notify";
 import { logActivity } from "@/lib/activityLog";
 import { fonts, palette, radii } from "@/lib/theme";
+import { AppText as Text } from '@/components/AppText';
 
 /**
  * Our ask, before the operating system's.

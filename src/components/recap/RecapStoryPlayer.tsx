@@ -1,15 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  type DimensionValue,
-  AccessibilityInfo,
-  Image,
-  Platform,
-  Pressable,
-  Share,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { type DimensionValue, AccessibilityInfo, Image, Platform, Pressable, Share, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { useVideoPlayer, VideoView } from "expo-video";
@@ -34,6 +24,7 @@ import { IlsAmount } from "@/components/ui/IlsAmount";
 import type { RecapStory, ScenePalette, StoryScene } from "@/lib/recapStory";
 import { sceneDurationMs } from "@/lib/recapStory";
 import { fonts } from "@/lib/theme";
+import { AppText as Text } from '@/components/AppText';
 
 /** AI-generated celebration art (ChatGPT, on-model from the approved reference):
  *  the hero scene's centerpiece. Quiet months keep the live mascot loop. */

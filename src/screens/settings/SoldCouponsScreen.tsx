@@ -1,5 +1,5 @@
 import React from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Header } from "@/components/ui/Header";
 import { useRouter } from "expo-router";
@@ -13,6 +13,7 @@ import { KuponiLoading } from "@/components/ui/KuponiLoading";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ShimmerLogo } from "@/components/coupons/ShimmerLogo";
 import { getCompanyColor, getCompanyLogoSource, getContrastText } from "@/lib/companyLogos";
+import { AppText as Text } from '@/components/AppText';
 
 const statusLabel = { pending: "ממתינה", completed: "נמכר", declined: "נדחתה", cancelled: "בוטלה" } as const;
 

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { View, Text, StyleSheet, Pressable } from "react-native";
+import { View, StyleSheet, Pressable } from 'react-native';
 import { CalendarDays, ChevronDown, ChevronRight } from "lucide-react-native";
 import { Modal } from "@/components/ui/Modal";
 import { DecryptedCoupon } from "@/hooks/useCoupons";
@@ -11,6 +11,7 @@ import { fonts, radii } from "@/lib/theme";
 import { formatIls } from "@/lib/formatIls";
 import { CouponCard } from "@/components/coupons/CouponCard";
 import { QuickUsageModal } from "@/components/dashboard/QuickUsageModal";
+import { AppText as Text } from '@/components/AppText';
 
 export type KpiMetric = "remaining" | "savings" | "used" | "value" | "gift";
 

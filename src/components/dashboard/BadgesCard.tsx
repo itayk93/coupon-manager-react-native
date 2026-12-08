@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from 'react-native';
 import {
   ChevronDown,
   ChevronUp,
@@ -14,6 +14,7 @@ import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts, radii, shadows } from "@/lib/theme";
 import type { Badge } from "@/lib/badges";
 import type { WeeklyStreak } from "@/lib/streaks";
+import { AppText as Text } from '@/components/AppText';
 
 /**
  * The badge shelf and the weekly streak. Everything shown is recomputed from

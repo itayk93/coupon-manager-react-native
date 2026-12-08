@@ -1,17 +1,10 @@
 import React, { useState } from "react";
-import {
-  View,
-  TextInput,
-  Text,
-  StyleSheet,
-  Pressable,
-  TextInputProps,
-  ViewStyle,
-} from "react-native";
+import { View, StyleSheet, Pressable, TextInputProps, ViewStyle } from 'react-native';
 import { Eye, EyeOff } from "lucide-react-native";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts, radii } from "@/lib/theme";
 import { rowStart } from "@/lib/rtl";
+import { AppTextInput as TextInput, AppText as Text } from '@/components/AppText';
 
 type InputProps = TextInputProps & {
   label?: string;

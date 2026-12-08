@@ -1,5 +1,5 @@
 import React,{useCallback,useEffect,useState,useRef} from 'react';
-import {View,Text,ScrollView,TextInput,Pressable,StyleSheet,ActivityIndicator,KeyboardAvoidingView,Platform} from 'react-native';
+import { View, ScrollView, Pressable, StyleSheet, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useRouter} from 'expo-router';
 import {Check} from 'lucide-react-native';
@@ -10,6 +10,7 @@ import {manageAgent,AGENT_SCOPE_LABELS} from '@/lib/agentConnections';
 import {AppSwitch} from '@/components/ui/AppSwitch';
 import {notify} from '@/lib/notify';
 import {useQueryClient} from '@tanstack/react-query';
+import { AppText as Text, AppTextInput as TextInput } from '@/components/AppText';
 type Connection={id:string;label:string;scopes:string[];expires_at:string;revoked_at:string|null;token_prefix:string};
 type Pending={id:string;connection_id:string;action:string;expires_at:string;proposal:{operation:string;input:unknown}};
 export function AgentConnectionsScreen(){

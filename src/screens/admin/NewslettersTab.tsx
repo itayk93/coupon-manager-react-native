@@ -1,14 +1,5 @@
 import React, { useState } from "react";
-import {
-  ActivityIndicator,
-  Image,
-  Linking,
-  StyleSheet,
-  Text,
-  TextInput,
-  Pressable,
-  View,
-} from "react-native";
+import { ActivityIndicator, Image, Linking, StyleSheet, Pressable, View } from 'react-native';
 import { FlashList } from "@shopify/flash-list";
 import { ExternalLink, Mail, Pencil, Plus, Trash2, Upload } from "lucide-react-native";
 import { Modal } from "@/components/ui/Modal";
@@ -21,6 +12,7 @@ import { useNewsletters, useUpsertNewsletter, useDeleteNewsletter } from "@/hook
 import { useNewsletterUpload } from "@/hooks/useNewsletterUpload";
 import { AdminLoading } from "@/components/admin/AdminLoading";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { AppText as Text, AppTextInput as TextInput } from '@/components/AppText';
 
 /**
  * Newsletter authoring for admins.

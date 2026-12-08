@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from 'react-native';
 import * as Haptics from "expo-haptics";
 import Animated, { FadeIn, FadeInDown, FadeOut, useReducedMotion } from "react-native-reanimated";
 import { Confetti } from "@/components/onboarding/Celebration";
@@ -8,6 +8,7 @@ import { Kuponi, type KuponiState } from "@/components/ui/Kuponi";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts, radii } from "@/lib/theme";
 import type { RedemptionCelebration } from "@/lib/celebrationTrigger";
+import { AppText as Text } from '@/components/AppText';
 
 /**
  * The shape every "you just did something with money" moment takes: a scrim, a

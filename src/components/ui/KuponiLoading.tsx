@@ -1,9 +1,10 @@
 import React from "react";
-import { StyleSheet, Text, View, type ViewStyle } from "react-native";
+import { StyleSheet, View, type ViewStyle } from 'react-native';
 import { Kuponi } from "@/components/ui/Kuponi";
 import { SpeechBubble, SPEECH_TAIL_CLEARANCE } from "@/components/ui/SpeechBubble";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts } from "@/lib/theme";
+import { AppText as Text } from '@/components/AppText';
 
 type Props = {
   title?: string;

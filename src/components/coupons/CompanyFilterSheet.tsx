@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { View, Text, StyleSheet, Pressable, TextInput } from "react-native";
+import { View, StyleSheet, Pressable } from 'react-native';
 import { Image } from "expo-image";
 import { Search, Check, LayoutGrid } from "lucide-react-native";
 import { Modal } from "@/components/ui/Modal";
@@ -7,6 +7,7 @@ import { getCompanyLogoSource } from "@/lib/companyLogos";
 import { companyKey } from "@/lib/companyName";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts } from "@/lib/theme";
+import { AppText as Text, AppTextInput as TextInput } from '@/components/AppText';
 
 export type CompanyFilterEntry = { name: string; count: number };
 

@@ -1,10 +1,11 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {Modal as NativeModal, View, Text, Pressable, ScrollView, StyleSheet, Keyboard} from 'react-native';
+import { Modal as NativeModal, View, Pressable, ScrollView, StyleSheet, Keyboard } from 'react-native';
 import {AiConsentSettings} from '@/components/settings/AiConsentSettings';
 import {listenForAiConsent, type AiConsentRequest} from '@/lib/aiConsentDialog';
 import {supabase} from '@/integrations/supabase/client';
 import {useAppTheme} from '@/contexts/ThemeContext';
 import {fonts} from '@/lib/theme';
+import { AppText as Text } from '@/components/AppText';
 
 /** Existing native sheets render this inline, rather than presenting a second native modal. */
 export function AiConsentHost({inline = false}: {inline?: boolean}) {

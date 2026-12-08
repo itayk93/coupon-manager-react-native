@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, Pressable, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Pressable, View } from 'react-native';
 import { Check, MapPin } from "lucide-react-native";
 import { Modal, SheetExpandedContext } from "@/components/ui/Modal";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,7 @@ import { useAppTheme } from "@/contexts/ThemeContext";
 import { useWhereBought } from "@/hooks/useWhereBought";
 import { filterPlacesWithinRadius, type GeoPoint } from "@/lib/geoDistance";
 import { supabase } from "@/integrations/supabase/client";
+import { AppText as Text } from '@/components/AppText';
 
 /** Fixed on purpose — a slider here is noise. Two-ish neighbourhoods across. */
 const RADIUS_KM = 3;

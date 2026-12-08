@@ -1,14 +1,5 @@
 import React, { useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  I18nManager,
-  Share,
-  StyleSheet,
-  Text,
-  TextInput,
-  Pressable,
-  View,
-} from "react-native";
+import { ActivityIndicator, I18nManager, Share, StyleSheet, Pressable, View } from 'react-native';
 import { FlashList } from "@shopify/flash-list";
 import * as Clipboard from "expo-clipboard";
 import { ChevronLeft, Copy, Plus, RefreshCw, Search, Share2 } from "lucide-react-native";
@@ -40,6 +31,7 @@ import { referralShareMessage, referralUrl } from "@/lib/referral";
 import { fonts, radii } from "@/lib/theme";
 import { AppSwitch } from "@/components/ui/AppSwitch";
 import { notify } from "@/lib/notify";
+import { AppText as Text, AppTextInput as TextInput } from '@/components/AppText';
 
 /**
  * The referral partners, seen from the inside.

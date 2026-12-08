@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, TextInput, View, Switch } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View, Switch } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import Constants from 'expo-constants';
@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { fonts } from '@/lib/theme';
 import { instinctGuide } from '@/lib/instinctGuide';
 import { notify } from '@/lib/notify';
+import { AppText as Text, AppTextInput as TextInput } from '@/components/AppText';
 
 type KeyRecord = { id: string; user_id: number; label: string; key_prefix: string; created_at: string; expires_at: string; revoked_at: string | null; last_used_at: string | null; users: { email: string; first_name: string; last_name: string } };
 async function manage<T>(body: Record<string, unknown>): Promise<T> {

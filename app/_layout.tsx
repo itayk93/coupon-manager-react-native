@@ -1,15 +1,7 @@
 import "@/lib/widgetBackgroundTask";
 import "@/lib/widgetNotificationTask";
 import { useEffect, useState } from "react";
-import {
-  I18nManager,
-  Platform,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  useWindowDimensions,
-} from "react-native";
+import { I18nManager, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import {
@@ -69,6 +61,7 @@ import {
 import { fonts, DESKTOP_FRAME_WIDTH, DESKTOP_WEB_MIN_WIDTH } from "@/lib/theme";
 import { rowStart } from "@/lib/rtl";
 import { peekSharedImport } from "coupon-widget";
+import { AppText as Text, AppTextInput as TextInput } from '@/components/AppText';
 
 // Hebrew RTL must be enabled before the first layout pass, so this runs at
 // module scope rather than in an effect.

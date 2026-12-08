@@ -4,7 +4,8 @@ import type { INotificationBody } from "../interfaces/notification-content.inter
 import { Image } from "expo-image";
 import { SymbolView } from "expo-symbols";
 import { memo } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from 'react-native';
+import { AppText as Text } from '@/components/AppText';
 
 const NotificationBody: React.FC<INotificationBody> &
   React.FunctionComponent<INotificationBody> = memo<INotificationBody>(

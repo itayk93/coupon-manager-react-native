@@ -1,13 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  Pressable,
-  KeyboardAvoidingView,
-  Platform,
-} from "react-native";
+import { View, StyleSheet, ScrollView, Pressable, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
@@ -27,6 +19,7 @@ import { linkSocialProvider, SocialProvider } from "@/lib/socialAuth";
 import { Modal } from "@/components/ui/Modal";
 import { PROFILE_AVATARS, ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import { deleteProfileImage, uploadProfileImage } from "@/lib/profileImage";
+import { AppText as Text } from '@/components/AppText';
 
 export function ProfileScreen() {
   const router = useRouter();

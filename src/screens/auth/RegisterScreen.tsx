@@ -1,13 +1,5 @@
 import React, { useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-} from "react-native";
+import { View, StyleSheet, Pressable, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Mail, Lock, User } from "lucide-react-native";
@@ -22,6 +14,7 @@ import { rowStart } from "@/lib/rtl";
 import { AppSwitch } from "@/components/ui/AppSwitch";
 import { notify } from "@/lib/notify";
 import { logActivity } from "@/lib/activityLog";
+import { AppText as Text } from '@/components/AppText';
 
 export function RegisterScreen() {
   const router = useRouter();

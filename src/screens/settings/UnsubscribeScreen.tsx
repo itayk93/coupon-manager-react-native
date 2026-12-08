@@ -1,12 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  ActivityIndicator,
-  Pressable,
-} from "react-native";
+import { View, StyleSheet, ScrollView, ActivityIndicator, Pressable } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Mail, Megaphone, CircleCheck, TriangleAlert } from "lucide-react-native";
@@ -19,6 +12,7 @@ import { AppSwitch } from "@/components/ui/AppSwitch";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { notify } from "@/lib/notify";
+import { AppText as Text } from '@/components/AppText';
 
 /**
  * The page behind the unsubscribe link in every email.

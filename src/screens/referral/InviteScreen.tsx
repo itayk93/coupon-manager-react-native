@@ -1,12 +1,5 @@
 import React from "react";
-import {
-  ScrollView,
-  Share,
-  StyleSheet,
-  Text,
-  Pressable,
-  View,
-} from "react-native";
+import { ScrollView, Share, StyleSheet, Pressable, View } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Clipboard from "expo-clipboard";
 import { Copy, Share2 } from "lucide-react-native";
@@ -20,6 +13,7 @@ import { fonts, radii, shadows } from "@/lib/theme";
 import { notify } from "@/lib/notify";
 import { KuponiLoading } from "@/components/ui/KuponiLoading";
 import { Kuponi } from "@/components/ui/Kuponi";
+import { AppText as Text } from '@/components/AppText';
 
 const APP_BASE_URL = "https://coupons.itaykarkason.com";
 

@@ -1,8 +1,9 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
-import { StyleSheet, Text, Pressable, View } from "react-native";
+import { StyleSheet, Pressable, View } from 'react-native';
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { logError } from "@/lib/errorReporting";
 import { fonts } from "@/lib/theme";
+import { AppText as Text } from '@/components/AppText';
 
 type Props = { children: ReactNode };
 type State = { hasError: boolean };

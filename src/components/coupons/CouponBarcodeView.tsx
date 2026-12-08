@@ -1,13 +1,6 @@
 import React, { useState } from "react";
 import { usePopOnTrue } from "@/hooks/usePopOnTrue";
-import {
-  Animated,
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  Platform,
-} from "react-native";
+import { Animated, View, StyleSheet, Pressable, Platform } from 'react-native';
 import QRCodeSVG from "react-native-qrcode-svg";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
@@ -18,7 +11,7 @@ import { DecryptedCoupon } from "@/hooks/useCoupons";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts, palette } from "@/lib/theme";
 import { getRedeemTarget, openRedeemTarget } from "@/lib/voucherRedeem";
-
+import { AppText as Text } from '@/components/AppText';
 
 type CouponBarcodeViewProps = {
   coupon: DecryptedCoupon;

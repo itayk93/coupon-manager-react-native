@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Image } from "expo-image";
 import { ChevronDown, Download, Share, TriangleAlert, X } from "lucide-react-native";
 import { useSegments } from "expo-router";
@@ -18,6 +18,7 @@ import {
   markInstalled,
   snoozeInstallPrompt,
 } from "@/lib/installPromptState";
+import { AppText as Text } from '@/components/AppText';
 
 /**
  * The invitation to install the web app, shown only where it can be acted on:

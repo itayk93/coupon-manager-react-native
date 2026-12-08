@@ -1,13 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import {
-  Animated,
-  Easing,
-  Image,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Animated, Easing, Image, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Check, Lock, Sparkles, Ticket } from "lucide-react-native";
@@ -24,6 +16,7 @@ import { useAppTheme } from "@/contexts/ThemeContext";
 import type { Ladder, LadderStep, MilestoneSummary } from "@/lib/milestones";
 import { formatIlsCompact } from "@/lib/formatIls";
 import { fonts, radii } from "@/lib/theme";
+import { AppText as Text } from '@/components/AppText';
 
 /**
  * Every milestone the wallet has passed, and the one it is walking towards.

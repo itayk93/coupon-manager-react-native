@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { palette } from "@/lib/theme";
+import { AppText as Text } from '@/components/AppText';
 
 const COLORS = [palette.primary, palette.primaryLight, palette.success, palette.warning, palette.accent];
 const PIECES = 22;

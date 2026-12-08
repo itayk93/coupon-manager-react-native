@@ -1,11 +1,12 @@
 import React from "react";
-import { StyleSheet, Text, Pressable, View } from "react-native";
+import { StyleSheet, Pressable, View } from 'react-native';
 import { Image } from "expo-image";
 import { usePathname, useRouter } from "expo-router";
 import { useContentStyle } from "@/hooks/useResponsive";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts, radii } from "@/lib/theme";
 import { BrandMark } from "@/components/ui/BrandMark";
+import { AppText as Text } from '@/components/AppText';
 
 const LINKS = [
   { label: "אודות", path: "/about" },

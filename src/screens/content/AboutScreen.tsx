@@ -1,10 +1,5 @@
 import React from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-} from "react-native";
+import { View, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Sparkles, ShieldCheck, Zap, Heart } from "lucide-react-native";
@@ -12,6 +7,7 @@ import { ContentHeader, contentStyles } from "@/components/layout/ContentHeader"
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { useContentStyle } from "@/hooks/useResponsive";
 import { fonts, radii, shadows } from "@/lib/theme";
+import { AppText as Text } from '@/components/AppText';
 
 export function AboutScreen() {
   const router = useRouter();

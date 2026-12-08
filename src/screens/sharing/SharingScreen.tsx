@@ -1,13 +1,6 @@
 import { couponRemainingValue } from "@/lib/couponTotals";
 import React, { useMemo, useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  Pressable,
-  RefreshControl,
-} from "react-native";
+import { View, StyleSheet, ScrollView, Pressable, RefreshControl } from 'react-native';
 import { Image } from "expo-image";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -38,6 +31,7 @@ import { SaleForm } from "@/components/coupons/SaleForm";
 import type { SaleInput } from "@/hooks/useCouponSales";
 import { KuponiLoading } from "@/components/ui/KuponiLoading";
 import { Kuponi } from "@/components/ui/Kuponi";
+import { AppText as Text } from '@/components/AppText';
 
 /** Rows the coupon picker mounts at once; search reaches the rest. */
 const SHARE_PICKER_LIMIT = 30;

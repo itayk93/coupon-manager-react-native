@@ -1,17 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  TextInput,
-  Platform,
-  ActivityIndicator,
-  ScrollView,
-  useWindowDimensions,
-  Modal,
-  Keyboard,
-} from "react-native";
+import { View, StyleSheet, Pressable, Platform, ActivityIndicator, ScrollView, useWindowDimensions, Modal, Keyboard } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { CameraView, useCameraPermissions } from "expo-camera";
@@ -39,6 +27,7 @@ import { usePageTutorial } from "@/hooks/usePageTutorial";
 import { storeSharedCouponImport } from "@/lib/sharedCouponImport";
 import { parsedCouponIsland } from "@/lib/islandCopy";
 import { pushIsland } from "@/components/ui/Island";
+import { AppText as Text, AppTextInput as TextInput } from '@/components/AppText';
 
 export function BarcodeScannerScreen() {
   // A reading column: this screen is a form and a camera frame, not a grid.

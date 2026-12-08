@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { ScrollView, StyleSheet, Text, Pressable, View } from "react-native";
+import { ScrollView, StyleSheet, Pressable, View } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { ArrowDown, ArrowUp, Award, ChevronLeft, Sparkles } from "lucide-react-native";
@@ -14,6 +14,7 @@ import { israelMonthLabel, israelYearMonth, previousYearMonth, shiftYearMonth } 
 import { formatIls } from "@/lib/formatIls";
 import { yearlyRecap, yearlyRecapHasActivity } from "@/lib/yearlyRecap";
 import { fonts, radii } from "@/lib/theme";
+import { AppText as Text } from '@/components/AppText';
 
 export function MonthlyRecapsScreen() {
   const router = useRouter();

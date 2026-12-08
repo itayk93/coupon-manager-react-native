@@ -2,19 +2,7 @@ import {AiConsentHost} from '@/components/settings/AiConsentHost';
 import {dismissAiConsent} from '@/lib/aiConsentDialog';
 import { useNativeDriver } from "@/lib/animation";
 import React from "react";
-import {
-  Modal as RNModal,
-  View,
-  Text,
-  Pressable,
-  StyleSheet,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
-  Animated,
-  Easing,
-  PanResponder,
-} from "react-native";
+import { Modal as RNModal, View, Pressable, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, Animated, Easing, PanResponder } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { X } from "lucide-react-native";
 import { useAppTheme } from "@/contexts/ThemeContext";
@@ -22,6 +10,7 @@ import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { useResponsive } from "@/hooks/useResponsive";
 import { fonts } from "@/lib/theme";
 import { rowEnd, rowStart } from "@/lib/rtl";
+import { AppText as Text } from '@/components/AppText';
 
 type ModalProps = {
   visible: boolean;

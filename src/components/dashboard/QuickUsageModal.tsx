@@ -1,14 +1,6 @@
 import { couponRemainingValue, remainingAfterUsage } from "@/lib/couponTotals";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  Image,
-  ActivityIndicator,
-  Linking,
-} from "react-native";
+import { View, StyleSheet, Pressable, Image, ActivityIndicator, Linking } from 'react-native';
 import { FlashList } from "@shopify/flash-list";
 import { CheckCheck, Check, ChevronDown, MapPin, ImagePlus, Sparkles, Trash2, AlertTriangle, ChevronLeft, Map, MessageSquareText } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
@@ -35,6 +27,7 @@ import { matchCouponCode } from "@/lib/couponCodeMatch";
 import { cacheParsedUsage, getCachedParsedUsage } from "@/lib/usageParseCache";
 import { useRouter } from "expo-router";
 import { notify } from "@/lib/notify";
+import { AppText as Text } from '@/components/AppText';
 
 type QuickUsageModalProps = {
   visible: boolean;

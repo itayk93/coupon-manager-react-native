@@ -1,11 +1,5 @@
 import React from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  Pressable,
-} from "react-native";
+import { View, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { RotateCcw, Trash2, Sparkles, FileText } from "lucide-react-native";
 import { useRouter } from "expo-router";
@@ -26,6 +20,7 @@ import { fonts, radii } from "@/lib/theme";
 import { formatIls } from "@/lib/formatIls";
 import { couponRemainingValue } from "@/lib/couponTotals";
 import { KuponiLoading } from "@/components/ui/KuponiLoading";
+import { AppText as Text } from '@/components/AppText';
 
 const DAY_MS = 1000 * 60 * 60 * 24;
 

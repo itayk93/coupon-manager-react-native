@@ -1,18 +1,6 @@
 import { useNativeDriver } from "@/lib/animation";
 import React from "react";
-import {
-  Animated,
-  Easing,
-  PanResponder,
-  Image,
-  Modal,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  Pressable,
-} from "react-native";
+import { Animated, Easing, PanResponder, Image, Modal, Platform, ScrollView, StyleSheet, View, Pressable } from 'react-native';
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
@@ -36,6 +24,7 @@ import { formatDateShort, daysUntil } from "@/lib/formatDate";
 import { companyKey } from "@/lib/companyName";
 import { couponRouteId } from "@/lib/entityId";
 import { isCouponExpired, isCouponUsed, couponRemainingValue, couponUsedValue } from "@/lib/couponTotals";
+import { AppText as Text } from '@/components/AppText';
 
 type CouponRowProps = {
   coupon: DecryptedCoupon;

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, AppState, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, AppState, StyleSheet, View } from 'react-native';
 import { useRouter } from "expo-router";
 import { ReceiptText, TicketPlus } from "lucide-react-native";
 import { completeSharedImport, peekSharedImport, SharedUsageImport } from "coupon-widget";
@@ -14,6 +14,7 @@ import { fonts } from "@/lib/theme";
 import { storeSharedCouponImport } from "@/lib/sharedCouponImport";
 import { parsedCouponIsland } from "@/lib/islandCopy";
 import { pushIsland } from "@/components/ui/Island";
+import { AppText as Text } from '@/components/AppText';
 
 /**
  * Mounted once at the root. When the user shares a screenshot into the app from

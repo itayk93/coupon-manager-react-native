@@ -1,18 +1,12 @@
 import React, { useMemo, useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  Image,
-  TextInput,
-} from "react-native";
+import { View, StyleSheet, Pressable, Image } from 'react-native';
 import { FlashList } from "@shopify/flash-list";
 import { Search, Plus } from "lucide-react-native";
 import { Modal } from "@/components/ui/Modal";
 import { getCompanyLogoSource } from "@/lib/companyLogos";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { useCompanies } from "@/hooks/useCompanies";
+import { AppText as Text, AppTextInput as TextInput } from '@/components/AppText';
 
 const POPULAR_COMPANIES = [
   "BuyMe",

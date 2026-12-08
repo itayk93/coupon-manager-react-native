@@ -1,12 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  TextInput,
-  Pressable,
-  Keyboard,
-} from "react-native";
+import { View, StyleSheet, Pressable, Keyboard } from 'react-native';
 import { useRouter } from "expo-router";
 import { ChevronLeft, Flame, ScanLine, Search } from "lucide-react-native";
 import { MascotAnimation, type MascotState } from "@/components/ui/MascotAnimation";
@@ -21,6 +14,7 @@ import { isSpendableCoupon, totalRemainingValue } from "@/lib/couponTotals";
 import { isReceivedCoupon } from "@/lib/couponSavings";
 import type { DecryptedCoupon } from "@/hooks/useCoupons";
 import { homeHeroSummary, type HomeMascotState } from "@/lib/homeHero";
+import { AppText as Text, AppTextInput as TextInput } from '@/components/AppText';
 
 /**
  * The top of the home screen: the mascot holding up what is left in the wallet,

@@ -3,16 +3,7 @@ import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import { Check, Copy, ExternalLink, Pencil, ReceiptText, X } from "lucide-react-native";
 import React from "react";
-import {
-  Animated,
-  Image,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Animated, Image, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { QuickUsageModal } from "@/components/dashboard/QuickUsageModal";
 import { CouponCodeBox } from "@/components/coupons/CouponCodeBox";
@@ -31,6 +22,7 @@ import { formatDateShort, daysUntil } from "@/lib/formatDate";
 import { formatIls } from "@/lib/formatIls";
 import { fonts, radii } from "@/lib/theme";
 import { getRedeemTarget, openRedeemTarget } from "@/lib/voucherRedeem";
+import { AppText as Text } from '@/components/AppText';
 
 /**
  * PILOT (formSheet): the CompanySheet's content, lifted out of its hand-rolled
@@ -81,9 +73,6 @@ function CouponRow({ coupon, onOpenCode, onReportUsage, children, style }: Coupo
     </Pressable>
   );
 }
-
-
-
 
 type CompanySheetContentProps = {
   company: string;

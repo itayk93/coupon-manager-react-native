@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { View, Text, StyleSheet, Pressable, type LayoutChangeEvent } from "react-native";
+import { View, StyleSheet, Pressable, type LayoutChangeEvent } from 'react-native';
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ChevronLeft, X } from "lucide-react-native";
 import { useRouter } from "expo-router";
@@ -13,6 +13,7 @@ import { EXPIRY_PERFORMANCE, daysPhrase, expiryEmphasis, expiryLevel } from "@/l
 import { fitFontSize } from "@/lib/fitText";
 import { ExpiryGlow } from "@/components/dashboard/ExpiryGlow";
 import { Kuponi } from "@/components/ui/Kuponi";
+import { AppText as Text } from '@/components/AppText';
 
 /**
  * A dismissible strip above the wallet card for coupons that expire within
@@ -45,7 +46,6 @@ function localToday(): string {
   const day = `${now.getDate()}`.padStart(2, "0");
   return `${now.getFullYear()}-${month}-${day}`;
 }
-
 
 type Tone = { bg: string; border: string; text: string; icon: string };
 

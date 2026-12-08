@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { View, Text, StyleSheet } from "react-native";
+import { View, StyleSheet } from 'react-native';
 import { useLastNonNull } from "@/hooks/useLastNonNull";
 import { useRouter } from "expo-router";
 import { Modal } from "@/components/ui/Modal";
@@ -11,6 +11,7 @@ import { formatIls } from "@/lib/formatIls";
 import { CouponCard } from "@/components/coupons/CouponCard";
 import { QuickUsageModal } from "@/components/dashboard/QuickUsageModal";
 import { couponRouteId } from "@/lib/entityId";
+import { AppText as Text } from '@/components/AppText';
 
 export type CouponStatusFilter = "active" | "used" | "expired";
 

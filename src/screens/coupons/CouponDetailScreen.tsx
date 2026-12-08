@@ -1,18 +1,7 @@
 import { SavedFeedback } from "@/components/ui/SavedFeedback";
 import { useNativeDriver } from "@/lib/animation";
 import React, { useEffect, useRef, useState } from "react";
-import {
-  Animated,
-  Easing,
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  Pressable,
-  Image,
-  Linking,
-  Platform,
-} from "react-native";
+import { Animated, Easing, View, StyleSheet, ScrollView, Pressable, Image, Linking, Platform } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -82,6 +71,7 @@ import { useCouponMerchantDirectory } from "@/hooks/useCouponMerchantSearch";
 import { useAuth } from "@/contexts/AuthContext";
 import { Kuponi } from "@/components/ui/Kuponi";
 import { MascotAnimation } from "@/components/ui/MascotAnimation";
+import { AppText as Text } from '@/components/AppText';
 
 /**
  * Confirmation for deleting a history record. It unfolds under the row it
@@ -381,7 +371,6 @@ export function CouponDetailScreen({ couponId: pinned, embedded = false, onDismi
     if (!url.startsWith("https://")) return;
     await WebBrowser.openBrowserAsync(url);
   };
-
 
   const logo = getCompanyLogoSource(coupon.company);
 

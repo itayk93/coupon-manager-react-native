@@ -1,8 +1,9 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from 'react-native';
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts, radii, shadows } from "@/lib/theme";
 import { formatIls } from "@/lib/formatIls";
+import { AppText as Text } from '@/components/AppText';
 
 /**
  * Monthly savings levels: the month's verified savings turned into a visible

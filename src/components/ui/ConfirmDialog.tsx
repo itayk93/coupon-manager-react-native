@@ -1,18 +1,11 @@
 import { useNativeDriver } from "@/lib/animation";
 import React from "react";
-import {
-  Animated,
-  Easing,
-  Modal,
-  StyleSheet,
-  Text,
-  View,
-  Pressable,
-} from "react-native";
+import { Animated, Easing, Modal, StyleSheet, View, Pressable } from 'react-native';
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { fonts, radii, shadows } from "@/lib/theme";
 import { rowStart } from "@/lib/rtl";
+import { AppText as Text } from '@/components/AppText';
 
 export type ConfirmRequest = {
   id: number;

@@ -1,13 +1,5 @@
 import React, { useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-} from "react-native";
+import { View, StyleSheet, Pressable, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import * as Linking from "expo-linking";
@@ -21,6 +13,7 @@ import { useContentStyle } from "@/hooks/useResponsive";
 import { fonts, radii, shadows } from "@/lib/theme";
 import { rowStart } from "@/lib/rtl";
 import { notify } from "@/lib/notify";
+import { AppText as Text } from '@/components/AppText';
 
 // Where the recovery link in the email lands. Without it Supabase falls back to
 // the project's Site URL, which drops the user on the home screen already

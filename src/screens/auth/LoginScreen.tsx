@@ -1,13 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-} from "react-native";
+import { View, StyleSheet, Pressable, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useContentStyle } from "@/hooks/useResponsive";
@@ -24,6 +16,7 @@ import { rowStart } from "@/lib/rtl";
 import { notify } from "@/lib/notify";
 import { signInWithSocialProvider } from "@/lib/socialAuth";
 import { logActivity } from "@/lib/activityLog";
+import { AppText as Text } from '@/components/AppText';
 
 function AppleLogo() {
   return (

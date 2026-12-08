@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { cancelAnimation, Easing, FadeInDown, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
@@ -35,6 +35,7 @@ import {
   type WrappedMilestone,
   type WrappedType,
 } from "@/lib/wrappedRecap";
+import { AppText as Text } from '@/components/AppText';
 
 /**
  * The Wrapped-style recap, yearly and monthly. One light-and-dark story in the

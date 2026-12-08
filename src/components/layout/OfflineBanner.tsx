@@ -1,8 +1,9 @@
 import React from "react";
-import { Text, View } from "react-native";
+import { View } from 'react-native';
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useOnline } from "@/hooks/useOnline";
 import { fonts } from "@/lib/theme";
+import { AppText as Text } from '@/components/AppText';
 
 export function OfflineBanner() {
   const online = useOnline();

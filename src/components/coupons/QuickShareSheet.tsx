@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Share, StyleSheet, Text, Pressable, View } from "react-native";
+import { Share, StyleSheet, Pressable, View } from 'react-native';
 import QRCodeSVG from "react-native-qrcode-svg";
 import { QrCode, Send, TriangleAlert } from "lucide-react-native";
 import { Modal } from "@/components/ui/Modal";
@@ -12,6 +12,7 @@ import { useCreateShareLink } from "@/hooks/useShareLink";
 import type { ShareType } from "@/hooks/useSharing";
 import type { SaleInput } from "@/hooks/useCouponSales";
 import { SaleForm } from "@/components/coupons/SaleForm";
+import { AppText as Text } from '@/components/AppText';
 
 type Props = {
   visible: boolean;

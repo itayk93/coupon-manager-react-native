@@ -1,12 +1,5 @@
 import React, { useState } from "react";
-import {
-  Image,
-  ScrollView,
-  StyleSheet,
-  Text,
-  Pressable,
-  View,
-} from "react-native";
+import { Image, ScrollView, StyleSheet, Pressable, View } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Gift, TriangleAlert } from "lucide-react-native";
@@ -26,6 +19,7 @@ import {
   useShareLinkPreview,
 } from "@/hooks/useShareLink";
 import { KuponiLoading } from "@/components/ui/KuponiLoading";
+import { AppText as Text } from '@/components/AppText';
 
 /**
  * Where a share link lands.

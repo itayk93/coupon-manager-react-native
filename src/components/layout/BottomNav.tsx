@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from 'react-native';
 import { usePathname, useRouter, useSegments } from "expo-router";
 import { PressableScale } from "@/components/ui/PressableScale";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -11,6 +11,7 @@ import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts } from "@/lib/theme";
 import { rowStart } from "@/lib/rtl";
 import { emitTabRetap } from "@/lib/tabBarRetap";
+import { AppText as Text } from '@/components/AppText';
 
 const FOCUSED_ROUTE_PREFIXES = [
   "/scanner",

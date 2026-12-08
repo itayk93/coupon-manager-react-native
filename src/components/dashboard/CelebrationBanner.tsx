@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { StyleSheet, Text, Pressable, View } from "react-native";
+import { StyleSheet, Pressable, View } from 'react-native';
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { X } from "lucide-react-native";
@@ -7,6 +7,7 @@ import { useCelebration } from "@/hooks/useCelebration";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { israelYearMonth, previousYearMonth } from "@/lib/israelTime";
 import { fonts } from "@/lib/theme";
+import { AppText as Text } from '@/components/AppText';
 
 /**
  * The milestone scene, in the app rather than only on the widget.

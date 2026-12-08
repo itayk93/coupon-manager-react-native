@@ -1,9 +1,10 @@
 import React from "react";
-import { StyleSheet, Text, Pressable, View } from "react-native";
+import { StyleSheet, Pressable, View } from 'react-native';
 import { Calendar } from "lucide-react-native";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts, radii } from "@/lib/theme";
 import type { DateFieldProps } from "./DateField";
+import { AppText as Text } from '@/components/AppText';
 
 function toIsoDay(date: Date) {
   // Local getters, not toISOString(): the UTC shift would roll the day back for

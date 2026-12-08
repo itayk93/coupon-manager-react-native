@@ -1,16 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Animated,
-  Linking,
-  PanResponder,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  Pressable,
-  View,
-} from "react-native";
+import { Animated, Linking, PanResponder, Platform, ScrollView, StyleSheet, Pressable, View } from 'react-native';
 import MapView, { Circle, Marker, Region } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Location from "expo-location";
@@ -24,6 +13,7 @@ import { palette } from "@/lib/theme";
 import { rowStart } from "@/lib/rtl";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useResponsive } from "@/hooks/useResponsive";
+import { AppText as Text, AppTextInput as TextInput } from '@/components/AppText';
 
 /* A straight port of the "איפה אכלתי" page from budget-lens-new: one blue spend
    ramp on the map, a draggable panel on top of it, and the same sections in the

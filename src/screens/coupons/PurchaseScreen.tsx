@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React,{useEffect,useRef,useState}from'react';
-import{KeyboardAvoidingView,Platform,ScrollView,Text,TextInput,Pressable,View}from'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Pressable, View } from 'react-native';
+import { AppText as Text, AppTextInput as TextInput } from '@/components/AppText';
 import{SafeAreaView}from'react-native-safe-area-context';
 import{useRouter}from'expo-router';
 import*as Crypto from'expo-crypto';

@@ -1,9 +1,10 @@
 import React from "react";
-import { Linking, Modal, StyleSheet, Text, View } from "react-native";
+import { Linking, Modal, StyleSheet, View } from 'react-native';
 import { Button } from "@/components/ui/button";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { useAppVersionGate } from "@/hooks/useAppVersionGate";
 import { fonts } from "@/lib/theme";
+import { AppText as Text } from '@/components/AppText';
 
 /**
  * Asks for a store update. "Required" has no way out; "optional" can be

@@ -1,10 +1,11 @@
 import { useNativeDriver } from "@/lib/animation";
 import React, { useEffect, useRef } from "react";
-import { Linking, Platform, StyleSheet, Text, View } from "react-native";
+import { Linking, Platform, StyleSheet, View } from 'react-native';
 import { Animated, Easing } from "react-native";
 import MapView, { Callout, MapPressEvent, Marker } from "react-native-maps";
 import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { groupByPoint, ISRAEL_REGION, regionForPoints } from "@/lib/mapMarkers";
+import { AppText as Text } from '@/components/AppText';
 
 export type CouponLocation = {
   latitude: number;
@@ -107,7 +108,6 @@ export function CouponLocationMap({
       </Animated.View>
     );
   }
-
 
   const handlePress = (event: MapPressEvent) => {
     if (!editable || !onLocationChange) return;

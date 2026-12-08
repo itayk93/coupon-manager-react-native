@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState}from'react';
-import{Text,View,ScrollView,Pressable,ActivityIndicator,Linking,Platform}from'react-native';
+import { View, ScrollView, Pressable, ActivityIndicator, Linking, Platform } from 'react-native';
+import { AppText as Text } from '@/components/AppText';
 import{SafeAreaView}from'react-native-safe-area-context';
 import{useLocalSearchParams,useRouter}from'expo-router';
 import{useAuth}from'@/contexts/AuthContext';

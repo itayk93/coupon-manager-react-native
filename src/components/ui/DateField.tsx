@@ -1,9 +1,10 @@
 import React from "react";
-import { Platform, StyleSheet, Text, Pressable, View } from "react-native";
+import { Platform, StyleSheet, Pressable, View } from 'react-native';
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Calendar } from "lucide-react-native";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts, radii } from "@/lib/theme";
+import { AppText as Text } from '@/components/AppText';
 
 export type DateFieldProps = {
   label?: string;

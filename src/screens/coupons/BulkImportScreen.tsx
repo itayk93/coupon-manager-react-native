@@ -1,14 +1,5 @@
 import React, { useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TextInput,
-  Pressable,
-  KeyboardAvoidingView,
-  Platform,
-} from "react-native";
+import { View, StyleSheet, ScrollView, Pressable, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Layers, Plus, Building2, ChevronLeft } from "lucide-react-native";
@@ -24,6 +15,7 @@ import { notify } from "@/lib/notify";
 import { fonts } from "@/lib/theme";
 import { rowStart } from "@/lib/rtl";
 import { runPool } from "@/lib/runPool";
+import { AppText as Text, AppTextInput as TextInput } from '@/components/AppText';
 
 /** Codes sent to the vault at once during a bulk import. */
 const BULK_IMPORT_CONCURRENCY = 4;

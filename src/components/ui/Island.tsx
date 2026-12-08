@@ -1,5 +1,5 @@
 import React from "react";
-import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, Text, View, type ImageSourcePropType } from "react-native";
+import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, View, type ImageSourcePropType } from 'react-native';
 import { Image } from "expo-image";
 import { MascotAnimation, type MascotState } from "@/components/ui/MascotAnimation";
 import { initialWindowMetrics, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -8,6 +8,7 @@ import { useAppTheme } from "@/contexts/ThemeContext";
 import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { fonts } from "@/lib/theme";
 import { pushToast } from "@/components/ui/Toast";
+import { AppText as Text } from '@/components/AppText';
 
 /**
  * A notification that grows out of the Dynamic Island, for the moments the

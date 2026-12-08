@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from "expo-router";
 import { ChevronLeft, Sparkles } from "lucide-react-native";
 import { useAuth } from "@/contexts/AuthContext";
 import { hasCompletedOnboarding, setOnboardingCompleted } from "@/lib/onboardingStatus";
 import { useCoupons } from "@/hooks/useCoupons";
 import { fonts, palette } from "@/lib/theme";
+import { AppText as Text } from '@/components/AppText';
 
 /**
  * Whether the walkthrough is still waiting for this user.

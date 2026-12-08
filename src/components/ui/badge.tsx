@@ -1,7 +1,8 @@
 import React from "react";
-import { View, Text, StyleSheet, ViewStyle, TextStyle } from "react-native";
+import { View, StyleSheet, ViewStyle, TextStyle } from 'react-native';
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts, radii } from "@/lib/theme";
+import { AppText as Text } from '@/components/AppText';
 
 type BadgeVariant = "default" | "success" | "warning" | "danger" | "secondary" | "outline";
 

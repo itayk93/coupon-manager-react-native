@@ -1,13 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import {
-  Linking,
-  Modal,
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  Pressable,
-} from "react-native";
+import { Linking, Modal, View, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Bell, Check, HelpCircle, Mail, Megaphone, MessageSquare, Smartphone, Clock, CalendarClock, X } from "lucide-react-native";
@@ -40,6 +32,7 @@ import { logActivity } from "@/lib/activityLog";
 import { useOptOut, useSetOptOut } from "@/hooks/useConsent";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { AppText as Text } from '@/components/AppText';
 
 function ToggleRow({
   label,
@@ -273,7 +266,6 @@ export function NotificationSettingsScreen() {
       : false;
   const pushOn = prefs.push && deviceReady;
   const blockedBySystem = native.isSupported && native.permission === "denied";
-
 
   const handleTypeChannel = (
     type: NotificationTypeId,

@@ -1,11 +1,12 @@
 import React,{useEffect,useState} from 'react';
-import {ScrollView,Text,Pressable} from 'react-native';
+import { ScrollView, Pressable } from 'react-native';
 import {useLocalSearchParams,useRouter} from 'expo-router';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {supabase} from '@/integrations/supabase/client';
 import {useAuth} from '@/contexts/AuthContext';
 import {useAppTheme} from '@/contexts/ThemeContext';
 import {fonts} from '@/lib/theme';
+import { AppText as Text } from '@/components/AppText';
 export default function PurchaseDetails(){
  const{id}=useLocalSearchParams<{id:string}>(),{user}=useAuth(),{theme}=useAppTheme(),router=useRouter();const[data,setData]=useState<any>(null),[error,setError]=useState('');
  useEffect(()=>{let active=true;setData(null);setError('');if(!user)return;void(async()=>{const{data,error}=await(supabase as any).from('coupon_purchases').select('receipt').eq('id',id).eq('user_id',user.id).single();if(active){if(error)setError('הרכישה לא נמצאה או שאין גישה אליה');else setData(data.receipt)}})();return()=>{active=false}},[id,user?.id]);

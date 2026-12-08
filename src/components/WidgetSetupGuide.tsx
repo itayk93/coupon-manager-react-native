@@ -1,6 +1,7 @@
 import React from 'react';
-import {Platform,StyleSheet,Text,View} from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import {fonts,radii} from '@/lib/theme';
+import { AppText as Text } from '@/components/AppText';
 /** Setup does not select coupons, reveal codes, request permissions or write data. */
 export function WidgetSetupGuide({theme}:{theme:{card:string;cardBorder:string;text:string;textMuted:string}}){
  const platforms=Platform.OS==='ios'?['ios']:Platform.OS==='android'?['android']:['ios','android'];

@@ -1,10 +1,11 @@
 import React, { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from "expo-router";
 import { CheckCircle2, ChevronDown, ChevronUp, Circle } from "lucide-react-native";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts, radii, shadows } from "@/lib/theme";
 import type { WeeklyQuest } from "@/lib/weeklyQuests";
+import { AppText as Text } from '@/components/AppText';
 
 /**
  * The week's three quests on the dashboard. Progress is live wallet data (see

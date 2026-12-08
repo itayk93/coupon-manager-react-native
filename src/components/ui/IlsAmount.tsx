@@ -1,7 +1,8 @@
 import React from "react";
-import { Text, type TextProps, type TextStyle } from "react-native";
+import { type TextProps, type TextStyle } from 'react-native';
 import { useCountTo } from "@/hooks/useCountTo";
 import { formatIlsNumber } from "@/lib/formatIls";
+import { AppText as Text } from '@/components/AppText';
 
 type IlsAmountProps = TextProps & {
   value: number;

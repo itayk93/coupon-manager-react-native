@@ -1,13 +1,5 @@
 import React, { useMemo, useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  Pressable,
-  Animated,
-  Easing,
-} from "react-native";
+import { View, StyleSheet, ScrollView, Pressable, Animated, Easing } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import {
@@ -40,10 +32,10 @@ import { Kuponi } from "@/components/ui/Kuponi";
 import { useSavingsByMonth } from "@/hooks/useCouponUsage";
 import { israelMonthLabel, israelYearMonth, shiftYearMonth } from "@/lib/israelTime";
 import { isReceivedCoupon, totalRealizedSavings } from "@/lib/couponSavings";
+import { AppText as Text } from '@/components/AppText';
 
 /** Space between the four figures at the top, in points. */
 const KPI_GAP = 10;
-
 
 function KpiSkeletonCard({ width }: { width: number }) {
   const { theme } = useAppTheme();

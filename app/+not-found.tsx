@@ -1,7 +1,8 @@
-import { StyleSheet, Text, Pressable, View } from "react-native";
+import { StyleSheet, Pressable, View } from 'react-native';
 import { useRouter } from "expo-router";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts } from "@/lib/theme";
+import { AppText as Text } from '@/components/AppText';
 
 export default function NotFoundScreen() {
   const router = useRouter();

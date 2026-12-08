@@ -1,13 +1,5 @@
 import { useState } from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  StyleSheet,
-  Text,
-  TextInput,
-  Pressable,
-  View,
-} from "react-native";
+import { KeyboardAvoidingView, Platform, StyleSheet, Pressable, View } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { MailCheck } from "lucide-react-native";
@@ -18,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { fonts, palette, radii } from "@/lib/theme";
 import { notify } from "@/lib/notify";
 import { logActivity } from "@/lib/activityLog";
+import { AppText as Text, AppTextInput as TextInput } from '@/components/AppText';
 
 const CODE_LENGTH = 6;
 

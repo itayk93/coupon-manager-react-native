@@ -1,14 +1,6 @@
 import { useNativeDriver } from "@/lib/animation";
 import React from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  Platform,
-  Animated,
-  Easing,
-} from "react-native";
+import { View, StyleSheet, Pressable, Platform, Animated, Easing } from 'react-native';
 import { useRouter } from "expo-router";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
@@ -25,7 +17,6 @@ import { couponRouteId } from "@/lib/entityId";
 import { getRedeemTarget, openRedeemTarget } from "@/lib/voucherRedeem";
 import { isCouponExpired, isCouponUsed, couponUsedValue } from "@/lib/couponTotals";
 
-
 type CouponCardProps = {
   coupon: DecryptedCoupon;
   tags?: string[];
@@ -39,6 +30,7 @@ const AnimatedTouchable = Animated.createAnimatedComponent(Pressable);
 
 import { formatIls } from "@/lib/formatIls";
 import { formatDateShort, daysUntil } from "@/lib/formatDate";
+import { AppText as Text } from '@/components/AppText';
 
 /**
  * Coupon card from the redesign: a brand-coloured header with the company logo

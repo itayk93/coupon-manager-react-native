@@ -1,9 +1,10 @@
 import React, { useState } from "react";
-import { StyleSheet, Text, Pressable, View } from "react-native";
+import { StyleSheet, Pressable, View } from 'react-native';
 import { X } from "lucide-react-native";
 import { MascotAnimation } from "@/components/ui/MascotAnimation";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts } from "@/lib/theme";
+import { AppText as Text } from '@/components/AppText';
 
 /** The 67 Easter egg is independent of the normal loading/success animations. */
 export function SixSevenCelebration() {

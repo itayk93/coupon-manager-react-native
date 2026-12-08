@@ -1,19 +1,10 @@
 import React from "react";
-import {
-  View,
-  Image,
-  StyleSheet,
-  Animated,
-  ImageSourcePropType,
-  ImageStyle,
-  ViewStyle,
-  StyleProp,
-  Text,
-} from "react-native";
+import { View, Image, StyleSheet, Animated, ImageSourcePropType, ImageStyle, ViewStyle, StyleProp } from 'react-native';
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts } from "@/lib/theme";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTiltValue } from "@/hooks/useTilt";
+import { AppText as Text } from '@/components/AppText';
 
 const MAX_TILT_DEG = 35;
 const AnimatedGradient = Animated.createAnimatedComponent(LinearGradient);

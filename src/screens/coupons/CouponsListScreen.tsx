@@ -1,19 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  SectionList,
-  TextInput,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  I18nManager,
-  Image,
-  ActivityIndicator,
-  Keyboard,
-  Platform,
-} from "react-native";
+import { View, StyleSheet, SectionList, Pressable, RefreshControl, ScrollView, I18nManager, Image, ActivityIndicator, Keyboard, Platform } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
@@ -64,6 +50,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { isMerchantQuery, useCouponMerchantSearch } from "@/hooks/useCouponMerchantSearch";
 import { formatIls } from "@/lib/formatIls";
 import { CouponDetailScreen } from "@/screens/coupons/CouponDetailScreen";
+import { AppText as Text, AppTextInput as TextInput } from '@/components/AppText';
 
 type FilterStatus = "all" | "active" | "expiring" | "used" | "expired";
 
@@ -463,8 +450,6 @@ export function CouponsListScreen() {
     [isTablet, sections]
   );
 
-
-
   // Re-tapping the קופונים tab scrolls the list back to the top, the native
   // tab-bar convention this custom bar has to wire by hand (see tabBarRetap).
   const listRef = React.useRef<SectionList<DecryptedCoupon[]>>(null);
@@ -549,15 +534,6 @@ export function CouponsListScreen() {
           </View>
 
           <View style={[styles.container, contentStyle]}>
-            {!online && !offline.usingCache ? (
-              <View
-                style={[styles.offlineBanner, { backgroundColor: theme.warningBg, borderColor: theme.warning }]}
-                accessibilityRole="alert"
-              >
-                <WifiOff size={16} color={theme.warningText} />
-                <Text style={[styles.offlineText, { color: theme.warningText }]}>מצב אופליין — הוספה ועדכון קופונים יעבדו כשהחיבור יחזור</Text>
-              </View>
-            ) : null}
             {offline.usingCache ? (
               <View
                 style={[styles.offlineBanner, { backgroundColor: theme.warningBg, borderColor: theme.warning }]}

@@ -1,10 +1,11 @@
 import React from "react";
-import { View, Text, StyleSheet } from "react-native";
+import { View, StyleSheet } from 'react-native';
 import { CouponCard } from "@/components/coupons/CouponCard";
 import { useResponsive } from "@/hooks/useResponsive";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts } from "@/lib/theme";
 import type { DecryptedCoupon } from "@/hooks/useCoupons";
+import { AppText as Text } from '@/components/AppText';
 
 /**
  * One titled section of coupons, a card per row.

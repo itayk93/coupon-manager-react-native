@@ -1,13 +1,6 @@
 import { couponRemainingValue } from "@/lib/couponTotals";
 import React from "react";
-import {
-  FlatList,
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  RefreshControl,
-} from "react-native";
+import { FlatList, View, StyleSheet, Pressable, RefreshControl } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Swipeable } from "react-native-gesture-handler";
 import { useRouter } from "expo-router";
@@ -29,6 +22,7 @@ import { rowStart } from "@/lib/rtl";
 import { formatIls } from "@/lib/formatIls";
 import { notify } from "@/lib/notify";
 import { legacyHebrew, mergeNotificationFeeds } from "@/lib/notificationFeed";
+import { AppText as Text } from '@/components/AppText';
 
 type FeedItem = {
   id: string;

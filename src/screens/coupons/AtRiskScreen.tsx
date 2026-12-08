@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Header } from "@/components/ui/Header";
@@ -18,6 +18,7 @@ import { couponRemainingValue } from "@/lib/couponTotals";
 import { couponRouteId } from "@/lib/entityId";
 import { formatIls } from "@/lib/formatIls";
 import { fonts } from "@/lib/theme";
+import { AppText as Text } from '@/components/AppText';
 
 /**
  * Everything about to expire, most urgent first, and what it is worth.

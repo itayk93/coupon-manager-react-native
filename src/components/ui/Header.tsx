@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, Pressable, StyleSheet, Platform } from "react-native";
+import { View, Pressable, StyleSheet, Platform } from 'react-native';
 import { SafeAreaView, type Edge } from "react-native-safe-area-context";
 import { ChevronRight, Bell } from "lucide-react-native";
 import { useAppTheme } from "@/contexts/ThemeContext";
@@ -7,6 +7,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useContentStyle } from "@/hooks/useResponsive";
 import { fonts, radii } from "@/lib/theme";
 import { rowEnd } from "@/lib/rtl";
+import { AppText as Text } from '@/components/AppText';
 
 /**
  * Which insets this bar pays, and why it is not all of them.

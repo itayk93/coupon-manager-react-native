@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { ScrollView, StyleSheet, Text, Pressable, View } from "react-native";
+import { ScrollView, StyleSheet, Pressable, View } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { AlertCircle, ChevronLeft, Play } from "lucide-react-native";
@@ -16,6 +16,7 @@ import { israelYearMonth, parseYearMonth, previousYearMonth } from "@/lib/israel
 import { monthlyRecap } from "@/lib/monthlyRecap";
 import { formatIls } from "@/lib/formatIls";
 import { fonts, radii } from "@/lib/theme";
+import { AppText as Text } from '@/components/AppText';
 
 /**
  * The month, in Kuponi's words.

@@ -1,13 +1,5 @@
 import React from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  Pressable,
-  KeyboardAvoidingView,
-  Platform,
-} from "react-native";
+import { View, StyleSheet, ScrollView, Pressable, KeyboardAvoidingView, Platform } from 'react-native';
 import { Image } from "expo-image";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
@@ -30,6 +22,7 @@ import { notify } from "@/lib/notify";
 import { fonts } from "@/lib/theme";
 import { rowStart } from "@/lib/rtl";
 import { getSharedCouponImport, getSharedCouponImportCount } from "@/lib/sharedCouponImport";
+import { AppText as Text } from '@/components/AppText';
 
 type CouponFormProps = {
   existingCoupon?: DecryptedCoupon;
@@ -745,7 +738,6 @@ function CouponForm({
             ))}
           </View>
           </> : null}
-
 
             </>
           ) : null}

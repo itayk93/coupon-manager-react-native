@@ -1,5 +1,5 @@
 import React from "react";
-import { Platform, StyleSheet, Text, View } from "react-native";
+import { Platform, StyleSheet, View } from 'react-native';
 import Animated, {
   useAnimatedRef,
   useAnimatedScrollHandler,
@@ -15,6 +15,7 @@ import { Plus } from "lucide-react-native";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { TRAVEL_AT_ARM, pullArmed, pullTravel } from "@/lib/pullUp";
 import { fonts } from "@/lib/theme";
+import { AppText as Text } from '@/components/AppText';
 
 /**
  * Keep pulling once the page has ended, and the next thing starts.

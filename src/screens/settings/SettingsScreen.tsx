@@ -1,12 +1,6 @@
 import {AiConsentSettings} from "@/components/settings/AiConsentSettings";
 import React from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  Pressable,
-} from "react-native";
+import { View, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import {
@@ -45,6 +39,7 @@ import { useNearbyEnabled } from "@/lib/nearbyPreference";
 import { isWidgetSupported } from "../../../modules/coupon-widget";
 import { useProfile } from "@/hooks/useProfile";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
+import { AppText as Text } from '@/components/AppText';
 
 export function SettingsScreen() {
   const router = useRouter();

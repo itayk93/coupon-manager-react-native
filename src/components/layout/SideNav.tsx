@@ -1,5 +1,5 @@
 import React from "react";
-import { Platform, StyleSheet, Text, Pressable, View } from "react-native";
+import { Platform, StyleSheet, Pressable, View } from 'react-native';
 import { Image } from "expo-image";
 import { usePathname, useRouter, useSegments } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -10,6 +10,7 @@ import { useAppTheme } from "@/contexts/ThemeContext";
 import { buildNavItems, isNavItemActive } from "@/lib/navigation";
 import { fonts, radii } from "@/lib/theme";
 import { NAV_ICONS } from "./navIcons";
+import { AppText as Text } from '@/components/AppText';
 
 /**
  * Primary navigation for iPad: the same destinations as the phone's bottom

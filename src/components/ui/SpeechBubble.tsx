@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 import { useReduceMotionSetting } from "@/hooks/useReduceMotion";
 import { speechDuration, spokenSoFar } from "@/lib/speechPacing";
 import { fonts } from "@/lib/theme";
 import { webHeadlineProps } from "@/lib/webHeadline";
+import { AppText as Text } from '@/components/AppText';
 
 /**
  * What Kuponi is saying.

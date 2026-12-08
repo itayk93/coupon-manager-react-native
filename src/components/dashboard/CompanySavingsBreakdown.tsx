@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { View, Text, StyleSheet, Pressable } from "react-native";
+import { View, StyleSheet, Pressable } from 'react-native';
 import { Image } from "expo-image";
 import { ChevronLeft } from "lucide-react-native";
 import { DecryptedCoupon } from "@/hooks/useCoupons";
@@ -9,6 +9,7 @@ import { fonts } from "@/lib/theme";
 import { formatIls } from "@/lib/formatIls";
 import { Modal } from "@/components/ui/Modal";
 import { isGiftCoupon, realizedSavings, savingsRate } from "@/lib/couponSavings";
+import { AppText as Text } from '@/components/AppText';
 
 type CompanySavingsBreakdownProps = {
   coupons: DecryptedCoupon[];

@@ -1,11 +1,5 @@
 import React, { useCallback, useMemo, useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  RefreshControl,
-  Pressable,
-} from "react-native";
+import { View, StyleSheet, RefreshControl, Pressable } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { scrollTo } from "react-native-reanimated";
 import { GestureDetector } from "react-native-gesture-handler";
@@ -44,6 +38,7 @@ import { weeklyStreak } from "@/lib/streaks";
 import { widgetSelection } from "@/lib/widgetSelection";
 import { expiringSoon } from "@/lib/homeHero";
 import { couponRouteId } from "@/lib/entityId";
+import { AppText as Text } from '@/components/AppText';
 
 /**
  * The home screen.
@@ -127,7 +122,6 @@ export function HomeScreen() {
     () => companyCards(visibleCoupons, usageStats),
     [visibleCoupons, usageStats]
   );
-
 
   /**
    * The second section: what the user reaches for. Coupons they pinned to the
@@ -317,7 +311,6 @@ export function HomeScreen() {
       {/* Under the page, so the pull draws it out of the bottom edge instead
           of dropping it on top of the content. */}
       <PullUpIndicator travel={pullUp.travel} armed={pullUp.armed} label="קופון חדש" />
-
 
       <CompanySheet
         company={sheetCompany}

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, Text, StyleSheet, Pressable } from "react-native";
+import { View, StyleSheet, Pressable } from 'react-native';
 import { ShimmerLogo } from "@/components/coupons/ShimmerLogo";
 import { getCompanyColor, getCompanyLogoSource } from "@/lib/companyLogos";
 import { useAppTheme } from "@/contexts/ThemeContext";
@@ -8,6 +8,7 @@ import { PressableScale } from "@/components/ui/PressableScale";
 import { useAuth } from "@/contexts/AuthContext";
 import { fonts, radii, shadows } from "@/lib/theme";
 import { useResponsive } from "@/hooks/useResponsive";
+import { AppText as Text } from '@/components/AppText';
 
 type CompanyCardItem = {
   company: string;

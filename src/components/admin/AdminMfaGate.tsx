@@ -1,12 +1,5 @@
 import React, { useState } from "react";
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
@@ -18,6 +11,7 @@ import { useAdminMfa } from "@/hooks/useAdminMfa";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts, radii } from "@/lib/theme";
 import { notify } from "@/lib/notify";
+import { AppText as Text, AppTextInput as TextInput } from '@/components/AppText';
 
 /**
  * Wraps the admin panel with a TOTP prompt. Nothing about the regular app is

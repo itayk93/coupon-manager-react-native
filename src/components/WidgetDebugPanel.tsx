@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, Pressable } from "react-native";
+import { View, StyleSheet, Pressable } from 'react-native';
 import { useCoupons } from "@/hooks/useCoupons";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { notify } from "@/lib/notify";
@@ -16,6 +16,7 @@ import {
   setWidgetDebugOverride,
 } from "@/lib/widgetDebugOverride";
 import { isWidgetSupported } from "../../modules/coupon-widget";
+import { AppText as Text } from '@/components/AppText';
 
 /**
  * Admin-only. Forces the home-screen widget into any expiry scene (1..9) or

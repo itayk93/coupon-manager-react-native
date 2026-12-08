@@ -1,6 +1,6 @@
 import {AiConsentSettings} from "@/components/settings/AiConsentSettings";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { AccessibilityInfo, ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { AccessibilityInfo, ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withSequence, withSpring } from "react-native-reanimated";
@@ -27,6 +27,7 @@ import { formatIls } from "@/lib/formatIls";
 import { logActivity } from "@/lib/activityLog";
 import { KuponiLoading } from "@/components/ui/KuponiLoading";
 import { takePendingRoute } from "@/lib/pendingRoute";
+import { AppText as Text, AppTextInput as TextInput } from '@/components/AppText';
 
 type Mode = "profile" | "goal" | "volume" | "describe" | "preview";
 

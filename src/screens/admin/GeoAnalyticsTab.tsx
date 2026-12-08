@@ -1,11 +1,12 @@
 import React, { useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, Pressable, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Pressable, View } from 'react-native';
 import { FlashList } from "@shopify/flash-list";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts, radii } from "@/lib/theme";
 import { GeoRange, GeoRow, useGeoAnalytics } from "@/hooks/useGeoAnalytics";
 import { AdminLoading } from "@/components/admin/AdminLoading";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { AppText as Text } from '@/components/AppText';
 
 /**
  * Where the users are, by city and region. The location is derived from the

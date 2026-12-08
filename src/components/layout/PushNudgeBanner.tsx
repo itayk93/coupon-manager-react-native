@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from "expo-router";
 import { BellRing, X } from "lucide-react-native";
 import { useAuth } from "@/contexts/AuthContext";
@@ -7,6 +7,7 @@ import { useNativeNotifications } from "@/hooks/useNativeNotifications";
 import { dismissPushNudge, hasDismissedPushNudge } from "@/lib/onboardingPrefs";
 import { notify } from "@/lib/notify";
 import { fonts, palette } from "@/lib/theme";
+import { AppText as Text } from '@/components/AppText';
 
 /**
  * The reminder ask, deliberately late.

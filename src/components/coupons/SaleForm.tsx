@@ -1,10 +1,11 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts, radii } from "@/lib/theme";
 import { useCouponSales, type SaleInput } from "@/hooks/useCouponSales";
+import { AppText as Text } from '@/components/AppText';
 
 type Contact = { name: string; phone: string; email: string };
 
