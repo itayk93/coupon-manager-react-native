@@ -46,6 +46,7 @@ import { ConfirmHost } from "@/components/ui/ConfirmDialog";
 import { ToastHost } from "@/components/ui/Toast";
 import { useNotificationRouting } from "@/hooks/useNotificationRouting";
 import { NearbyCouponWatcher } from "@/components/layout/NearbyCouponWatcher";
+import { OfflineBanner } from "@/components/layout/OfflineBanner";
 import { IslandHost } from "@/components/ui/Island";
 import { RedemptionCelebrationHost } from "@/components/ui/CelebrationOverlay";
 import { MonthlyOpeningHost } from "@/components/recap/MonthlyOpeningModal";
@@ -61,7 +62,10 @@ import { useLocalExpiryAlerts } from "@/hooks/useLocalExpiryAlerts";
 import { useScreenTracking } from "@/hooks/useScreenTracking";
 import { useWebAppUpdate } from "@/hooks/useWebAppUpdate";
 import { usePendingOnboardingCoupon } from "@/hooks/usePendingOnboardingCoupon";
-import { ThemeProvider as AppThemeProvider, useAppTheme } from "@/contexts/ThemeContext";
+import {
+  ThemeProvider as AppThemeProvider,
+  useAppTheme,
+} from "@/contexts/ThemeContext";
 import { fonts, DESKTOP_FRAME_WIDTH, DESKTOP_WEB_MIN_WIDTH } from "@/lib/theme";
 import { rowStart } from "@/lib/rtl";
 import { peekSharedImport } from "coupon-widget";
@@ -123,9 +127,15 @@ function useAuthGuard() {
   // link from an email has to work in the recipient's inbox, without a login.
   // `r` is public for the same reason: an invite link is opened by someone who
   // does not have an account yet, which is the entire point of it.
-  const inPublicContent = ["about", "faq", "privacy", "terms", "issues", "unsubscribe", "r"].includes(
-    String(segments[0] ?? ""),
-  );
+  const inPublicContent = [
+    "about",
+    "faq",
+    "privacy",
+    "terms",
+    "issues",
+    "unsubscribe",
+    "r",
+  ].includes(String(segments[0] ?? ""));
 
   useEffect(() => {
     if (isLoading || !navigatorReady) return;
@@ -140,18 +150,33 @@ function useAuthGuard() {
       ).toString();
       rememberPendingRoute(query ? `${pathname}?${query}` : pathname);
       router.replace("/(auth)/login");
-    } else if (session && inAuthGroup && !AUTHED_AUTH_ROUTES.includes(pathname)) {
+    } else if (
+      session &&
+      inAuthGroup &&
+      !AUTHED_AUTH_ROUTES.includes(pathname)
+    ) {
       const pendingRoute = takePendingRoute();
       router.replace((pendingRoute as any) ?? "/(tabs)");
     }
-  }, [session, isLoading, navigatorReady, inAuthGroup, inPublicContent, router, pathname, params]);
+  }, [
+    session,
+    isLoading,
+    navigatorReady,
+    inAuthGroup,
+    inPublicContent,
+    router,
+    pathname,
+    params,
+  ]);
 
   // Stay covered until the tree on screen matches the session, so the wrong
   // side of the guard is never briefly visible.
   const settled =
     !isLoading &&
     navigatorReady &&
-    (session ? !inAuthGroup || AUTHED_AUTH_ROUTES.includes(pathname) : inAuthGroup || inPublicContent);
+    (session
+      ? !inAuthGroup || AUTHED_AUTH_ROUTES.includes(pathname)
+      : inAuthGroup || inPublicContent);
 
   return { isReady: settled };
 }
@@ -167,11 +192,17 @@ function RootLayoutNav() {
   useScreenTracking();
   const { width } = useWindowDimensions();
   const isDesktopWeb = Platform.OS === "web" && width > DESKTOP_WEB_MIN_WIDTH;
-  const [launchVisible, setLaunchVisible] = useState(() => initialLaunchVisible(Platform.OS, Boolean(peekSharedImport())));
+  const [launchVisible, setLaunchVisible] = useState(() =>
+    initialLaunchVisible(Platform.OS, Boolean(peekSharedImport())),
+  );
 
   useEffect(() => {
     if (Platform.OS !== "web") return;
-    try { rememberWebLaunch(window.localStorage); } catch { /* Private browsing can deny access. */ }
+    try {
+      rememberWebLaunch(window.localStorage);
+    } catch {
+      /* Private browsing can deny access. */
+    }
   }, []);
 
   // Heebo is the sole interface and display font across the app.
@@ -194,7 +225,8 @@ function RootLayoutNav() {
 
   const isReady = authReady && fontsSettled;
   useNotificationRouting(isReady);
-  const { autoRecap, dismissAuto, autoYearly, dismissYearly } = useMonthlyOpening(isReady && !launchVisible);
+  const { autoRecap, dismissAuto, autoYearly, dismissYearly } =
+    useMonthlyOpening(isReady && !launchVisible);
 
   useEffect(() => {
     if (fontsSettled && !launchVisible) {
@@ -230,7 +262,9 @@ function RootLayoutNav() {
       }}
     >
       <StatusBar style="dark" />
-      <View style={[styles.outerShell, isDesktopWeb && styles.outerShellDesktop]}>
+      <View
+        style={[styles.outerShell, isDesktopWeb && styles.outerShellDesktop]}
+      >
         <View
           style={[
             styles.shell,
@@ -244,6 +278,7 @@ function RootLayoutNav() {
             edges={Platform.OS === "ios" ? [] : ["top"]}
             style={[styles.appViewport, { backgroundColor: theme.background }]}
           >
+            <OfflineBanner />
             {/* One shape for every device: the rail draws nothing on a phone
                 and the bottom bar draws nothing on a tablet, so rotating across
                 the breakpoint moves the navigation without remounting the
@@ -282,7 +317,12 @@ function RootLayoutNav() {
           <ToastHost />
           <IslandHost />
           <RedemptionCelebrationHost />
-          <MonthlyOpeningHost autoRecap={autoRecap} onDismissAuto={dismissAuto} autoYearly={autoYearly} onDismissYearly={dismissYearly} />
+          <MonthlyOpeningHost
+            autoRecap={autoRecap}
+            onDismissAuto={dismissAuto}
+            autoYearly={autoYearly}
+            onDismissYearly={dismissYearly}
+          />
           <NearbyCouponWatcher enabled={isReady && !launchVisible} />
 
           {launchVisible ? (
@@ -293,7 +333,10 @@ function RootLayoutNav() {
             />
           ) : null}
 
-          <BrandWaitOverlay visible={!isReady && !launchVisible} compact={Platform.OS === "web"} />
+          <BrandWaitOverlay
+            visible={!isReady && !launchVisible}
+            compact={Platform.OS === "web"}
+          />
         </View>
         {isDesktopWeb ? (
           <Text style={[styles.webFooterText, { color: theme.textSubtle }]}>
