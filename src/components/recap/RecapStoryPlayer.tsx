@@ -870,7 +870,6 @@ export function RecapStoryPlayer({
       >
         <LinearGradient colors={scene.palette.background} style={StyleSheet.absoluteFill} />
       </Animated.View>
-      <Ambient palette={scene.palette} reducedMotion={reducedMotion} />
       <SceneBackdrop scene={scene} reducedMotion={reducedMotion} hasVideo={videoSource != null} />
       {videoSource != null && <SceneVideo key={`video-${story.key}-${stage}`} source={videoSource} />}
       <SafeAreaView style={styles.safe}>
@@ -1000,13 +999,13 @@ const styles = StyleSheet.create({
     flexDirection: "row-reverse",
     alignItems: "center",
     gap: 7,
-    backgroundColor: "#f0abfc",
+    backgroundColor: "#e8f2fd",
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 999,
     maxWidth: 320,
   },
-  giftChipText: { fontFamily: fonts.bodyBold, fontSize: 14, color: "#3b0764", textAlign: "center", flexShrink: 1 },
+  giftChipText: { fontFamily: fonts.bodyBold, fontSize: 14, color: "#154a8f", textAlign: "center", flexShrink: 1 },
   compareLine: { fontFamily: fonts.bodyBold, fontSize: 18, textAlign: "center", writingDirection: "rtl", maxWidth: 310 },
   barsRow: { flexDirection: "row-reverse", gap: 44, alignItems: "flex-end" },
   barCol: { alignItems: "center", gap: 8 },

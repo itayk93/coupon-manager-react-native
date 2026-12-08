@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
-  Dimensions,
   Linking,
   PanResponder,
   Platform,
@@ -17,11 +16,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Location from "expo-location";
 import * as Haptics from "expo-haptics";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { ArrowRight, Crosshair, MapPin, Search } from "lucide-react-native";
+import { ArrowRight, Crosshair, Info, MapPin, Search } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import { useWhereBought, type BoughtPlace } from "@/hooks/useWhereBought";
 import { formatIls } from "@/lib/formatIls";
 import { palette } from "@/lib/theme";
+import { rowStart } from "@/lib/rtl";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useResponsive } from "@/hooks/useResponsive";
 
@@ -40,21 +40,16 @@ const BUCKETS = [
 
 const HOME: Region = { latitude: 32.07, longitude: 34.78, latitudeDelta: 1.6, longitudeDelta: 1.6 };
 const PAGE_SIZE = 5;
-const SCREEN = Dimensions.get("window");
-/* The web page's three stops: a peek, a working height, and near-full. */
-const SHEET_STOPS = [
-  Math.max(132, Math.round(SCREEN.height * 0.22)),
-  Math.round(SCREEN.height * 0.56),
-  Math.round(SCREEN.height * 0.9),
+const computeSheetStops = (viewportHeight: number) => [
+  Math.max(132, Math.round(viewportHeight * 0.22)),
+  Math.round(viewportHeight * 0.56),
+  Math.round(viewportHeight * 0.9),
 ];
 const SHEET_RATIO_KEY = "where-bought-sheet-ratio";
 const CORRECTIONS_KEY = "where-bought-corrections";
 const SWIPE_MIN = 48;
 /** How wide the panel over the map is allowed to get on an iPad. */
 const PANEL_MAX_WIDTH = 620;
-
-/* Web has no real map, only an embed; it fills the strip left above the sheet. */
-const WEB_MAP_HEIGHT = SCREEN.height - SHEET_STOPS[1];
 
 const money = (n: number) => formatIls(n);
 const monthOf = (iso: string) => (iso || "").slice(0, 7);
@@ -179,7 +174,13 @@ function Small({ value, label }: { value: string; label: string }) {
 }
 
 export function WhereBoughtScreen() {
-  const { contentWidth, isTablet } = useResponsive();
+  const { contentWidth, height: viewportHeight, isTablet } = useResponsive();
+  const sheetStops = useMemo(() => computeSheetStops(viewportHeight), [viewportHeight]);
+  const sheetStopsRef = useRef(sheetStops);
+  sheetStopsRef.current = sheetStops;
+  const viewportHeightRef = useRef(viewportHeight);
+  viewportHeightRef.current = viewportHeight;
+  const webMapHeight = Math.max(200, viewportHeight - sheetStops[1]);
   // The map keeps the whole screen. The panel over it does not: past a phone
   // it stops being a full-width sheet and becomes a card the map shows around.
   const panelInset = isTablet ? Math.max(0, (contentWidth - PANEL_MAX_WIDTH) / 2) : 0;
@@ -214,15 +215,15 @@ export function WhereBoughtScreen() {
   const resultsOffset = useRef(0);
   const previousRegion = useRef<Region | null>(null);
 
-  const sheetHeight = useRef(new Animated.Value(SHEET_STOPS[1])).current;
-  const sheetHeightValue = useRef(SHEET_STOPS[1]);
+  const sheetHeight = useRef(new Animated.Value(sheetStops[1])).current;
+  const sheetHeightValue = useRef(sheetStops[1]);
   const [isPeek, setIsPeek] = useState(false);
   const didDragSheet = useRef(false);
 
   useEffect(() => {
     const id = sheetHeight.addListener(({ value }) => {
       sheetHeightValue.current = value;
-      setIsPeek(value <= SHEET_STOPS[0] + 12);
+      setIsPeek(value <= sheetStopsRef.current[0] + 12);
     });
     return () => sheetHeight.removeListener(id);
   }, [sheetHeight]);
@@ -236,7 +237,8 @@ export function WhereBoughtScreen() {
         AsyncStorage.getItem(CORRECTIONS_KEY),
       ]);
       if (ratio) {
-        const height = Math.max(SHEET_STOPS[0], Math.min(SHEET_STOPS[2], Math.round(SCREEN.height * Number(ratio))));
+        const stops = sheetStopsRef.current;
+        const height = Math.max(stops[0], Math.min(stops[2], Math.round(viewportHeightRef.current * Number(ratio))));
         sheetHeight.setValue(height);
       }
       if (saved) {
@@ -246,15 +248,15 @@ export function WhereBoughtScreen() {
   }, [sheetHeight]);
 
   const setSheetStop = (stop: number) => {
-    void AsyncStorage.setItem(SHEET_RATIO_KEY, String(stop / SCREEN.height));
+    void AsyncStorage.setItem(SHEET_RATIO_KEY, String(stop / Math.max(1, viewportHeightRef.current)));
     void Haptics.selectionAsync();
     Animated.spring(sheetHeight, { toValue: stop, useNativeDriver: false, bounciness: 2 }).start();
   };
 
-  const collapseSheet = () => setSheetStop(SHEET_STOPS[0]);
+  const collapseSheet = () => setSheetStop(sheetStopsRef.current[0]);
 
   const expandPeekSheet = () => {
-    if (sheetHeightValue.current <= SHEET_STOPS[0] + 12) setSheetStop(SHEET_STOPS[1]);
+    if (sheetHeightValue.current <= sheetStopsRef.current[0] + 12) setSheetStop(sheetStopsRef.current[1]);
   };
 
   const cycleSheetHeight = () => {
@@ -262,9 +264,10 @@ export function WhereBoughtScreen() {
       didDragSheet.current = false;
       return;
     }
-    const currentIndex = SHEET_STOPS.reduce((best, stop, index) =>
-      Math.abs(stop - sheetHeightValue.current) < Math.abs(SHEET_STOPS[best] - sheetHeightValue.current) ? index : best, 0);
-    setSheetStop(SHEET_STOPS[(currentIndex + 1) % SHEET_STOPS.length]);
+    const stops = sheetStopsRef.current;
+    const currentIndex = stops.reduce((best, stop, index) =>
+      Math.abs(stop - sheetHeightValue.current) < Math.abs(stops[best] - sheetHeightValue.current) ? index : best, 0);
+    setSheetStop(stops[(currentIndex + 1) % stops.length]);
   };
 
   const sheetPan = useRef(
@@ -274,7 +277,8 @@ export function WhereBoughtScreen() {
       onPanResponderGrant: () => { didDragSheet.current = false; },
       onPanResponderMove: (_event, gesture) => {
         if (Math.abs(gesture.dy) > 4) didDragSheet.current = true;
-        const next = Math.min(SHEET_STOPS[2], Math.max(SHEET_STOPS[0], sheetHeightValue.current - gesture.dy));
+        const stops = sheetStopsRef.current;
+        const next = Math.min(stops[2], Math.max(stops[0], sheetHeightValue.current - gesture.dy));
         sheetHeight.setValue(next);
       },
       onPanResponderRelease: (_event, gesture) => {
@@ -283,7 +287,8 @@ export function WhereBoughtScreen() {
           cycleSheetHeight();
           return;
         }
-        const target = SHEET_STOPS.reduce((best, stop) =>
+        const stops = sheetStopsRef.current;
+        const target = stops.reduce((best, stop) =>
           Math.abs(stop - sheetHeightValue.current) < Math.abs(best - sheetHeightValue.current) ? stop : best);
         setSheetStop(target);
         didDragSheet.current = false;
@@ -296,7 +301,7 @@ export function WhereBoughtScreen() {
   const peekPan = useRef(
     PanResponder.create({
       onMoveShouldSetPanResponder: (_event, gesture) =>
-        sheetHeightValue.current <= SHEET_STOPS[0] + 12 && gesture.dy < -16,
+        sheetHeightValue.current <= sheetStopsRef.current[0] + 12 && gesture.dy < -16,
       onPanResponderRelease: () => expandPeekSheet(),
     }),
   ).current;
@@ -375,7 +380,7 @@ export function WhereBoughtScreen() {
     setSelected(place);
     setDrillOpen(false);
     setCorrectionOpen(false);
-    setSheetStop(SHEET_STOPS[1]);
+    setSheetStop(sheetStops[1]);
     callMap(mapRef.current, "animateToRegion",
       { latitude: place.latitude, longitude: place.longitude, latitudeDelta: 0.02, longitudeDelta: 0.02 },
       600,
@@ -432,7 +437,7 @@ export function WhereBoughtScreen() {
     setSelected(null);
     setSearchAreaVisible(false);
     setAreaFeedback(inView.length ? `נמצאו ${inView.length} מקומות באזור` : "לא נמצאו מקומות באזור הזה");
-    setSheetStop(SHEET_STOPS[1]);
+    setSheetStop(sheetStops[1]);
   };
 
   const clearViewportFilter = () => {
@@ -446,7 +451,7 @@ export function WhereBoughtScreen() {
     if (!viewportKeys?.length) return;
     setAreaFeedback(null);
     setTab("spots");
-    setSheetStop(SHEET_STOPS[2]);
+    setSheetStop(sheetStops[2]);
     setTimeout(() => scrollRef.current?.scrollTo({ y: resultsOffset.current, animated: true }), 240);
   };
 
@@ -522,14 +527,14 @@ export function WhereBoughtScreen() {
             : `https://maps.google.com/maps?q=${HOME.latitude},${HOME.longitude}&z=8&hl=iw&output=embed`,
           /* Only the strip above the sheet is visible, so the frame stops there.
              Otherwise Google centres the map behind the panel. */
-          style: { position: "absolute", top: 0, left: 0, width: "100%", height: WEB_MAP_HEIGHT, border: 0 },
+          style: { position: "absolute", top: 0, left: 0, width: "100%", height: webMapHeight, border: 0 },
           loading: "lazy",
         })}
         {/* Google's own pin depends on its search matching the business, which it
             does not always do. This one sits on the frame's centre — the exact
             coordinates we asked for — so a place is always marked. */}
         {webCenter ? (
-          <View style={[S.webPin, { top: WEB_MAP_HEIGHT / 2 - 34, pointerEvents: "none" }]}>
+          <View style={[S.webPin, { top: webMapHeight / 2 - 34, pointerEvents: "none" }]}>
             <MapPin size={38} color="#ea4335" fill="#ea4335" strokeWidth={1.4} />
           </View>
         ) : null}
@@ -651,11 +656,12 @@ export function WhereBoughtScreen() {
         >
           <View style={S.head}>
             {cityFilter ? (
-              <Pressable onPress={clearCityFocus} style={S.cityBack}>
-                <Text style={S.cityBackText}>← חזרה לכל הערים</Text>
+              <Pressable onPress={clearCityFocus} style={S.cityBack} accessibilityRole="button">
+                <ArrowRight size={15} color={palette.primary} />
+                <Text style={S.cityBackText}>חזרה לכל הערים</Text>
               </Pressable>
             ) : null}
-            <Text style={S.title}>{cityFilter ? cityFilter : "איפה קניתי 🌎"}</Text>
+            <Text style={S.title}>{cityFilter ? cityFilter : "איפה קניתי"}</Text>
 
             {!isLoading && !isError ? (
               <>
@@ -678,8 +684,14 @@ export function WhereBoughtScreen() {
               ))}
             </View>
 
-            <Pressable onPress={() => setLegendOpen((open) => !open)} style={S.legendToggle}>
-              <Text style={S.legendToggleText}>{legendOpen ? "הסתר מקרא" : "איך קוראים את המפה? ⓘ"}</Text>
+            <Pressable
+              onPress={() => setLegendOpen((open) => !open)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: legendOpen }}
+              style={S.legendToggle}
+            >
+              <Info size={14} color="#525c6f" />
+              <Text style={S.legendToggleText}>{legendOpen ? "הסתר מקרא" : "איך קוראים את המפה?"}</Text>
             </Pressable>
             {legendOpen ? (
               <View style={S.legend}>
@@ -914,9 +926,9 @@ const S = StyleSheet.create({
   markerWrap: { alignItems: "center", width: 120 },
   marker: { borderColor: "rgba(255,255,255,0.7)", opacity: 0.85 },
   markerLabel: {
-    marginTop: 3,
-    fontSize: 10,
-    lineHeight: 12,
+    marginTop: 4,
+    fontSize: 11,
+    lineHeight: 14,
     textAlign: "center",
     color: "#1f2430",
     ...(Platform.select({
@@ -1016,31 +1028,31 @@ const S = StyleSheet.create({
   panelContent: { paddingBottom: 24 },
 
   head: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: "#eceef2" },
-  cityBack: { minHeight: 40, justifyContent: "center" },
-  cityBackText: { color: "#1a56c4", fontSize: 13, fontWeight: "800", textAlign: "right" },
-  title: { fontSize: 21, fontWeight: "800", color: "#12141a", textAlign: "right" },
-  subtitle: { fontSize: 11.5, color: "#8b929d", marginTop: 3, textAlign: "right" },
+  cityBack: { minHeight: 44, flexDirection: rowStart, alignItems: "center", gap: 6 },
+  cityBackText: { color: "#1a56c4", fontSize: 13, fontWeight: "700", textAlign: "right" },
+  title: { fontSize: 21, fontWeight: "700", color: "#12141a", textAlign: "right" },
+  subtitle: { fontSize: 12, color: "#525c6f", marginTop: 4, textAlign: "right" },
 
-  bigStats: { flexDirection: "row-reverse", gap: 8, marginTop: 14, marginBottom: 12 },
+  bigStats: { flexDirection: rowStart, gap: 8, marginTop: 14, marginBottom: 12 },
   bigCell: { flex: 1, alignItems: "flex-end" },
-  bigValue: { fontSize: 19, fontWeight: "800", color: "#12141a" },
-  bigLabel: { fontSize: 10, color: "#9aa1ac", marginTop: 2 },
+  bigValue: { fontSize: 19, fontWeight: "700", color: "#12141a", fontVariant: ["tabular-nums"] },
+  bigLabel: { fontSize: 11, color: "#5c667a", marginTop: 2 },
 
-  tabs: { flexDirection: "row-reverse", gap: 4, backgroundColor: "#f1f3f6", borderRadius: 11, padding: 3 },
-  tab: { flex: 1, borderRadius: 7, minHeight: 40, alignItems: "center", justifyContent: "center" },
+  tabs: { flexDirection: rowStart, gap: 4, backgroundColor: "#f1f3f6", borderRadius: 12, padding: 4 },
+  tab: { flex: 1, borderRadius: 8, minHeight: 44, alignItems: "center", justifyContent: "center" },
   tabOn: { backgroundColor: "#fff", elevation: 1, boxShadow: "0px 1px 3px rgba(0, 0, 0, 0.12)" },
-  tabText: { fontSize: 14, fontWeight: "700", color: "#6d7481" },
+  tabText: { fontSize: 14, fontWeight: "700", color: "#525c6f" },
   tabTextOn: { color: "#12141a" },
 
-  legendToggle: { minHeight: 40, marginTop: 8, justifyContent: "center" },
-  legendToggleText: { color: "#6d7481", fontSize: 11.5, fontWeight: "700", textAlign: "right" },
+  legendToggle: { minHeight: 44, marginTop: 8, flexDirection: rowStart, alignItems: "center", gap: 6 },
+  legendToggleText: { color: "#525c6f", fontSize: 12, fontWeight: "700", textAlign: "right" },
   legend: { marginTop: 4 },
-  legendCap: { fontSize: 9.5, fontWeight: "800", color: "#9aa1ac", letterSpacing: 0.8, textAlign: "right" },
-  legendRow: { flexDirection: "row-reverse", gap: 3, marginTop: 5 },
+  legendCap: { fontSize: 11, fontWeight: "700", color: "#5c667a", textAlign: "right" },
+  legendRow: { flexDirection: rowStart, gap: 4, marginTop: 4 },
   legendCell: { flex: 1 },
-  legendSwatch: { height: 7, borderRadius: 3 },
-  legendLabel: { fontSize: 9.5, color: "#8b929d", marginTop: 3, textAlign: "center" },
-  legendNote: { fontSize: 10.5, color: "#9aa1ac", marginTop: 6, textAlign: "right" },
+  legendSwatch: { height: 7, borderRadius: 4 },
+  legendLabel: { fontSize: 11, color: "#5c667a", marginTop: 4, textAlign: "center" },
+  legendNote: { fontSize: 11, color: "#5c667a", marginTop: 6, textAlign: "right" },
 
   search: {
     height: 44,
@@ -1068,7 +1080,7 @@ const S = StyleSheet.create({
   filterChipText: { color: "#59616d", fontSize: 13, fontWeight: "700" },
   filterChipTextOn: { color: "#1a56c4" },
 
-  sectionCap: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6, fontSize: 9.5, fontWeight: "800", color: "#9aa1ac", letterSpacing: 0.8, textAlign: "right" },
+  sectionCap: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6, fontSize: 11, fontWeight: "700", color: "#5c667a", textAlign: "right" },
   sectionCapDim: { fontWeight: "600", color: "#b6bcc5" },
 
   insightGrid: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12 },
@@ -1147,7 +1159,7 @@ const S = StyleSheet.create({
   detailTitle: { fontSize: 24, lineHeight: 30, fontWeight: "800", color: "#12141a", textAlign: "right" },
   detailSub: { marginTop: 5, fontSize: 14, lineHeight: 20, color: "#8b929d", textAlign: "right" },
   detailBig: { marginTop: 18, fontSize: 38, fontWeight: "800", color: "#1a56c4", textAlign: "right" },
-  popupBigCap: { fontSize: 9.5, fontWeight: "800", color: "#9aa1ac", letterSpacing: 0.8, textAlign: "right" },
+  popupBigCap: { fontSize: 11, fontWeight: "700", color: "#5c667a", textAlign: "right" },
   detailGrid: {
     flexDirection: "row-reverse",
     gap: 12,

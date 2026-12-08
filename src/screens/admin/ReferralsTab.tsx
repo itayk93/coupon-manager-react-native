@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { FlashList } from "@shopify/flash-list";
 import * as Clipboard from "expo-clipboard";
-import { ChevronRight, Copy, Plus, RefreshCw, Search, Share2 } from "lucide-react-native";
+import { ChevronLeft, Copy, Plus, RefreshCw, Search, Share2 } from "lucide-react-native";
 import { Button } from "@/components/ui/button";
 import { AdminLoading } from "@/components/admin/AdminLoading";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -248,7 +248,7 @@ function ApplicationsList() {
           ) : null}
 
           {item.review_note ? (
-            <Text style={[styles.rowMeta, { color: theme.textMuted, fontStyle: "italic" }]}>
+            <Text style={[styles.rowMeta, { color: theme.textMuted }]}>
               הערה: {item.review_note}
             </Text>
           ) : null}
@@ -421,7 +421,7 @@ function PartnerCard({
             <Text style={[styles.inactiveTag, { color: theme.textMuted }]}>לא פעיל</Text>
           ) : null}
         </View>
-        <ChevronRight size={18} color={theme.textMuted} />
+        <ChevronLeft size={18} color={theme.textMuted} />
       </View>
 
       {partner.partner_email ? (

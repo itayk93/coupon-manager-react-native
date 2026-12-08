@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, View, Platform } from 'react-native';
+import { palette } from '@/lib/theme';
 
 /** Confirmed-save feedback only. A failed or pending request never increments sequence. */
-export function SavedFeedback({ sequence, color = '#226953' }: { sequence: number; color?: string }) {
+export function SavedFeedback({ sequence, color = palette.success }: { sequence: number; color?: string }) {
   const fill = useRef(new Animated.Value(0)).current;
   const settle = useRef(new Animated.Value(1)).current;
   const [reduced, setReduced] = useState<boolean | null>(null);
@@ -37,7 +38,18 @@ export function SavedFeedback({ sequence, color = '#226953' }: { sequence: numbe
   return <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.box}>
     <Animated.View style={[styles.box, { transform: [{ scale: settle }] }]}>
       <View style={[styles.outline, { borderColor: color }]} />
-      <Animated.View style={[styles.disc, { backgroundColor: color, transform: [{ scale: fill }] }]} />
+      <Animated.View
+        style={[
+          styles.disc,
+          {
+            backgroundColor: color,
+            opacity: fill,
+            transform: [
+              { scale: fill.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) },
+            ],
+          },
+        ]}
+      />
       <Animated.View style={{ opacity: fill }}><View style={styles.check} /></Animated.View>
     </Animated.View>
   </View>;

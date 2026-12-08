@@ -77,7 +77,7 @@ export function CompanyFilterSheet({ visible, onClose, companies, selected, onSe
               <Image
                 source={getCompanyLogoSource(entry.name)}
                 style={styles.logo}
-                resizeMode="contain"
+                contentFit="contain"
               />
             </View>
             <Text numberOfLines={1} style={[styles.name, { color: theme.text }]}>

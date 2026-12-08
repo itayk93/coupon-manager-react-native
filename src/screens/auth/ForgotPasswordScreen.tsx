@@ -7,19 +7,19 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  SafeAreaView,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import * as Linking from "expo-linking";
-import { LinearGradient } from "expo-linear-gradient";
-import { ArrowRight, ChevronRight, KeyRound, Mail } from "lucide-react-native";
+import { Mail } from "lucide-react-native";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { useContentStyle } from "@/hooks/useResponsive";
-import { fonts, palette, radii } from "@/lib/theme";
+import { fonts, radii, shadows } from "@/lib/theme";
+import { rowStart } from "@/lib/rtl";
 import { notify } from "@/lib/notify";
 
 // Where the recovery link in the email lands. Without it Supabase falls back to
@@ -71,13 +71,7 @@ export function ForgotPasswordScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <LinearGradient
-        colors={["#e8f2fd", "#f5f6fd", "#f5f6fd"]}
-        locations={[0, 0.45, 1]}
-        style={StyleSheet.absoluteFill}
-      />
-
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={styles.keyboardView}
@@ -92,12 +86,7 @@ export function ForgotPasswordScreen() {
           </View>
 
           <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-            <LinearGradient
-              colors={[palette.primary, palette.primaryLight]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.cardRule}
-            />
+            <View style={[styles.cardRule, { backgroundColor: theme.primary }]} />
 
             <Text style={[styles.title, { color: theme.text }]}>שחזור סיסמה</Text>
             <Text style={[styles.subtitle, { color: theme.textMuted }]}>
@@ -107,46 +96,47 @@ export function ForgotPasswordScreen() {
             </Text>
 
             {sent ? (
-              <Pressable onPress={() => router.push("/(auth)/login")}>
-                <LinearGradient
-                  colors={[palette.primary, palette.primaryDeep]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.submit}
-                >
-                  <Text style={styles.submitText}>חזרה להתחברות</Text>
-                </LinearGradient>
-              </Pressable>
+              <Button
+                title="חזרה להתחברות"
+                onPress={() => router.push("/(auth)/login")}
+                size="lg"
+                style={styles.submit}
+              />
             ) : (
               <>
                 <Input
                   label="אימייל"
                   placeholder="you@example.com"
                   keyboardType="email-address"
+                  inputMode="email"
                   autoCapitalize="none"
+                  autoCorrect={false}
+                  spellCheck={false}
+                  autoComplete="email"
                   value={email}
                   onChangeText={setEmail}
                   error={error}
                   icon={<Mail size={18} color={theme.textSubtle} />}
                 />
 
-                <Pressable onPress={handleReset} disabled={loading}>
-                  <LinearGradient
-                    colors={[palette.primary, palette.primaryDeep]}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={styles.submit}
-                  >
-                    <Text style={styles.submitText}>
-                      {loading ? "שולח..." : "שליחת קישור"}
-                    </Text>
-                  </LinearGradient>
-                </Pressable>
+                <Button
+                  title="שליחת קישור"
+                  onPress={handleReset}
+                  disabled={loading}
+                  loading={loading}
+                  size="lg"
+                  style={styles.submit}
+                />
               </>
             )}
 
             <View style={styles.footerRow}>
-              <Pressable onPress={() => router.back()}>
+              <Pressable
+                onPress={() => router.back()}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="חזרה"
+              >
                 <Text style={[styles.link, { color: theme.primary }]}>חזרה</Text>
               </Pressable>
               <Text style={[styles.footerText, { color: theme.textMuted }]}>נזכרתם בסיסמה?</Text>
@@ -177,14 +167,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 28,
     paddingVertical: 32,
     overflow: "hidden",
-    boxShadow: "0px 20px 50px rgba(16, 24, 40, 0.18)",
-    elevation: 8,
+    ...shadows.lifted,
   },
-  cardRule: { position: "absolute", top: 0, left: 0, right: 0, height: 4 },
+  cardRule: { position: "absolute", top: 0, left: 0, right: 0, height: 3 },
   title: {
     fontFamily: fonts.display,
     fontSize: 24,
-    fontWeight: "800",
+    fontWeight: "700",
     textAlign: "center",
     marginBottom: 4,
   },
@@ -195,20 +184,11 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   submit: {
-    height: 48,
-    borderRadius: radii.lg,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  submitText: {
-    fontFamily: fonts.bodyBold,
-    color: "#ffffff",
-    fontSize: 15,
-    fontWeight: "700",
+    width: "100%",
   },
   link: { fontFamily: fonts.bodyBold, fontSize: 13, fontWeight: "600" },
   footerRow: {
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     justifyContent: "center",
     alignItems: "center",
     marginTop: 22,

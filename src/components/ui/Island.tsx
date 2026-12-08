@@ -5,6 +5,7 @@ import { MascotAnimation, type MascotState } from "@/components/ui/MascotAnimati
 import { initialWindowMetrics, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Sparkles } from "lucide-react-native";
 import { useAppTheme } from "@/contexts/ThemeContext";
+import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { fonts } from "@/lib/theme";
 import { pushToast } from "@/components/ui/Toast";
 
@@ -144,6 +145,7 @@ const useNativeDriver = false; // width/height/color cannot use the native drive
 function LiteIslandHost() {
   const { theme } = useAppTheme();
   const insets = useSafeAreaInsets();
+  const reduceMotion = useReduceMotion();
   const [island, setIsland] = React.useState<IslandPayload | null>(null);
   const grow = React.useRef(new Animated.Value(0)).current;
   const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -151,17 +153,26 @@ function LiteIslandHost() {
 
   const close = React.useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
-    Animated.timing(grow, { toValue: 0, duration: 260, easing: Easing.in(Easing.cubic), useNativeDriver })
+    if (reduceMotion) {
+      grow.setValue(0);
+      setIsland(null);
+      return;
+    }
+    Animated.timing(grow, { toValue: 0, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver })
       .start(({ finished }) => finished && setIsland(null));
-  }, [grow]);
+  }, [grow, reduceMotion]);
 
   React.useEffect(() => {
     listener = (next) => {
       if (timer.current) clearTimeout(timer.current);
       grow.stopAnimation();
-      grow.setValue(0);
       setIsland(next);
-      Animated.spring(grow, { toValue: 1, damping: 16, stiffness: 170, mass: 0.9, useNativeDriver }).start();
+      if (reduceMotion) {
+        grow.setValue(1);
+      } else {
+        grow.setValue(0);
+        Animated.spring(grow, { toValue: 1, damping: 16, stiffness: 170, mass: 0.9, useNativeDriver }).start();
+      }
       timer.current = setTimeout(close, LITE_HOLD_MS);
       AccessibilityInfo.announceForAccessibility([next.title, next.message].filter(Boolean).join(". "));
     };
@@ -169,7 +180,7 @@ function LiteIslandHost() {
       listener = null;
       if (timer.current) clearTimeout(timer.current);
     };
-  }, [grow, close]);
+  }, [grow, close, reduceMotion]);
 
   const width = cardWidth || 360;
   return (

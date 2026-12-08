@@ -27,7 +27,7 @@ export function BrandMark({ width, style }: Props) {
     <Image
       source={SOURCE}
       accessibilityLabel="קופון מאסטר"
-      resizeMode="contain"
+      contentFit="contain"
       style={[styles.mark, wordmarkBox(width), style]}
     />
   );

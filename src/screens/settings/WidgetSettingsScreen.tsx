@@ -8,6 +8,7 @@ import {
   Pressable,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";
 import { ChevronDown, ChevronUp, LayoutGrid, Minus, Plus } from "lucide-react-native";
 import { Header } from "@/components/ui/Header";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -34,6 +35,7 @@ function WidgetLoadingState() {
 }
 
 export function WidgetSettingsScreen() {
+  const router = useRouter();
   const { theme } = useAppTheme();
   const contentStyle = useContentStyle("reading");
   const { isAdmin } = useAuth();
@@ -109,7 +111,7 @@ export function WidgetSettingsScreen() {
   if (isLoading) {
     return (
       <SafeAreaView edges={[]} style={[styles.screen, { backgroundColor: theme.background }]}>
-        <Header title="ווידג'ט מסך הבית" />
+        <Header title="ווידג'ט מסך הבית" showBack onBack={() => router.back()} />
         <WidgetLoadingState />
       </SafeAreaView>
     );
@@ -117,7 +119,7 @@ export function WidgetSettingsScreen() {
 
   return (
     <SafeAreaView edges={[]} style={[styles.screen, { backgroundColor: theme.background }]}>
-      <Header title="ווידג'ט מסך הבית" />
+      <Header title="ווידג'ט מסך הבית" showBack onBack={() => router.back()} />
 
       <ScrollView contentContainerStyle={[styles.content, contentStyle]}>
         <WidgetSetupGuide theme={theme} />

@@ -69,6 +69,14 @@ const BY_TYPE: Record<Exclude<NotificationTypeId, 'expiry'>, NotificationIconKey
   weekly_pick: 'expiry-week',
   unrecorded_usage: 'balance-updated',
   usage_detected: 'balance-updated',
+  quest_completed: 'coupon-milestone',
+  badge_unlocked: 'coupon-milestone',
+  level_up: 'coupon-milestone',
+  streak_extended: 'coupon-milestone',
+  streak_at_risk: 'expiry-week',
+  challenge_received: 'share-received',
+  challenge_accepted: 'share-received',
+  challenge_completed: 'coupon-milestone',
 };
 
 export function iconKeyFor(type: NotificationTypeId, days?: number): NotificationIconKey {

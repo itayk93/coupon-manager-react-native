@@ -1,4 +1,5 @@
 import "@/lib/widgetBackgroundTask";
+import "@/lib/widgetNotificationTask";
 import { useEffect, useState } from "react";
 import {
   I18nManager,
@@ -30,7 +31,6 @@ import {
   Heebo_700Bold,
   Heebo_800ExtraBold,
 } from "@expo-google-fonts/heebo";
-import { Outfit_600SemiBold, Outfit_800ExtraBold } from "@expo-google-fonts/outfit";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BiometricGate } from "@/components/layout/BiometricGate";
 import { UpdateGate } from "@/components/layout/UpdateGate";
@@ -63,6 +63,7 @@ import { useWebAppUpdate } from "@/hooks/useWebAppUpdate";
 import { usePendingOnboardingCoupon } from "@/hooks/usePendingOnboardingCoupon";
 import { ThemeProvider as AppThemeProvider, useAppTheme } from "@/contexts/ThemeContext";
 import { fonts, DESKTOP_FRAME_WIDTH, DESKTOP_WEB_MIN_WIDTH } from "@/lib/theme";
+import { rowStart } from "@/lib/rtl";
 import { peekSharedImport } from "coupon-widget";
 
 // Hebrew RTL must be enabled before the first layout pass, so this runs at
@@ -184,15 +185,12 @@ function RootLayoutNav() {
     try { rememberWebLaunch(window.localStorage); } catch { /* Private browsing can deny access. */ }
   }, []);
 
-  // Heebo carries the Hebrew body text; Outfit is the Latin display face used
-  // for headings and figures in the redesign.
+  // Heebo is the sole interface and display font across the app.
   const [fontsLoaded, fontError] = useFonts({
     Heebo_400Regular,
     Heebo_500Medium,
     Heebo_700Bold,
     Heebo_800ExtraBold,
-    Outfit_600SemiBold,
-    Outfit_800ExtraBold,
   });
 
   // A font failure — or a native font module that never settles its promise at
@@ -368,7 +366,7 @@ const styles = StyleSheet.create({
   // both start from.
   shellRow: {
     flex: 1,
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
   },
   mainColumn: {
     flex: 1,

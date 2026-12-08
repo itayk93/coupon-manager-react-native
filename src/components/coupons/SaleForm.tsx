@@ -79,17 +79,31 @@ export function SaleForm({ busy, submitTitle, initialEmail = "", onSubmit }: {
   };
 
   return <View style={styles.form}>
-    <Input label="בכמה מכרתי" value={price} onChangeText={setPrice} keyboardType="decimal-pad" error={error} />
+    <Input
+      label="בכמה מכרתי"
+      value={price}
+      onChangeText={setPrice}
+      keyboardType="decimal-pad"
+      inputMode="decimal"
+      error={error}
+    />
     <View>
       <Input
         label="שם מלא (רשות)"
+        autoComplete="name"
         value={name}
         onChangeText={(text) => { setName(text); setPicked(false); }}
       />
       {suggestions.length > 0 ? (
         <View style={[styles.suggestions, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           {suggestions.map((c) => (
-            <Pressable key={c.name} onPress={() => pick(c)} style={styles.suggestion}>
+            <Pressable
+              key={c.name}
+              onPress={() => pick(c)}
+              accessibilityRole="button"
+              accessibilityLabel={`בחירת ${c.name}`}
+              style={styles.suggestion}
+            >
               <Text style={[styles.suggestionName, { color: theme.text }]}>{c.name}</Text>
               {c.phone || c.email ? (
                 <Text style={[styles.suggestionMeta, { color: theme.textMuted }]}>
@@ -101,8 +115,25 @@ export function SaleForm({ busy, submitTitle, initialEmail = "", onSubmit }: {
         </View>
       ) : null}
     </View>
-    <Input label="טלפון (רשות)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
-    <Input label="אימייל (רשות)" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" />
+    <Input
+      label="טלפון (רשות)"
+      value={phone}
+      onChangeText={setPhone}
+      keyboardType="phone-pad"
+      inputMode="tel"
+      autoComplete="tel"
+    />
+    <Input
+      label="אימייל (רשות)"
+      value={email}
+      onChangeText={setEmail}
+      keyboardType="email-address"
+      inputMode="email"
+      autoComplete="email"
+      autoCapitalize="none"
+      autoCorrect={false}
+      spellCheck={false}
+    />
     <Button title={submitTitle} onPress={submit} loading={busy} disabled={busy} />
   </View>;
 }

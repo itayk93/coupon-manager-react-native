@@ -364,6 +364,15 @@ export async function setupCouponBackend(
         return;
       }
 
+      if (action === "list_sales") {
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ data: [] }),
+        });
+        return;
+      }
+
       await route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -528,6 +537,48 @@ export async function setupCouponBackend(
         contentType: "application/json",
         body: JSON.stringify(mapped),
       });
+      return;
+    }
+
+    if (pathname === "/rest/v1/monthly_summaries") {
+      if (method === "GET") {
+        const parts = new Intl.DateTimeFormat("en-CA", {
+          timeZone: "Asia/Jerusalem",
+          year: "numeric",
+          month: "2-digit",
+        }).formatToParts(new Date());
+        const year = Number(parts.find((p) => p.type === "year")!.value);
+        const month = Number(parts.find((p) => p.type === "month")!.value);
+        const prevYm =
+          month === 1 ? `${year - 1}-12` : `${year}-${String(month - 1).padStart(2, "0")}`;
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify([
+            {
+              id: 1,
+              user_id: fixture.legacyUser.id,
+              month: prevYm,
+              saved: 0,
+              gifts_used: 0,
+              lost_value: 0,
+              lost_count: 0,
+              usage_count: 0,
+              one_time_count: 0,
+              missing_cost_count: 0,
+              rescued_count: 0,
+              top_company: null,
+              top_coupon_name: null,
+              previous_saved: 0,
+              definition_version: 1,
+              computed_at: new Date().toISOString(),
+              seen_at: new Date().toISOString(),
+            },
+          ]),
+        });
+        return;
+      }
+      await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
       return;
     }
 

@@ -10,7 +10,8 @@ import {
 import { PressableScale } from "./PressableScale";
 import * as Haptics from "expo-haptics";
 import { useAppTheme } from "@/contexts/ThemeContext";
-import { fonts, shadows } from "@/lib/theme";
+import { fonts, radii, shadows } from "@/lib/theme";
+import { rowStart } from "@/lib/rtl";
 
 type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger" | "warning";
 type ButtonSize = "sm" | "md" | "lg";
@@ -25,6 +26,7 @@ type ButtonProps = {
   icon?: React.ReactNode;
   style?: ViewStyle;
   textStyle?: TextStyle;
+  testID?: string;
 };
 
 export function Button({
@@ -37,6 +39,7 @@ export function Button({
   icon,
   style,
   textStyle,
+  testID,
 }: ButtonProps) {
   const { theme } = useAppTheme();
 
@@ -70,10 +73,11 @@ export function Button({
     if (disabled) return theme.textSubtle;
     switch (variant) {
       case "primary":
-      case "secondary":
       case "danger":
-      case "warning":
         return "#ffffff";
+      case "secondary":
+      case "warning":
+        return theme.text;
       case "outline":
         return theme.label;
       case "ghost":
@@ -84,12 +88,12 @@ export function Button({
   const getPadding = () => {
     switch (size) {
       case "sm":
-        return { minHeight: 40, paddingVertical: 8, paddingHorizontal: 16, borderRadius: 11 };
+        return { minHeight: 44, paddingVertical: 8, paddingHorizontal: 16, borderRadius: radii.md };
       case "lg":
-        return { minHeight: 48, paddingVertical: 12, paddingHorizontal: 24, borderRadius: 12 };
+        return { minHeight: 48, paddingVertical: 12, paddingHorizontal: 24, borderRadius: radii.lg };
       case "md":
       default:
-        return { minHeight: 46, paddingVertical: 10, paddingHorizontal: 18, borderRadius: 12 };
+        return { minHeight: 46, paddingVertical: 10, paddingHorizontal: 18, borderRadius: radii.lg };
     }
   };
 
@@ -110,9 +114,13 @@ export function Button({
     // springs back, instead of TouchableOpacity's flat fade. Buttons are
     // small targets, so they dip slightly deeper than cards (0.96 vs 0.97).
     <PressableScale
+      testID={testID}
       scaleTo={0.96}
       onPress={handlePress}
       disabled={disabled || loading}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: disabled || loading, busy: loading }}
       style={[
         styles.base,
         getPadding(),
@@ -151,7 +159,7 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: {
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     alignItems: "center",
     justifyContent: "center",
     gap: 8,

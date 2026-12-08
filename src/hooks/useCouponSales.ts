@@ -34,7 +34,10 @@ export function useCouponSales() {
   const { user } = useAuth();
   return useQuery({
     queryKey: ["coupon_sales", user?.id],
-    queryFn: () => couponVault<CouponSale[]>({ action: "list_sales" }),
+    queryFn: async () => {
+      const rows = await couponVault<CouponSale[]>({ action: "list_sales" });
+      return Array.isArray(rows) ? rows : [];
+    },
     enabled: !!user,
   });
 }

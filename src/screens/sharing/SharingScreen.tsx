@@ -6,9 +6,9 @@ import {
   StyleSheet,
   ScrollView,
   Pressable,
-  Image,
   RefreshControl,
 } from "react-native";
+import { Image } from "expo-image";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Plus, Trash2 } from "lucide-react-native";
@@ -139,6 +139,9 @@ export function SharingScreen() {
         <View style={[styles.tabsRow, { backgroundColor: theme.surfaceAlt }]}>
           <Pressable
             onPress={() => setActiveTab("shared_with_me")}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: activeTab === "shared_with_me" }}
+            accessibilityLabel="קופונים ששותפו איתי"
             style={[
               styles.tab,
               {
@@ -169,6 +172,9 @@ export function SharingScreen() {
 
           <Pressable
             onPress={() => setActiveTab("my_shares")}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: activeTab === "my_shares" }}
+            accessibilityLabel="קופונים ששיתפתי"
             style={[
               styles.tab,
               {
@@ -258,7 +264,7 @@ export function SharingScreen() {
                           <Image
                             source={getCompanyLogoSource(item.coupon?.company)}
                             style={styles.shareLogo}
-                            resizeMode="contain"
+                            contentFit="contain"
                           />
                         </View>
                       </View>
@@ -347,6 +353,9 @@ export function SharingScreen() {
                       {item.status === "pending" || item.status === "accepted" ? (
                         <Pressable
                           onPress={() => handleRevoke(item.id, item.coupon?.company)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`ביטול שיתוף ${item.coupon?.company || ""}`}
+                          hitSlop={8}
                           style={styles.revokeBtn}
                         >
                           <Trash2 size={16} color={theme.danger} />
@@ -493,7 +502,7 @@ export function SharingScreen() {
                     <Image
                       source={getCompanyLogoSource(c.company)}
                       style={styles.selectLogo}
-                      resizeMode="contain"
+                      contentFit="contain"
                     />
                   </View>
                 </Pressable>

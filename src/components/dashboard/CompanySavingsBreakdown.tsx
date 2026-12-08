@@ -131,7 +131,7 @@ export function CompanySavingsBreakdown({ coupons }: CompanySavingsBreakdownProp
             <Text style={[styles.companyTitle, { color: theme.text }]}>
               {item.company}
             </Text>
-            <Image source={getCompanyLogoSource(item.company)} style={styles.companyLogo} resizeMode="contain" />
+            <Image source={getCompanyLogoSource(item.company)} style={styles.companyLogo} contentFit="contain" />
           </View>
         </Pressable>
       ))}
@@ -160,7 +160,7 @@ export function CompanySavingsBreakdown({ coupons }: CompanySavingsBreakdownProp
             <Image
               source={getCompanyLogoSource(selectedCompany.company)}
               style={styles.titleIcon}
-              resizeMode="contain"
+              contentFit="contain"
             />
           ) : undefined
         }

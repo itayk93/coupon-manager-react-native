@@ -9,8 +9,8 @@ import {
   Pressable,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useLocalSearchParams } from "expo-router";
-import { Bell, HelpCircle, Mail, Megaphone, MessageSquare, Smartphone, Clock, CalendarClock } from "lucide-react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { Bell, Check, HelpCircle, Mail, Megaphone, MessageSquare, Smartphone, Clock, CalendarClock, X } from "lucide-react-native";
 import {
   NOTIFICATION_TYPES,
   isTypeChannelOn,
@@ -139,8 +139,13 @@ function TypeCard({
           >
             <View style={styles.helpHeader}>
               <Text style={[styles.helpTitle, { color: theme.text }]}>{meta.label}</Text>
-              <Pressable onPress={() => setOpen(false)} hitSlop={10}>
-                <Text style={[styles.helpClose, { color: theme.textMuted }]}>✕</Text>
+              <Pressable
+                onPress={() => setOpen(false)}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel="סגירה"
+              >
+                <X size={18} color={theme.textMuted} />
               </Pressable>
             </View>
             <Text style={[styles.helpSample, { color: theme.textSecondary }]}>{meta.sample}</Text>
@@ -165,6 +170,7 @@ function TypeCard({
 }
 
 export function NotificationSettingsScreen() {
+  const router = useRouter();
   const { theme } = useAppTheme();
   const contentStyle = useContentStyle("reading");
   const { data: prefs, isLoading: prefsLoading } = useNotificationPreferences();
@@ -227,7 +233,7 @@ export function NotificationSettingsScreen() {
   if (prefsLoading || !prefs || marketing.isLoading) {
     return (
       <SafeAreaView edges={[]} style={[styles.screen, { backgroundColor: theme.background }]}>
-        <Header title="ההתראות שלי" />
+        <Header title="ההתראות שלי" showBack onBack={() => router.back()} />
         <KuponiLoading title="טוען את ההתראות שלך" subtitle="מתאים את ההעדפות לחשבון" />
       </SafeAreaView>
     );
@@ -310,7 +316,7 @@ export function NotificationSettingsScreen() {
 
   return (
     <SafeAreaView edges={[]} style={[styles.screen, { backgroundColor: theme.background }]}>
-      <Header title="ההתראות שלי" />
+      <Header title="ההתראות שלי" showBack onBack={() => router.back()} />
 
       <ScrollView contentContainerStyle={[styles.content, contentStyle]}>
         {unsubscribeMessage ? (
@@ -412,7 +418,7 @@ export function NotificationSettingsScreen() {
                     selected && { backgroundColor: theme.primary },
                   ]}
                 >
-                  {selected ? <Text style={styles.check}>✓</Text> : null}
+                  {selected ? <Check size={14} color="#ffffff" strokeWidth={3} /> : null}
                 </View>
                 <Text style={[styles.windowText, { color: theme.text }]}>{option.label}</Text>
               </Pressable>

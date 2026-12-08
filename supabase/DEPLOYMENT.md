@@ -147,3 +147,14 @@ select public.refresh_referral_progress();
 
 מיגרציות צריכות להיות ניתנות להרצה חוזרת: `create table if not exists`,
 `create or replace function`, ו-`drop policy if exists` לפני `create policy`.
+
+## Gamification Backend (`20261205180000_gamification.sql`)
+
+1. טעינת סביבה ודחיפת מיגרציה:
+   ```bash
+   source .env.supabase.local
+   supabase db push
+   ```
+2. וידוא ש-`pg_cron` פעיל (רצה משימה יומית `gamification-challenge-settle-daily` ב-`00:15 UTC` לסגירת אתגרים שבועיים).
+3. הדלקת הפיצ'ר בקליינט: שינוי `GAMIFICATION_BACKEND_ENABLED` ל-`true` ב-`src/hooks/useGamification.ts`.
+4. רולבק במקרה הצורך: הרצת `supabase/pending-migrations/20261205180001_gamification_rollback.sql` וכיבוי `GAMIFICATION_BACKEND_ENABLED`.

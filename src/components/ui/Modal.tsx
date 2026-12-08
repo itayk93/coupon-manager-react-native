@@ -11,15 +11,17 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
-  SafeAreaView,
   Animated,
   Easing,
   PanResponder,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { X } from "lucide-react-native";
 import { useAppTheme } from "@/contexts/ThemeContext";
+import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { useResponsive } from "@/hooks/useResponsive";
 import { fonts } from "@/lib/theme";
+import { rowEnd, rowStart } from "@/lib/rtl";
 
 type ModalProps = {
   visible: boolean;
@@ -73,6 +75,7 @@ export function Modal({
   if (visible) lastOpen.current = live;
   ({ title, subtitle, titleIcon, headerAction, children, footer } = visible ? live : lastOpen.current);
   const { theme } = useAppTheme();
+  const reduceMotion = useReduceMotion();
   // On an iPad a sheet the width of the screen is a wall. It becomes a card
   // that floats above the bottom edge instead, which is what iPadOS does with
   // a sheet of its own.
@@ -95,8 +98,8 @@ export function Modal({
     if (visible) setExpanded(false);
     Animated.timing(progress, {
       toValue: visible ? 1 : 0,
-      duration: visible ? 280 : 220,
-      easing: visible ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
+      duration: reduceMotion ? 0 : visible ? 280 : 220,
+      easing: Easing.out(Easing.cubic),
       useNativeDriver,
     }).start(({ finished }) => {
       if (finished && !visible) {
@@ -104,7 +107,7 @@ export function Modal({
         onClosedRef.current?.();
       }
     });
-  }, [visible, progress]);
+  }, [visible, progress, reduceMotion]);
 
   const drag = React.useRef(new Animated.Value(0)).current;
 
@@ -173,17 +176,20 @@ export function Modal({
       onRequestClose={() => { if (!dismissAiConsent()) onClose(); }}
     >
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={styles.backdrop}
       >
         <Animated.View style={[styles.scrim, { opacity: progress }]}>
           <Pressable
             style={styles.scrimTouch}
             onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel="סגירה"
           />
         </Animated.View>
 
         <Animated.View
+          accessibilityViewIsModal
           style={[
             styles.sheet,
             isTablet && styles.sheetTablet,
@@ -195,7 +201,7 @@ export function Modal({
             expandable && expanded ? { height: "97%" } : null,
           ]}
         >
-          <SafeAreaView style={expandable && expanded ? styles.stretched : undefined}>
+          <SafeAreaView edges={["bottom"]} style={expandable && expanded ? styles.stretched : undefined}>
             <View {...panResponder.panHandlers}>
               <View style={styles.handleContainer}>
                 <View style={[styles.handle, { backgroundColor: theme.border }]} />
@@ -206,6 +212,9 @@ export function Modal({
                   {headerAction ? headerAction : null}
                   <Pressable
                     onPress={onClose}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel="סגירה"
                     style={[
                       styles.closeButton,
                       { backgroundColor: theme.surfaceAlt },
@@ -246,7 +255,11 @@ export function Modal({
             </View>
 
             <ScrollView
-              style={[styles.body, expandable && expanded ? styles.stretched : null]}
+              style={[
+                styles.body,
+                expandable && expanded ? styles.stretched : null,
+                Platform.OS === "web" ? ({ overscrollBehavior: "contain" } as any) : null,
+              ]}
               contentContainerStyle={styles.bodyContent}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
@@ -323,7 +336,7 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   header: {
-    flexDirection: "row",
+    flexDirection: rowEnd,
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 20,
@@ -332,16 +345,17 @@ const styles = StyleSheet.create({
   },
   headerTitleContainer: {
     flex: 1,
+    minWidth: 0,
     alignItems: "flex-end",
     marginLeft: 12,
   },
   headerActionsGroup: {
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     alignItems: "center",
     gap: 8,
   },
   titleRow: {
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     alignItems: "center",
     justifyContent: "flex-start",
     gap: 8,
@@ -365,9 +379,9 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   closeButton: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: "center",
     justifyContent: "center",
   },

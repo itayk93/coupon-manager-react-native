@@ -145,7 +145,7 @@ export function InstallPrompt() {
         <Image
           source={{ uri: "/pwa-192x192.png" }}
           style={[styles.icon, { backgroundColor: theme.primaryTint }]}
-          resizeMode="contain"
+          contentFit="contain"
           accessibilityLabel="קופון מאסטר"
         />
 

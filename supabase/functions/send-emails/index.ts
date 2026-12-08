@@ -186,7 +186,7 @@ async function handleUpdateSummary(
 
   const result = await sendEmailDetailed(
     user.email,
-    `סיכום עדכון Multipass יומי${runDate ? ` — ${runDate}` : ''}`,
+    `סיכום עדכון אוטומטי יומי${runDate ? ` — ${runDate}` : ''}`,
     multipassSummaryEmailHtml({
       firstName: user.first_name || '',
       runDate,

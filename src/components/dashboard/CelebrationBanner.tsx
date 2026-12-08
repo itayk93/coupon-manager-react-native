@@ -60,7 +60,7 @@ export function CelebrationBanner() {
       accessibilityLabel={`${scene.text}. מעבר לפירוט`}
       style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
     >
-      <Image source={source} style={styles.scene} accessible={false} resizeMode="cover" />
+      <Image source={source} style={styles.scene} accessible={false} contentFit="cover" />
       <View style={styles.copy}>
         <Text accessibilityLiveRegion="polite" style={[styles.title, { color: theme.text }]}>
           {scene.text}

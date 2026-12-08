@@ -518,6 +518,8 @@ export function useRecordUsage() {
       if (data.fullyUsed) {
         notifyEvent("coupon_finished", { couponId: variables.couponId });
         await celebrateRedemption(queryClient, variables.couponId, variables.usedAmount);
+      } else {
+        notifyEvent("wallet_changed", { couponId: variables.couponId });
       }
       queryClient.invalidateQueries({ queryKey: ["coupon_usage", variables.couponId] });
       queryClient.invalidateQueries({ queryKey: ["coupon_usage_stats"] });
@@ -556,6 +558,8 @@ export function useRecordUsage() {
         notifyEvent("coupon_finished", { couponId: variables.couponId });
         const rescued = variables.usages.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
         await celebrateRedemption(queryClient, variables.couponId, rescued);
+      } else {
+        notifyEvent("wallet_changed", { couponId: variables.couponId });
       }
       queryClient.invalidateQueries({ queryKey: ["coupon_usage", variables.couponId] });
       queryClient.invalidateQueries({ queryKey: ["coupon_usage_stats"] });
@@ -601,6 +605,7 @@ export function useDeleteTransactionRecord() {
         couponId: variables.couponId,
         metadata: { source: variables.sourceTable },
       });
+      notifyEvent("wallet_changed", { couponId: variables.couponId });
       queryClient.invalidateQueries({ queryKey: ["coupon_usage", variables.couponId] });
       queryClient.invalidateQueries({ queryKey: ["coupon_usage_stats"] });
       queryClient.invalidateQueries({ queryKey: ["coupons"] });

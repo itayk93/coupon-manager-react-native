@@ -5,6 +5,8 @@ import {
   StyleSheet,
   ScrollView,
   Pressable,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
@@ -18,7 +20,8 @@ import { useProfile, useUpdateProfile } from "@/hooks/useProfile";
 import { supabase } from "@/integrations/supabase/client";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { useContentStyle } from "@/hooks/useResponsive";
-import { fonts, radii, shadows } from "@/lib/theme";
+import { fonts, radii } from "@/lib/theme";
+import { rowStart } from "@/lib/rtl";
 import { notify } from "@/lib/notify";
 import { linkSocialProvider, SocialProvider } from "@/lib/socialAuth";
 import { Modal } from "@/components/ui/Modal";
@@ -166,22 +169,28 @@ export function ProfileScreen() {
     <SafeAreaView edges={[]} style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <Header title="פרופיל אישי" showBack onBack={() => router.back()} />
 
-      <ScrollView
+      <KeyboardAvoidingView
         style={styles.container}
-        contentContainerStyle={[styles.scrollContent, contentStyle]}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
+        <ScrollView
+          style={styles.container}
+          contentContainerStyle={[styles.scrollContent, contentStyle]}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
         <Pressable
           onPress={() => setAvatarPickerOpen(true)}
           accessibilityRole="button"
           accessibilityLabel="החלפת תמונת פרופיל"
           style={styles.avatarSection}
         >
-          <View style={[styles.editAvatarBadge, { backgroundColor: theme.primary }]}>
-            <Camera size={16} color="#FFFFFF" />
+          <View style={styles.avatarWrap}>
+            <ProfileAvatar value={profile?.profile_image} size={96} />
+            <View style={[styles.editAvatarBadge, { backgroundColor: theme.primary }]}>
+              <Camera size={16} color="#FFFFFF" />
+            </View>
           </View>
-          <ProfileAvatar value={profile?.profile_image} size={96} />
           <Text style={[styles.avatarTitle, { color: theme.text }]}>תמונת פרופיל</Text>
           <Text style={[styles.avatarHint, { color: theme.textMuted }]}>לחצו כדי לבחור דמות או להעלות תמונה</Text>
         </Pressable>
@@ -210,11 +219,11 @@ export function ProfileScreen() {
             icon={<Mail size={16} color={theme.textMuted} />}
           />
 
-          {/* row-reverse puts the first child on the right, where Hebrew starts. */}
           <View style={styles.row}>
             <View style={styles.halfCol}>
               <Input
                 label="שם פרטי"
+                autoComplete="given-name"
                 value={firstName}
                 onChangeText={setFirstName}
               />
@@ -222,6 +231,7 @@ export function ProfileScreen() {
             <View style={styles.halfCol}>
               <Input
                 label="שם משפחה"
+                autoComplete="family-name"
                 value={lastName}
                 onChangeText={setLastName}
               />
@@ -256,6 +266,7 @@ export function ProfileScreen() {
           <Input
             label="סיסמה חדשה"
             isPassword
+            autoComplete="new-password"
             value={newPassword}
             onChangeText={setNewPassword}
           />
@@ -263,6 +274,7 @@ export function ProfileScreen() {
           <Input
             label="אימות סיסמה חדשה"
             isPassword
+            autoComplete="new-password"
             value={confirmPassword}
             onChangeText={setConfirmPassword}
           />
@@ -296,19 +308,25 @@ export function ProfileScreen() {
                 key={provider}
                 disabled={linked || linkingProvider !== null}
                 onPress={() => handleLinkProvider(provider)}
+                accessibilityRole="button"
+                accessibilityLabel={linked ? `${label} מחובר` : `חיבור חשבון ${label}`}
+                accessibilityState={{ disabled: linked || linkingProvider !== null }}
                 style={[
                   styles.connectionButton,
                   { borderColor: theme.inputBorder },
-                  linked && styles.connectionButtonLinked,
+                  linked && {
+                    backgroundColor: theme.successBg,
+                    borderColor: theme.success,
+                  },
                 ]}
               >
                 <Text
                   style={[
                     styles.connectionStatus,
-                    { color: linked ? "#047857" : theme.primary },
+                    { color: linked ? theme.successText : theme.primary },
                   ]}
                 >
-                  {linked ? "מחובר" : linkingProvider === provider ? "מתחבר..." : "חיבור"}
+                  {linked ? "מחובר" : linkingProvider === provider ? "מתחבר…" : "חיבור"}
                 </Text>
                 <Text style={[styles.connectionLabel, { color: theme.text }]}>{label}</Text>
               </Pressable>
@@ -322,18 +340,19 @@ export function ProfileScreen() {
             style={[
               styles.adminBox,
               {
-                backgroundColor: "rgba(16, 185, 129, 0.12)",
-                borderColor: "rgba(16, 185, 129, 0.3)",
+                backgroundColor: theme.successBg,
+                borderColor: theme.success,
               },
             ]}
           >
-            <Shield size={20} color={theme.primary} />
-            <Text style={[styles.adminBoxText, { color: theme.primary }]}>
+            <Shield size={20} color={theme.successText} />
+            <Text style={[styles.adminBoxText, { color: theme.successText }]}>
               לחשבון זה יש הרשאות מנהל מערכת (Admin)
             </Text>
           </View>
         ) : null}
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
 
       <Modal
         visible={avatarPickerOpen}
@@ -344,10 +363,12 @@ export function ProfileScreen() {
         <Pressable
           onPress={pickProfileImage}
           disabled={avatarLoading}
+          accessibilityRole="button"
+          accessibilityLabel="העלאת תמונת פרופיל מהגלריה"
           style={[styles.uploadButton, { borderColor: theme.primary, backgroundColor: theme.primaryTint }]}
         >
           <Text style={[styles.uploadButtonText, { color: theme.primary }]}>
-            {avatarLoading ? "מעלה תמונה..." : "העלאה מהגלריה"}
+            {avatarLoading ? "מעלה תמונה…" : "העלאה מהגלריה"}
           </Text>
           <Camera size={20} color={theme.primary} />
         </Pressable>
@@ -393,13 +414,14 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingBottom: 40,
   },
-  avatarSection: { alignItems: "center", marginBottom: 18, position: "relative" },
-  editAvatarBadge: { position: "absolute", zIndex: 2, top: 66, marginLeft: 68, width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", borderWidth: 3, borderColor: "#FFFFFF" },
-  avatarTitle: { fontFamily: fonts.display, fontSize: 17, fontWeight: "800", marginTop: 10 },
+  avatarSection: { alignItems: "center", marginBottom: 18 },
+  avatarWrap: { position: "relative", width: 96, height: 96 },
+  editAvatarBadge: { position: "absolute", zIndex: 2, bottom: 0, left: 0, width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", borderWidth: 3, borderColor: "#FFFFFF" },
+  avatarTitle: { fontFamily: fonts.display, fontSize: 17, fontWeight: "700", marginTop: 10 },
   avatarHint: { fontFamily: fonts.body, fontSize: 13, marginTop: 2 },
-  uploadButton: { minHeight: 52, borderRadius: radii.lg, borderWidth: 1, flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 8, marginBottom: 18 },
+  uploadButton: { minHeight: 52, borderRadius: radii.lg, borderWidth: 1, flexDirection: rowStart, alignItems: "center", justifyContent: "center", gap: 8, marginBottom: 18 },
   uploadButtonText: { fontFamily: fonts.bodyBold, fontSize: 15, fontWeight: "700" },
-  avatarGrid: { flexDirection: "row-reverse", flexWrap: "wrap", justifyContent: "space-between", gap: 10 },
+  avatarGrid: { flexDirection: rowStart, flexWrap: "wrap", justifyContent: "space-between", gap: 10 },
   avatarOption: { width: "21%", alignItems: "center", padding: 4, borderRadius: 40, borderWidth: 3, position: "relative" },
   selectedBadge: { position: "absolute", left: 0, bottom: 2, width: 21, height: 21, borderRadius: 11, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "#FFFFFF" },
   card: {
@@ -409,7 +431,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   cardHeader: {
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: 14,
@@ -417,10 +439,10 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontFamily: fonts.display,
     fontSize: 16,
-    fontWeight: "800",
+    fontWeight: "700",
   },
   row: {
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     gap: 10,
   },
   halfCol: {
@@ -429,7 +451,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   adminBox: {
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
@@ -439,6 +461,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   adminBoxText: {
+    fontFamily: fonts.bodyBold,
     fontSize: 13,
     fontWeight: "700",
   },
@@ -458,10 +481,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-  },
-  connectionButtonLinked: {
-    backgroundColor: "rgba(16, 185, 129, 0.10)",
-    borderColor: "rgba(16, 185, 129, 0.35)",
   },
   connectionLabel: {
     fontFamily: fonts.bodyBold,

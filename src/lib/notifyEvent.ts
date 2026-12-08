@@ -14,7 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
  * error on top of a successful action.
  */
 export function notifyEvent(
-  event: "share_received" | "coupon_finished",
+  event: "share_received" | "coupon_finished" | "wallet_changed",
   payload: { couponId: number; recipientEmail?: string },
 ): void {
   void (async () => {

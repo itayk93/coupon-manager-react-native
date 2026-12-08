@@ -16,24 +16,24 @@ export const palette = {
   primaryMuted: "rgba(31, 111, 209, 0.12)",
 
   secondary: "#5b9bd8",
-  accent: "#7c3aed",
+  accent: "#154a8f",
   info: "#154a8f",
   coral: "#e76f51",
   coralBg: "#fff0eb",
   coralBorder: "#f7c2b3",
 
-  success: "#16a34a",
+  success: "#15803d",
   successBg: "#dcfce7",
   successText: "#15803d",
   warning: "#f59e0b",
   warningBg: "#fef3c7",
-  warningText: "#b45309",
+  warningText: "#92400e",
   danger: "#dc2626",
   dangerBg: "#fee2e2",
   dangerBorder: "#fecaca",
   dangerText: "#b91c1c",
   neutralBg: "#f3f4f6",
-  neutralText: "#6b7280",
+  neutralText: "#475467",
 
   // Light surfaces
   lightShell: "#eeece5",
@@ -42,34 +42,53 @@ export const palette = {
   // Alpha borders (ink at low opacity), not solid hex: they take on whatever
   // surface sits behind them instead of looking like a grey outline on tints.
   lightCardBorder: "rgba(16, 24, 40, 0.08)",
-  lightSurface: "#f2f3fd",
+  lightSurface: "#f2f3f7",
   lightSurfaceAlt: "#eef0f3",
   lightTrack: "#f0f1f6",
   lightDivider: "#f0f1f4",
-  lightInput: "#f4f5fd",
+  lightInput: "#f5f6f8",
   lightInputBorder: "rgba(16, 24, 40, 0.16)",
   lightText: "#101828",
-  lightTextSecondary: "#475467",
-  lightTextMuted: "#667085",
-  lightTextSubtle: "#98a2b3",
+  lightTextSecondary: "#344054",
+  lightTextMuted: "#525c6f",
+  lightTextSubtle: "#5c667a",
   lightLabel: "#344054",
-
-  // The app chrome is intentionally dark in both modes
-  headerBg: "#15202e",
 
   white: "#ffffff",
   black: "#000000",
   transparent: "transparent",
 };
 
+/** 4px spacing scale. */
+export const spacing = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20,
+  xxl: 24,
+  xxxl: 32,
+} as const;
+
 /** Display face for headings/figures; body face for everything else. */
 export const fonts = {
-  display: Platform.select({ web: "Heebo, sans-serif", default: "Heebo_800ExtraBold" }) as string,
+  display: Platform.select({ web: "Heebo, sans-serif", default: "Heebo_700Bold" }) as string,
   displaySemi: Platform.select({ web: "Heebo, sans-serif", default: "Heebo_700Bold" }) as string,
   body: Platform.select({ web: "Heebo, sans-serif", default: "Heebo_400Regular" }) as string,
   bodyMedium: Platform.select({ web: "Heebo, sans-serif", default: "Heebo_500Medium" }) as string,
   bodyBold: Platform.select({ web: "Heebo, sans-serif", default: "Heebo_700Bold" }) as string,
 };
+
+/** Semantic typography roles (minimum 11pt floor). */
+export const typeScale = {
+  display: { fontSize: 28, lineHeight: 36 },
+  title: { fontSize: 22, lineHeight: 28 },
+  heading: { fontSize: 18, lineHeight: 24 },
+  body: { fontSize: 15, lineHeight: 22 },
+  label: { fontSize: 13, lineHeight: 18 },
+  caption: { fontSize: 12, lineHeight: 16 },
+  micro: { fontSize: 11, lineHeight: 15 },
+} as const;
 
 // On desktop web the app renders inside a fixed phone-width frame (see
 // app/_layout.tsx). Layout code must size against this, not the browser window,
@@ -79,13 +98,13 @@ export const DESKTOP_WEB_MIN_WIDTH = 480;
 
 export const radii = {
   sm: 8,
-  md: 11,
+  md: 12,
   lg: 12,
-  xl: 14,
+  xl: 16,
   card: 16,
-  cardLg: 18,
+  cardLg: 16,
   hero: 20,
-  sheet: 22,
+  sheet: 24,
   pill: 999,
 };
 
@@ -107,7 +126,6 @@ export function getTheme(_mode: ThemeMode) {
     divider: palette.lightDivider,
     inputBg: palette.lightInput,
     inputBorder: palette.lightInputBorder,
-    headerBg: palette.headerBg,
 
     text: palette.lightText,
     textSecondary: palette.lightTextSecondary,
@@ -158,8 +176,8 @@ export const shadows = {
     elevation: 4,
   },
   brand: {
-    boxShadow: "0px 8px 18px rgba(31, 111, 209, 0.32)",
-    elevation: 6,
+    boxShadow: "0px 4px 12px rgba(16, 24, 40, 0.14)",
+    elevation: 4,
   },
 };
 

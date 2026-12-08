@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
-import Animated, { FadeIn, FadeOut, useReducedMotion, ZoomIn } from "react-native-reanimated";
+import Animated, { FadeIn, FadeInDown, FadeOut, useReducedMotion } from "react-native-reanimated";
 import { Confetti } from "@/components/onboarding/Celebration";
 import { IlsAmount } from "@/components/ui/IlsAmount";
 import { Kuponi, type KuponiState } from "@/components/ui/Kuponi";
@@ -70,7 +70,7 @@ export function CelebrationOverlay({
         accessibilityLabel={[title, amountCaption, amount > 0 ? `${amount} שקלים` : null, subtitle]
           .filter(Boolean)
           .join(". ")}
-        entering={reduceMotion ? FadeIn : ZoomIn.springify().damping(14)}
+        entering={reduceMotion ? FadeIn : FadeInDown.duration(240)}
         style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
       >
         <Kuponi

@@ -17,12 +17,15 @@ import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import { Check, Copy, ExternalLink, Pencil, ReceiptText, X } from "lucide-react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DecryptedCoupon } from "@/hooks/useCoupons";
 import { useCouponViewTracking } from "@/hooks/useCouponViewTracking";
 import { getCompanyColor, getCompanyLogoSource, getContrastText } from "@/lib/companyLogos";
 import { useAppTheme } from "@/contexts/ThemeContext";
+import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { useResponsive } from "@/hooks/useResponsive";
 import { fonts, radii } from "@/lib/theme";
+import { rowStart } from "@/lib/rtl";
 import { notify } from "@/lib/notify";
 import { useHoldAction } from "@/hooks/useHoldAction";
 import { QuickUsageModal } from "@/components/dashboard/QuickUsageModal";
@@ -99,6 +102,8 @@ type CompanySheetProps = {
  */
 export function CompanySheet({ company, coupons, onClose }: CompanySheetProps) {
   const { theme } = useAppTheme();
+  const reduceMotion = useReduceMotion();
+  const insets = useSafeAreaInsets();
   const { isTablet } = useResponsive();
   const router = useRouter();
   const { markCompanyViewed, markCodeViewed } = useCouponViewTracking();
@@ -122,8 +127,8 @@ export function CompanySheet({ company, coupons, onClose }: CompanySheetProps) {
     if (visible) setMounted(true);
     Animated.timing(progress, {
       toValue: visible ? 1 : 0,
-      duration: visible ? 280 : 220,
-      easing: visible ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
+      duration: reduceMotion ? 0 : visible ? 280 : 220,
+      easing: Easing.out(Easing.cubic),
       useNativeDriver,
     }).start(({ finished }) => {
       if (finished && !visible) {
@@ -131,7 +136,7 @@ export function CompanySheet({ company, coupons, onClose }: CompanySheetProps) {
         setOpenCode(null);
       }
     });
-  }, [visible, progress]);
+  }, [visible, progress, reduceMotion]);
 
   // Opening a company is a tracked view — it feeds the automatic balance updater.
   React.useEffect(() => {
@@ -263,6 +268,7 @@ export function CompanySheet({ company, coupons, onClose }: CompanySheetProps) {
         </Animated.View>
 
         <Animated.View
+          accessibilityViewIsModal
           style={[
             styles.sheet,
             isTablet && styles.sheetTablet,
@@ -273,7 +279,13 @@ export function CompanySheet({ company, coupons, onClose }: CompanySheetProps) {
           <View style={[styles.head, { backgroundColor: brand }]}>
             <View style={styles.handle} />
 
-            <Pressable onPress={onClose} style={styles.closeBtn} accessibilityLabel="סגירה">
+            <Pressable
+              onPress={onClose}
+              hitSlop={8}
+              style={styles.closeBtn}
+              accessibilityRole="button"
+              accessibilityLabel="סגירה"
+            >
               <X size={18} color={headText} />
             </Pressable>
 
@@ -315,8 +327,11 @@ export function CompanySheet({ company, coupons, onClose }: CompanySheetProps) {
           </View>
 
           <ScrollView
-            style={styles.bodyScroll}
-            contentContainerStyle={styles.body}
+            style={[
+              styles.bodyScroll,
+              Platform.OS === "web" ? ({ overscrollBehavior: "contain" } as any) : null,
+            ]}
+            contentContainerStyle={[styles.body, { paddingBottom: Math.max(24, insets.bottom + 12) }]}
             onScroll={(e) => {
               scrollY.current = e.nativeEvent.contentOffset.y;
             }}
@@ -622,7 +637,7 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   headRow: {
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     alignItems: "center",
     gap: 12,
     // Clears the close button, which floats at the top-left of the band.
@@ -642,24 +657,25 @@ const styles = StyleSheet.create({
   },
   headText: {
     flex: 1,
+    minWidth: 0,
   },
   headTitle: {
     fontFamily: fonts.display,
     fontSize: 20,
-    fontWeight: "800",
+    fontWeight: "700",
     textAlign: "right",
   },
   headMeta: {
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     alignItems: "center",
-    gap: 7,
-    marginTop: 3,
+    gap: 8,
+    marginTop: 4,
   },
   headAmount: {
     fontFamily: fonts.display,
     fontSize: 15,
     fontWeight: "700",
-    letterSpacing: -0.2,
+    fontVariant: ["tabular-nums"],
   },
   headDot: {
     width: 3,
@@ -688,7 +704,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   amountRow: {
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     alignItems: "baseline",
     justifyContent: "space-between",
     marginBottom: 8,
@@ -697,7 +713,8 @@ const styles = StyleSheet.create({
     fontFamily: fonts.display,
     fontSize: 30,
     lineHeight: 34,
-    fontWeight: "800",
+    fontWeight: "700",
+    fontVariant: ["tabular-nums"],
     letterSpacing: -0.5,
   },
   ofTotal: {
@@ -708,19 +725,19 @@ const styles = StyleSheet.create({
     height: 6,
     borderRadius: radii.pill,
     overflow: "hidden",
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
   },
   fill: {
     height: "100%",
     borderRadius: radii.pill,
   },
   copyBtn: {
-    height: 40,
+    minHeight: 44,
     borderRadius: radii.md,
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
+    gap: 8,
   },
   copyBtnText: {
     fontFamily: fonts.bodyBold,
@@ -728,7 +745,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   metaRow: {
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     alignItems: "baseline",
     justifyContent: "space-between",
     gap: 8,
@@ -746,7 +763,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body,
     // Rides along on the code's line at the smallest size on the card: present
     // when looked for, never competing with the code itself.
-    fontSize: 10.5,
+    fontSize: 11,
     fontWeight: "500",
     flexShrink: 0,
   },

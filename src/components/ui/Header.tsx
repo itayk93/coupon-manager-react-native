@@ -6,6 +6,7 @@ import { useAppTheme } from "@/contexts/ThemeContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useContentStyle } from "@/hooks/useResponsive";
 import { fonts, radii } from "@/lib/theme";
+import { rowEnd } from "@/lib/rtl";
 
 /**
  * Which insets this bar pays, and why it is not all of them.
@@ -70,6 +71,9 @@ export function Header({
                 {showNotifications ? (
                   <Pressable
                     onPress={onNotificationsPress}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel={hasUnreadNotifications ? "התראות, יש עדכונים חדשים" : "התראות"}
                     style={[
                       styles.iconButton,
                       { backgroundColor: theme.surfaceAlt },
@@ -108,6 +112,9 @@ export function Header({
           {showBack ? (
             <Pressable
               onPress={onBack}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel="חזרה"
               style={[
                 styles.backButton,
                 { backgroundColor: theme.surfaceAlt },
@@ -132,7 +139,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   container: {
-    flexDirection: "row",
+    flexDirection: rowEnd,
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
@@ -140,14 +147,14 @@ const styles = StyleSheet.create({
   },
   titleContainer: {
     flex: 1,
+    minWidth: 0,
     alignItems: "flex-end",
     paddingHorizontal: 8,
   },
   title: {
     fontFamily: fonts.display,
     fontSize: 22,
-    fontWeight: "800",
-    letterSpacing: -0.3,
+    fontWeight: "700",
   },
   subtitle: {
     fontFamily: fonts.body,

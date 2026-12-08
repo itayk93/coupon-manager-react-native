@@ -2,7 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { decryptCouponValue } from '../_shared/encryption.ts';
 import { corsHeadersFor, jsonResponseFor } from '../_shared/cors.ts';
 import { deliver, type DeliveryPrefs } from '../_shared/deliver.ts';
-import { type PushSubscriptionRow } from '../_shared/push.ts';
+import { sendSilentWalletSyncPush, type PushSubscriptionRow } from '../_shared/push.ts';
 
 const TOKEN_SHA256 = '1a0a0f98c12e7e45bd4876fbc8c399861ee4fdbb17c3350bd47a45f15d3d1303';
 const GOOGLE_GEOCODE_URL = 'https://maps.googleapis.com/maps/api/geocode/json';
@@ -98,6 +98,7 @@ async function processScrapeResults(body: Record<string, unknown>) {
     return `${coupon?.company || 'קופון לא מזוהה'}: ${String(failure.error || 'scraper failed')}`;
   });
   let processed = 0;
+  const changedUserIds = new Set<number>();
   const now = new Date().toISOString();
 
   for (const cardResult of results) {
@@ -162,6 +163,9 @@ async function processScrapeResults(body: Record<string, unknown>) {
     }).eq('id', coupon.id);
     if (updateError) throw updateError;
     processed += 1;
+    if (newValue !== Number(coupon.value || 0) || newUsed !== oldUsed || status !== coupon.status) {
+      changedUserIds.add(coupon.user_id);
+    }
 
     if (delta > 0) {
       const location = String(newestUsage?.location || '').trim();
@@ -219,6 +223,8 @@ async function processScrapeResults(body: Record<string, unknown>) {
       });
     }
   }
+
+  await sendSilentWalletSyncPush(db, Array.from(changedUserIds));
 
   return {
     user_id: Number((couponData || [])[0]?.user_id || 1),

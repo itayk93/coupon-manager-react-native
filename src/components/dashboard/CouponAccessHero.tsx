@@ -13,6 +13,7 @@ import { MascotAnimation, type MascotState } from "@/components/ui/MascotAnimati
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { useResponsive } from "@/hooks/useResponsive";
 import { fonts, radii } from "@/lib/theme";
+import { rowEnd, rowStart } from "@/lib/rtl";
 import { EXPIRY_PERFORMANCE, expiryLevel } from "@/lib/expiryUrgency";
 import { formatIls } from "@/lib/formatIls";
 import { useCountUp } from "@/lib/useCountUp";
@@ -238,6 +239,7 @@ export function CouponAccessHero({ coupons, isLoading, justSavedCoupon }: Coupon
         />
         <Pressable
           onPress={() => router.push("/scanner")}
+          hitSlop={8}
           style={[styles.scanBtn, { backgroundColor: theme.primary }]}
           accessibilityRole="button"
           accessibilityLabel="סריקת קופון חדש"
@@ -286,22 +288,24 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   topRow: {
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     alignItems: "center",
-    gap: 6,
+    gap: 8,
   },
   bubble: {
     flex: 1,
+    minWidth: 0,
     borderWidth: 1,
     borderRadius: radii.card,
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     paddingVertical: 12,
     alignItems: "flex-end",
   },
   amount: {
     fontFamily: fonts.display,
     fontSize: 30,
-    fontWeight: "800",
+    fontWeight: "700",
+    fontVariant: ["tabular-nums"],
     lineHeight: 36,
     textAlign: "right",
     alignSelf: "stretch",
@@ -309,22 +313,23 @@ const styles = StyleSheet.create({
   amountCaption: {
     fontFamily: fonts.body,
     fontSize: 12.5,
-    marginTop: 1,
+    marginTop: 2,
     textAlign: "right",
     writingDirection: "rtl",
   },
   urgentRow: {
-    flexDirection: "row",
+    flexDirection: rowEnd,
     alignItems: "center",
     alignSelf: "stretch",
     justifyContent: "flex-start",
     gap: 6,
     borderTopWidth: 1,
-    marginTop: 9,
+    marginTop: 8,
     paddingTop: 8,
   },
   urgentText: {
     flex: 1,
+    minWidth: 0,
     fontFamily: fonts.bodyBold,
     fontSize: 12.5,
     fontWeight: "700",
@@ -378,13 +383,13 @@ const styles = StyleSheet.create({
     transform: [{ rotate: "45deg" }],
   },
   searchBar: {
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     alignItems: "center",
     borderWidth: 1,
     borderRadius: radii.card,
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     height: 50,
-    gap: 10,
+    gap: 12,
   },
   searchInput: {
     flex: 1,

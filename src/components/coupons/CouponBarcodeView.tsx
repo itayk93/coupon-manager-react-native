@@ -161,7 +161,7 @@ export function CouponBarcodeView({ coupon }: CouponBarcodeViewProps) {
           )}
 
           <Text style={[styles.modalScanNotice, { color: theme.textMuted }]}>
-            📱 הצג לקופאי לסריקה בקופה
+            הצג לקופאי לסריקה בקופה
           </Text>
 
           <Pressable

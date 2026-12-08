@@ -10,7 +10,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { scrollTo } from "react-native-reanimated";
 import { GestureDetector } from "react-native-gesture-handler";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ChevronLeft, Sparkles } from "lucide-react-native";
+import { ChevronLeft, RefreshCw, Sparkles } from "lucide-react-native";
 import { CouponAccessHero } from "@/components/dashboard/CouponAccessHero";
 import { MonthlySavingsCard } from "@/components/dashboard/MonthlySavingsCard";
 import { WeeklyQuestsCard } from "@/components/dashboard/WeeklyQuestsCard";
@@ -31,6 +31,7 @@ import { useCouponUsageStats, useSavingsByMonth, useUsageTimestamps } from "@/ho
 import { useCouponTagsMap } from "@/hooks/useTags";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts, radii } from "@/lib/theme";
+import { rowStart } from "@/lib/rtl";
 import { isSpendableCoupon } from "@/lib/couponTotals";
 import { onTabRetap } from "@/lib/tabBarRetap";
 import { companyCards } from "@/lib/companyCards";
@@ -58,7 +59,7 @@ export function HomeScreen() {
   const router = useRouter();
   const searchParams = useLocalSearchParams<{ saved?: string; savedCouponId?: string }>();
   const { theme } = useAppTheme();
-  const { data: coupons = [], isLoading, refetch, isRefetching } = useCoupons();
+  const { data: coupons = [], isLoading, isError, refetch, isRefetching } = useCoupons();
   const { data: usageStats } = useCouponUsageStats(coupons);
   const { data: savingsMonths = {} } = useSavingsByMonth(coupons);
   const monthSavings = savingsMonths[israelYearMonth()] ?? 0;
@@ -280,16 +281,27 @@ export function HomeScreen() {
           ) : null}
 
           {visibleCoupons.length === 0 && !isLoading ? (
-            <EmptyState
-              // No second character: the hero's mascot is a few points above this
-              // card, and two of him on one screen is one too many.
-              visual={<View />}
-              icon={<Sparkles size={32} color={theme.primary} />}
-              title="הארנק מחכה לקופון הראשון"
-              subtitle="מוסיפים קופון ומתחילים לשמור על כל שקל."
-              actionTitle="הוספת קופון"
-              onAction={() => router.push("/scanner")}
-            />
+            isError ? (
+              <EmptyState
+                visual={null}
+                icon={<RefreshCw size={28} color={theme.danger} />}
+                title="לא הצלחנו לטעון את הארנק"
+                subtitle="בדקו את החיבור לרשת ונסו שוב"
+                actionTitle="נסה שוב"
+                onAction={() => void refetch()}
+              />
+            ) : (
+              <EmptyState
+                // No second character: the hero's mascot is a few points above this
+                // card, and two of him on one screen is one too many.
+                visual={null}
+                icon={<Sparkles size={28} color={theme.primary} />}
+                title="הארנק מחכה לקופון הראשון"
+                subtitle="מוסיפים קופון ומתחילים לשמור על כל שקל"
+                actionTitle="הוספת קופון"
+                onAction={() => router.push("/scanner")}
+              />
+            )
           ) : null}
 
           {/* Below the coupons on purpose: a permission prompt must not be the
@@ -344,27 +356,28 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   statsRow: {
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     gap: 8,
-    marginTop: 10,
+    marginTop: 12,
   },
   stat: {
     flex: 1,
     borderWidth: 1,
     borderRadius: radii.card,
     paddingVertical: 12,
-    paddingHorizontal: 10,
+    paddingHorizontal: 12,
     alignItems: "center",
   },
   statValue: {
     fontFamily: fonts.display,
     fontSize: 19,
-    fontWeight: "800",
+    fontWeight: "700",
+    fontVariant: ["tabular-nums"],
   },
   statLabel: {
     fontFamily: fonts.body,
-    fontSize: 11.5,
-    marginTop: 2,
+    fontSize: 12,
+    marginTop: 4,
     textAlign: "center",
   },
   seeAllBtn: {

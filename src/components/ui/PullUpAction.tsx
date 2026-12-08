@@ -6,9 +6,9 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withSpring,
-  runOnJS,
   type SharedValue,
 } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 import { Gesture, type ComposedGesture } from "react-native-gesture-handler";
 import * as Haptics from "expo-haptics";
 import { Plus } from "lucide-react-native";
@@ -128,7 +128,7 @@ export function usePullUpAction({
       const next = pullArmed(travel.value, armed.value === 1) ? 1 : 0;
       if (next !== armed.value) {
         armed.value = next;
-        if (next) runOnJS(press)();
+        if (next) scheduleOnRN(press);
       }
     })
     .onFinalize(() => {
@@ -138,7 +138,7 @@ export function usePullUpAction({
       travel.value = withSpring(0, { damping: 18, stiffness: 190 });
       // The finger has left the screen, so the decision is made. Nothing before
       // this point commits to anything.
-      if (fire) runOnJS(onTrigger)();
+      if (fire) scheduleOnRN(onTrigger);
     });
 
   // Both, together: the detector has to carry the native gesture too, or there

@@ -7,19 +7,20 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  SafeAreaView,
   ActivityIndicator,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { LinearGradient } from "expo-linear-gradient";
 import { Lock } from "lucide-react-native";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { clearLegacyUser } from "@/lib/legacyAuth";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { useContentStyle } from "@/hooks/useResponsive";
-import { fonts, palette, radii } from "@/lib/theme";
+import { fonts, radii, shadows } from "@/lib/theme";
+import { rowStart } from "@/lib/rtl";
 import { notify } from "@/lib/notify";
 
 type Status = "checking" | "ready" | "invalid";
@@ -103,13 +104,7 @@ export function ResetPasswordScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <LinearGradient
-        colors={["#e8f2fd", "#f5f6fd", "#f5f6fd"]}
-        locations={[0, 0.45, 1]}
-        style={StyleSheet.absoluteFill}
-      />
-
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={styles.keyboardView}
@@ -124,12 +119,7 @@ export function ResetPasswordScreen() {
           </View>
 
           <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-            <LinearGradient
-              colors={[palette.primary, palette.primaryLight]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.cardRule}
-            />
+            <View style={[styles.cardRule, { backgroundColor: theme.primary }]} />
 
             <Text style={[styles.title, { color: theme.text }]}>סיסמה חדשה</Text>
             <Text style={[styles.subtitle, { color: theme.textMuted }]}>
@@ -141,23 +131,18 @@ export function ResetPasswordScreen() {
             {status === "checking" ? (
               <ActivityIndicator color={theme.primary} style={styles.loader} />
             ) : status === "invalid" ? (
-              <Pressable
+              <Button
+                title="בקשת קישור חדש"
                 onPress={() => router.replace("/(auth)/forgot-password")}
-              >
-                <LinearGradient
-                  colors={[palette.primary, palette.primaryDeep]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.submit}
-                >
-                  <Text style={styles.submitText}>בקשת קישור חדש</Text>
-                </LinearGradient>
-              </Pressable>
+                size="lg"
+                style={styles.submit}
+              />
             ) : (
               <>
                 <Input
                   label="סיסמה חדשה"
                   isPassword
+                  autoComplete="new-password"
                   value={password}
                   onChangeText={setPassword}
                   error={errors.password}
@@ -167,29 +152,31 @@ export function ResetPasswordScreen() {
                 <Input
                   label="אימות סיסמה"
                   isPassword
+                  autoComplete="new-password"
                   value={confirmPassword}
                   onChangeText={setConfirmPassword}
                   error={errors.confirmPassword}
                   icon={<Lock size={18} color={theme.textSubtle} />}
                 />
 
-                <Pressable onPress={handleSubmit} disabled={saving}>
-                  <LinearGradient
-                    colors={[palette.primary, palette.primaryDeep]}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={styles.submit}
-                  >
-                    <Text style={styles.submitText}>
-                      {saving ? "מעדכן..." : "עדכון סיסמה"}
-                    </Text>
-                  </LinearGradient>
-                </Pressable>
+                <Button
+                  title="עדכון סיסמה"
+                  onPress={handleSubmit}
+                  disabled={saving}
+                  loading={saving}
+                  size="lg"
+                  style={styles.submit}
+                />
               </>
             )}
 
             <View style={styles.footerRow}>
-              <Pressable onPress={() => router.replace("/(auth)/login")}>
+              <Pressable
+                onPress={() => router.replace("/(auth)/login")}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="חזרה להתחברות"
+              >
                 <Text style={[styles.link, { color: theme.primary }]}>חזרה להתחברות</Text>
               </Pressable>
             </View>
@@ -219,14 +206,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 28,
     paddingVertical: 32,
     overflow: "hidden",
-    boxShadow: "0px 20px 50px rgba(16, 24, 40, 0.18)",
-    elevation: 8,
+    ...shadows.lifted,
   },
-  cardRule: { position: "absolute", top: 0, left: 0, right: 0, height: 4 },
+  cardRule: { position: "absolute", top: 0, left: 0, right: 0, height: 3 },
   title: {
     fontFamily: fonts.display,
     fontSize: 24,
-    fontWeight: "800",
+    fontWeight: "700",
     textAlign: "center",
     marginBottom: 4,
   },
@@ -238,21 +224,12 @@ const styles = StyleSheet.create({
   },
   loader: { marginVertical: 12 },
   submit: {
-    height: 48,
-    borderRadius: radii.lg,
-    alignItems: "center",
-    justifyContent: "center",
+    width: "100%",
     marginTop: 8,
-  },
-  submitText: {
-    fontFamily: fonts.bodyBold,
-    color: "#ffffff",
-    fontSize: 15,
-    fontWeight: "700",
   },
   link: { fontFamily: fonts.bodyBold, fontSize: 13, fontWeight: "600" },
   footerRow: {
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     justifyContent: "center",
     alignItems: "center",
     marginTop: 22,

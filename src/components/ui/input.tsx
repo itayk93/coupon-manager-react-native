@@ -11,6 +11,7 @@ import {
 import { Eye, EyeOff } from "lucide-react-native";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts, radii } from "@/lib/theme";
+import { rowStart } from "@/lib/rtl";
 
 type InputProps = TextInputProps & {
   label?: string;
@@ -30,6 +31,8 @@ export function Input({
   isPassword = false,
   secureTextEntry,
   style,
+  onFocus: onFocusProp,
+  onBlur: onBlurProp,
   ...rest
 }: InputProps) {
   const { theme } = useAppTheme();
@@ -67,8 +70,14 @@ export function Input({
           maxFontSizeMultiplier={1.35}
           secureTextEntry={isPassword ? !showPassword : secureTextEntry}
           placeholderTextColor={theme.textSubtle}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
+          onFocus={(event) => {
+            setIsFocused(true);
+            onFocusProp?.(event);
+          }}
+          onBlur={(event) => {
+            setIsFocused(false);
+            onBlurProp?.(event);
+          }}
           style={[
             styles.input,
             {
@@ -82,6 +91,7 @@ export function Input({
         {isPassword ? (
           <Pressable
             onPress={() => setShowPassword(!showPassword)}
+            hitSlop={10}
             style={styles.eyeButton}
             accessibilityRole="button"
             accessibilityLabel={showPassword ? "הסתרת הסיסמה" : "הצגת הסיסמה"}
@@ -96,7 +106,7 @@ export function Input({
       </View>
 
       {error ? (
-        <Text maxFontSizeMultiplier={1.35} style={[styles.errorText, { color: theme.danger }]}>{error}</Text>
+        <Text accessibilityRole="alert" maxFontSizeMultiplier={1.35} style={[styles.errorText, { color: theme.danger }]}>{error}</Text>
       ) : helperText ? (
         <Text maxFontSizeMultiplier={1.35} style={[styles.helperText, { color: theme.textMuted }]}>
           {helperText}
@@ -118,11 +128,11 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   inputWrapper: {
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     alignItems: "center",
     // Spaces whichever of the icon and the eye are present, from whichever
     // side the reversed row puts them on.
-    gap: 6,
+    gap: 8,
     overflow: "hidden",
     borderRadius: radii.lg,
     borderWidth: 1,
@@ -133,19 +143,22 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     minWidth: 0,
+    fontFamily: fonts.body,
     fontSize: 15,
     paddingVertical: 6,
   },
   eyeButton: {
-    padding: 4,
+    padding: 6,
   },
   errorText: {
+    fontFamily: fonts.bodyMedium,
     fontSize: 12,
     marginTop: 4,
     textAlign: "right",
     fontWeight: "500",
   },
   helperText: {
+    fontFamily: fonts.body,
     fontSize: 12,
     marginTop: 4,
     textAlign: "right",

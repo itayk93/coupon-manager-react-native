@@ -27,7 +27,15 @@ export type NotificationTypeId =
   | "weekly_pick"
   | "unrecorded_usage"
   | "usage_detected"
-  | "multipass_summary";
+  | "multipass_summary"
+  | "quest_completed"
+  | "badge_unlocked"
+  | "level_up"
+  | "streak_extended"
+  | "streak_at_risk"
+  | "challenge_received"
+  | "challenge_accepted"
+  | "challenge_completed";
 
 export type NotificationTypeMeta = {
   id: NotificationTypeId;
@@ -45,15 +53,79 @@ export type NotificationTypeMeta = {
 };
 
 export const NOTIFICATION_TYPES: NotificationTypeMeta[] = [
+  {
+    id: "quest_completed",
+    label: "משימה שבועית הושלמה",
+    description: "עדכון כשמשימה שבועית הושלמה ונצבר XP",
+    sample: "השלמת משימה שבועית וצברת 50 XP",
+    defaults: { email: false, push: false, in_app: true },
+    explanation: { what: "אישור על השלמת משימה שבועית.", when: "מיד עם השלמת המשימה.", where: "בפיד ההתראות באפליקציה." },
+  },
+  {
+    id: "badge_unlocked",
+    label: "באדג׳ חדש נפתח",
+    description: "עדכון על באדג׳ חדש שנפתח בחשבון",
+    sample: "פתחת באדג׳ חדש: חילוץ ראשון",
+    defaults: { email: false, push: false, in_app: true },
+    explanation: { what: "הודעה על פתיחת באדג׳ חדש.", when: "מיד עם עמידה בתנאי הבאדג׳.", where: "בפיד ההתראות באפליקציה." },
+  },
+  {
+    id: "level_up",
+    label: "עליית רמה חודשית",
+    description: "חגיגת עליית רמה חודשית (ברונזה / כסף / זהב)",
+    sample: "הגעת לרמת כסף החודש!",
+    defaults: { email: false, push: true, in_app: true },
+    explanation: { what: "עדכון על הגעה לרמת חיסכון חדשה החודש.", when: "ברגע שחוצים את סף הרמה.", where: "בפוש ובפיד ההתראות." },
+  },
+  {
+    id: "streak_extended",
+    label: "הרצף השבועי גדל",
+    description: "עדכון כשהרצף השבועי שלך מתארך",
+    sample: "רצף של 4 שבועות ברצף!",
+    defaults: { email: false, push: false, in_app: true },
+    explanation: { what: "ציון דרך של רצף שבועות פעילים.", when: "בשימוש הראשון בכל שבוע.", where: "בפיד ההתראות באפליקציה." },
+  },
+  {
+    id: "streak_at_risk",
+    label: "הרצף השבועי בסכנה",
+    description: "תזכורת לפני סוף השבוע לשמור על הרצף",
+    sample: "נשארו יומיים לשמור על הרצף השבועי",
+    defaults: { email: false, push: true, in_app: true },
+    explanation: { what: "תזכורת כשהשבוע עומד להסתיים בלי שימוש.", when: "לקראת סוף השבוע.", where: "בפוש ובפיד ההתראות." },
+  },
+  {
+    id: "challenge_received",
+    label: "אתגר חדש מחבר",
+    description: "הזמנה לאתגר חיסכון שבועי מחבר",
+    sample: "קיבלת הזמנה לאתגר חיסכון שבועי",
+    defaults: { email: false, push: true, in_app: true },
+    explanation: { what: "הזמנה מחבר לאתגר שבועי.", when: "כשחבר שולח אליך אתגר.", where: "בפוש ובפיד ההתראות." },
+  },
+  {
+    id: "challenge_accepted",
+    label: "האתגר אושר",
+    description: "עדכון כשהחבר אישר את האתגר השבועי",
+    sample: "החבר שלך אישר את האתגר השבועי",
+    defaults: { email: false, push: false, in_app: true },
+    explanation: { what: "אישור שהאתגר התחיל.", when: "כשהצד השני מאשר.", where: "בפיד ההתראות באפליקציה." },
+  },
+  {
+    id: "challenge_completed",
+    label: "תוצאות אתגר שבועי",
+    description: "סיכום וזוכה בסיום האתגר השבועי",
+    sample: "האתגר השבועי הסתיים — בדוק את התוצאות",
+    defaults: { email: false, push: false, in_app: true },
+    explanation: { what: "תוצאות אתגר החיסכון השבועי.", when: "בסיום שבוע האתגר.", where: "בפיד ההתראות באפליקציה." },
+  },
   {id:'purchase_recorded',label:'רכישה באמצעות קופונים',description:'התראה אחת לכל רכישה מפורשת',sample:'הרכישה עודכנה, פרטי כל הקופונים במקום אחד',defaults:{email:false,push:true,in_app:true},explanation:{what:'סיכום אחד עם כל הקופונים שמומשו ברכישה אחת.',when:'אחרי שמירת רכישה עם מזהה מפורש, לא לפי קרבה בזמן.',where:'קישור לפירוט הרכישה באפליקציה.'}},
   {
     id: "multipass_summary",
-    label: "סיכום עדכון Multipass",
+    label: "סיכום עדכון אוטומטי",
     description: "מייל על שימוש חדש שנמצא בבדיקה היומית",
     sample: "קופון אחד עודכן - נוספו 11.23 ₪ לשימוש",
     defaults: { email: true, push: false, in_app: false },
     explanation: {
-      what: "סיכום שימוש חדש בקופוני Multipass, כולל יתרה מעודכנת.",
+      what: "סיכום שימוש חדש בקופונים בעדכון האוטומטי, כולל יתרה מעודכנת.",
       when: "אחרי הבדיקה היומית, רק אם נמצא שינוי או כשל.",
       where: "רשימת הקופונים.",
     },

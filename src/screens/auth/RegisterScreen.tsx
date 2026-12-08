@@ -7,17 +7,18 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  SafeAreaView,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { LinearGradient } from "expo-linear-gradient";
 import { Mail, Lock, User } from "lucide-react-native";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { useContentStyle } from "@/hooks/useResponsive";
-import { fonts, palette, radii } from "@/lib/theme";
+import { fonts, radii, shadows } from "@/lib/theme";
+import { rowStart } from "@/lib/rtl";
 import { AppSwitch } from "@/components/ui/AppSwitch";
 import { notify } from "@/lib/notify";
 import { logActivity } from "@/lib/activityLog";
@@ -112,13 +113,7 @@ export function RegisterScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <LinearGradient
-        colors={["#e8f2fd", "#f5f6fd", "#f5f6fd"]}
-        locations={[0, 0.45, 1]}
-        style={StyleSheet.absoluteFill}
-      />
-
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={styles.keyboardView}
@@ -133,12 +128,7 @@ export function RegisterScreen() {
           </View>
 
           <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-            <LinearGradient
-              colors={[palette.primary, palette.primaryLight]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.cardRule}
-            />
+            <View style={[styles.cardRule, { backgroundColor: theme.primary }]} />
 
             <Text style={[styles.title, { color: theme.text }]}>יצירת חשבון</Text>
             <Text style={[styles.subtitle, { color: theme.textMuted }]}>
@@ -146,8 +136,9 @@ export function RegisterScreen() {
             </Text>
 
             <Input
-              label="שם מלא"
+              label="שם פרטי"
               placeholder="ישראל ישראלי"
+              autoComplete="given-name"
               value={firstName}
               onChangeText={setFirstName}
               error={errors.firstName}
@@ -157,6 +148,7 @@ export function RegisterScreen() {
             <Input
               label="שם משפחה"
               placeholder="ישראלי"
+              autoComplete="family-name"
               value={lastName}
               onChangeText={setLastName}
               error={errors.lastName}
@@ -167,7 +159,11 @@ export function RegisterScreen() {
               label="אימייל"
               placeholder="you@example.com"
               keyboardType="email-address"
+              inputMode="email"
               autoCapitalize="none"
+              autoCorrect={false}
+              spellCheck={false}
+              autoComplete="email"
               value={email}
               onChangeText={setEmail}
               error={errors.email}
@@ -177,6 +173,7 @@ export function RegisterScreen() {
             <Input
               label="סיסמה"
               isPassword
+              autoComplete="new-password"
               value={password}
               onChangeText={setPassword}
               error={errors.password}
@@ -186,6 +183,7 @@ export function RegisterScreen() {
             <Input
               label="אימות סיסמה"
               isPassword
+              autoComplete="new-password"
               value={confirmPassword}
               onChangeText={setConfirmPassword}
               returnKeyType="done"
@@ -198,36 +196,51 @@ export function RegisterScreen() {
             <View style={styles.termsRow}>
               <AppSwitch
                 value={agreeTerms}
-                onValueChange={setAgreeTerms}
+                onValueChange={(next) => {
+                  setAgreeTerms(next);
+                  if (next && errors.terms) {
+                    setErrors((prev) => ({ ...prev, terms: "" }));
+                  }
+                }}
+                accessibilityLabel="אני מאשר/ת את תנאי השימוש"
               />
               <Text style={[styles.termsText, { color: theme.textMuted }]}>
                 אני מאשר/ת את תנאי השימוש
               </Text>
             </View>
+            {errors.terms ? (
+              <Text accessibilityRole="alert" style={[styles.termsError, { color: theme.danger }]}>
+                {errors.terms}
+              </Text>
+            ) : null}
 
             <View style={styles.termsRow}>
               <AppSwitch
                 value={newsletterOptIn}
                 onValueChange={setNewsletterOptIn}
+                accessibilityLabel="אני רוצה לקבל עדכונים והטבות באימייל"
               />
               <Text style={[styles.termsText, { color: theme.textMuted }]}>
                 אני רוצה לקבל עדכונים והטבות באימייל (לא חובה)
               </Text>
             </View>
 
-            <Pressable onPress={handleRegister} disabled={loading}>
-              <LinearGradient
-                colors={[palette.primary, palette.primaryDeep]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.submit}
-              >
-                <Text style={styles.submitText}>{loading ? "נרשם..." : "הרשמה"}</Text>
-              </LinearGradient>
-            </Pressable>
+            <Button
+              title="הרשמה"
+              onPress={handleRegister}
+              disabled={loading}
+              loading={loading}
+              size="lg"
+              style={styles.submit}
+            />
 
             <View style={styles.footerRow}>
-              <Pressable onPress={() => router.push("/(auth)/login")}>
+              <Pressable
+                onPress={() => router.push("/(auth)/login")}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="חזרה להתחברות"
+              >
                 <Text style={[styles.link, { color: theme.primary }]}>התחברות</Text>
               </Pressable>
               <Text style={[styles.footerText, { color: theme.textMuted }]}>כבר יש לכם חשבון?</Text>
@@ -265,14 +278,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 28,
     paddingVertical: 32,
     overflow: "hidden",
-    boxShadow: "0px 20px 50px rgba(16, 24, 40, 0.18)",
-    elevation: 8,
+    ...shadows.lifted,
   },
-  cardRule: { position: "absolute", top: 0, left: 0, right: 0, height: 4 },
+  cardRule: { position: "absolute", top: 0, left: 0, right: 0, height: 3 },
   title: {
     fontFamily: fonts.display,
     fontSize: 24,
-    fontWeight: "800",
+    fontWeight: "700",
     textAlign: "center",
     marginBottom: 4,
   },
@@ -283,28 +295,26 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   termsRow: {
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     alignItems: "center",
     justifyContent: "flex-start",
     gap: 10,
     marginBottom: 14,
   },
-  termsText: { fontFamily: fonts.body, fontSize: 13 },
-  submit: {
-    height: 48,
-    borderRadius: radii.lg,
-    alignItems: "center",
-    justifyContent: "center",
+  termsText: { fontFamily: fonts.body, fontSize: 13, flex: 1, textAlign: "right" },
+  termsError: {
+    fontFamily: fonts.body,
+    fontSize: 12,
+    textAlign: "right",
+    marginTop: -8,
+    marginBottom: 12,
   },
-  submitText: {
-    fontFamily: fonts.bodyBold,
-    color: "#ffffff",
-    fontSize: 15,
-    fontWeight: "700",
+  submit: {
+    width: "100%",
   },
   link: { fontFamily: fonts.bodyBold, fontSize: 13, fontWeight: "600" },
   footerRow: {
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     justifyContent: "center",
     alignItems: "center",
     marginTop: 22,

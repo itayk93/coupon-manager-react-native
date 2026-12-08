@@ -15,7 +15,11 @@ export default function Root({ children }: PropsWithChildren) {
           content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover"
         />
         <ScrollViewStyleReset />
-        <style>{"[data-headline]{text-wrap:balance}"}</style>
+        <style>{
+          "[data-headline]{text-wrap:balance}" +
+          "*:focus-visible{outline:2px solid #1f6fd1;outline-offset:2px}" +
+          "*:focus:not(:focus-visible){outline:none}"
+        }</style>
       </head>
       <body>{children}</body>
     </html>

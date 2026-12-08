@@ -351,7 +351,7 @@ export function multipassSummaryEmailHtml(options: {
         </td></tr>
         <tr><td dir="rtl" align="right" style="${RTL};background:${COLOR.surface};border-radius:0 0 20px 20px;border-top:1px solid ${COLOR.divider};padding:17px 24px">
           <p style="margin:0;font-family:${FONT};font-size:12px;color:${COLOR.textMuted}">העדכון בוצע אוטומטית. נסרקו ${scanned} · דולגו ${skipped} · נכשלו ${failed}</p>
-          ${unsubscribeUrl ? `<p style="margin:12px 0 0;font-family:${FONT};font-size:13px;color:${COLOR.textSecondary}">לא רוצה לקבל סיכומי Multipass במייל? <a href="${escapeHtml(unsubscribeUrl)}" style="color:${COLOR.primary};font-weight:700;text-decoration:underline">הפסקת המיילים האלה</a></p>` : ''}
+          ${unsubscribeUrl ? `<p style="margin:12px 0 0;font-family:${FONT};font-size:13px;color:${COLOR.textSecondary}">לא רוצה לקבל סיכומי עדכון אוטומטי במייל? <a href="${escapeHtml(unsubscribeUrl)}" style="color:${COLOR.primary};font-weight:700;text-decoration:underline">הפסקת המיילים האלה</a></p>` : ''}
         </td></tr>
       </table>
     </td></tr>

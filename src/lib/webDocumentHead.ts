@@ -80,4 +80,14 @@ export function applyWebDocumentHead(doc: Document = document): void {
     for (const [key, value] of Object.entries(attributes)) link.setAttribute(key, value);
     doc.head.appendChild(link);
   }
+
+  if (doc.head && typeof doc.getElementById === "function" && !doc.getElementById("kuponi-web-ui-css")) {
+    const style = doc.createElement("style");
+    style.id = "kuponi-web-ui-css";
+    style.textContent =
+      "[data-headline]{text-wrap:balance;}" +
+      "*:focus-visible{outline:2px solid #1f6fd1;outline-offset:2px;}" +
+      "*:focus:not(:focus-visible){outline:none;}";
+    doc.head.appendChild(style);
+  }
 }

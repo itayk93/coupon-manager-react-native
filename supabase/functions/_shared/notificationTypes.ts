@@ -25,7 +25,15 @@ export type NotificationTypeId =
   | 'weekly_pick'
   | 'unrecorded_usage'
   | 'usage_detected'
-  | 'multipass_summary';
+  | 'multipass_summary'
+  | 'quest_completed'
+  | 'badge_unlocked'
+  | 'level_up'
+  | 'streak_extended'
+  | 'streak_at_risk'
+  | 'challenge_received'
+  | 'challenge_accepted'
+  | 'challenge_completed';
 
 export type NotificationTypeMeta = {
   id: NotificationTypeId;
@@ -47,8 +55,48 @@ export type NotificationTypeMeta = {
 export const NOTIFICATION_TYPES: Record<NotificationTypeId, NotificationTypeMeta> = {
   multipass_summary: {
     id: 'multipass_summary',
-    label: 'סיכום עדכון Multipass',
+    label: 'סיכום עדכון אוטומטי',
     defaults: { email: true, push: false, in_app: false },
+  },
+  quest_completed: {
+    id: 'quest_completed',
+    label: 'משימה שבועית הושלמה',
+    defaults: { email: false, push: false, in_app: true },
+  },
+  badge_unlocked: {
+    id: 'badge_unlocked',
+    label: 'באדג׳ חדש נפתח',
+    defaults: { email: false, push: false, in_app: true },
+  },
+  level_up: {
+    id: 'level_up',
+    label: 'עליית רמה חודשית',
+    defaults: { email: false, push: true, in_app: true },
+  },
+  streak_extended: {
+    id: 'streak_extended',
+    label: 'הרצף השבועי גדל',
+    defaults: { email: false, push: false, in_app: true },
+  },
+  streak_at_risk: {
+    id: 'streak_at_risk',
+    label: 'הרצף השבועי בסכנה',
+    defaults: { email: false, push: true, in_app: true },
+  },
+  challenge_received: {
+    id: 'challenge_received',
+    label: 'אתגר חדש מחבר',
+    defaults: { email: false, push: true, in_app: true },
+  },
+  challenge_accepted: {
+    id: 'challenge_accepted',
+    label: 'האתגר אושר',
+    defaults: { email: false, push: false, in_app: true },
+  },
+  challenge_completed: {
+    id: 'challenge_completed',
+    label: 'תוצאות אתגר שבועי',
+    defaults: { email: false, push: false, in_app: true },
   },
   expiry: {
     id: 'expiry',

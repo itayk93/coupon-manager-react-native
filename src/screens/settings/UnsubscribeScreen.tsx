@@ -96,7 +96,15 @@ export function UnsubscribeScreen() {
   if (!token) {
     return (
       <SafeAreaView edges={[]} style={[styles.screen, { backgroundColor: theme.background }]}>
-        <Header title="ניהול התראות" />
+        <Header
+        title="ניהול התראות"
+        showBack
+        onBack={() =>
+          router.canGoBack()
+            ? router.back()
+            : router.replace(session ? "/(tabs)/settings" : "/(auth)/login")
+        }
+      />
         <View style={styles.centered}>
           <TriangleAlert size={40} color={theme.warning} />
           <Text style={[styles.title, { color: theme.text }]}>הקישור חסר פרטים</Text>
@@ -121,7 +129,15 @@ export function UnsubscribeScreen() {
   if (error) {
     return (
       <SafeAreaView edges={[]} style={[styles.screen, { backgroundColor: theme.background }]}>
-        <Header title="ניהול התראות" />
+        <Header
+        title="ניהול התראות"
+        showBack
+        onBack={() =>
+          router.canGoBack()
+            ? router.back()
+            : router.replace(session ? "/(tabs)/settings" : "/(auth)/login")
+        }
+      />
         <View style={styles.centered}>
           <TriangleAlert size={40} color={theme.danger} />
           <Text style={[styles.title, { color: theme.text }]}>לא הצלחנו לפתוח את הקישור</Text>
@@ -140,7 +156,15 @@ export function UnsubscribeScreen() {
   if (!state) {
     return (
       <SafeAreaView edges={[]} style={[styles.screen, { backgroundColor: theme.background }]}>
-        <Header title="ניהול התראות" />
+        <Header
+        title="ניהול התראות"
+        showBack
+        onBack={() =>
+          router.canGoBack()
+            ? router.back()
+            : router.replace(session ? "/(tabs)/settings" : "/(auth)/login")
+        }
+      />
         <KuponiLoading title="טוען את הגדרות הדיוור" subtitle="בודק את ההעדפות השמורות שלך" />
       </SafeAreaView>
     );
@@ -148,7 +172,15 @@ export function UnsubscribeScreen() {
 
   return (
     <SafeAreaView edges={[]} style={[styles.screen, { backgroundColor: theme.background }]}>
-      <Header title="ניהול התראות" />
+      <Header
+        title="ניהול התראות"
+        showBack
+        onBack={() =>
+          router.canGoBack()
+            ? router.back()
+            : router.replace(session ? "/(tabs)/settings" : "/(auth)/login")
+        }
+      />
 
       <ScrollView contentContainerStyle={[styles.content, contentStyle]}>
         <Text style={[styles.intro, { color: theme.textMuted }]}>

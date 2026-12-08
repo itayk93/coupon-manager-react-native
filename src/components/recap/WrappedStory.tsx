@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Animated, { Easing, FadeInDown, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from "react-native-reanimated";
+import Animated, { cancelAnimation, Easing, FadeInDown, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 import {
   Banknote,
@@ -22,7 +22,7 @@ import { Kuponi } from "@/components/ui/Kuponi";
 import { IlsAmount } from "@/components/ui/IlsAmount";
 import { useCountTo } from "@/hooks/useCountTo";
 import { useReduceMotion } from "@/hooks/useReduceMotion";
-import { fonts } from "@/lib/theme";
+import { fonts, palette } from "@/lib/theme";
 import { formatIlsNumber } from "@/lib/formatIls";
 import { israelMonthLabel, previousYearMonth } from "@/lib/israelTime";
 import type { MonthlyRecap } from "@/lib/monthlyRecap";
@@ -44,17 +44,17 @@ import {
  */
 
 const C = {
-  red: "#e76f51",
-  cream: "#faf9f6",
+  red: palette.danger,
+  cream: palette.lightBg,
   black: "#15202e",
-  yellow: "#f59e0b",
-  blue: "#1f6fd1",
-  blueDeep: "#154a8f",
-  sky: "#e8f2fd",
-  purple: "#7c3aed",
-  green: "#16a34a",
+  yellow: palette.warning,
+  blue: palette.primary,
+  blueDeep: palette.primaryDark,
+  sky: palette.primaryTint,
+  purple: palette.primaryDark,
+  green: palette.success,
 };
-const MEDAL = ["#f59e0b", "#fb7d3a", "#fcd9a8"];
+const MEDAL = [palette.warning, "#fb7d3a", "#fcd9a8"];
 const MONTH_SHORT = ["ינו", "פבר", "מרץ", "אפר", "מאי", "יונ", "יול", "אוג", "ספט", "אוק", "נוב", "דצמ"];
 const WEEKDAY = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
 const TYPE_TITLE: Record<WrappedType, string> = {
@@ -63,7 +63,6 @@ const TYPE_TITLE: Record<WrappedType, string> = {
   collector: "אספן קופונים",
   starter: "מתחיל ברגל ימין",
 };
-const TICK_MS = 50;
 
 /** The story never ends a sentence with a period. */
 export const noDot = (s: string): string => s.replace(/\.+$/u, "").trimEnd();
@@ -83,8 +82,9 @@ type ShellScene = { id: string; bg: string; fg: string; ms: number; label?: stri
 // ------------------------------------------------------------- primitives
 
 function In({ d = 0, style, children }: { d?: number; style?: object; children: React.ReactNode }) {
+  const reduceMotion = useReduceMotion();
   return (
-    <Animated.View entering={FadeInDown.delay(d * 1000).duration(650)} style={style}>
+    <Animated.View entering={reduceMotion ? undefined : FadeInDown.delay(d * 1000).duration(450)} style={style}>
       {children}
     </Animated.View>
   );
@@ -578,28 +578,116 @@ function monthScenes(r: MonthlyRecap): ShellScene[] {
 
 // ------------------------------------------------------------------ shell
 
+function SegProgress({
+  active,
+  done,
+  ms,
+  paused,
+  fg,
+  bg,
+}: {
+  active: boolean;
+  done: boolean;
+  ms: number;
+  paused: boolean;
+  fg: string;
+  bg: string;
+}) {
+  const segW = useSharedValue(0);
+  const fill = useSharedValue(done || (active && ms === 0) ? 1 : 0);
+  const remainingRef = useRef(ms);
+  const startedAtRef = useRef<number | null>(null);
+  const wasActiveRef = useRef(false);
+
+  useEffect(() => {
+    if (done) {
+      cancelAnimation(fill);
+      fill.value = 1;
+      wasActiveRef.current = false;
+      startedAtRef.current = null;
+      return;
+    }
+    if (!active) {
+      cancelAnimation(fill);
+      fill.value = 0;
+      wasActiveRef.current = false;
+      remainingRef.current = ms;
+      startedAtRef.current = null;
+      return;
+    }
+    if (ms === 0) {
+      cancelAnimation(fill);
+      fill.value = 1;
+      return;
+    }
+    if (!wasActiveRef.current) {
+      wasActiveRef.current = true;
+      remainingRef.current = ms;
+      fill.value = 0;
+    }
+    if (paused) {
+      if (startedAtRef.current !== null) {
+        remainingRef.current = Math.max(0, remainingRef.current - (Date.now() - startedAtRef.current));
+        startedAtRef.current = null;
+      }
+      cancelAnimation(fill);
+      return;
+    }
+    startedAtRef.current = Date.now();
+    fill.value = withTiming(1, { duration: Math.max(16, remainingRef.current), easing: Easing.linear });
+  }, [active, done, fill, ms, paused]);
+
+  const fillStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: ((1 - fill.value) * segW.value) / 2 },
+      { scaleX: fill.value },
+    ],
+  }));
+
+  return (
+    <View
+      onLayout={(e) => {
+        segW.value = e.nativeEvent.layout.width;
+      }}
+      style={[s.seg, { backgroundColor: bg }]}
+    >
+      <Animated.View style={[{ width: "100%", height: "100%", backgroundColor: fg }, fillStyle]} />
+    </View>
+  );
+}
+
 function Shell({ scenes, onClose, onDone, cta }: { scenes: ShellScene[]; onClose: () => void; onDone?: () => void; cta?: { label: string; onPress: () => void } }) {
   const [i, setI] = useState(0);
-  const [elapsed, setElapsed] = useState(0);
   const [paused, setPaused] = useState(false);
   const reduceMotion = useReduceMotion();
   const total = scenes.length;
   const scene = scenes[Math.min(i, total - 1)];
   const done = useRef(false);
+  const prevIdxRef = useRef(-1);
+  const remainingRef = useRef(scene.ms);
+  const startedAtRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (paused || scene.ms === 0) return;
-    const timer = setInterval(() => setElapsed((e) => e + TICK_MS), TICK_MS);
-    return () => clearInterval(timer);
-  }, [paused, i, scene.ms]);
-
-  // Advance once the scene has had its time; kept out of the state updater so it stays pure.
-  useEffect(() => {
-    if (scene.ms > 0 && elapsed >= scene.ms) {
-      setElapsed(0);
-      setI((n) => Math.min(n + 1, total - 1));
+    if (prevIdxRef.current !== i) {
+      prevIdxRef.current = i;
+      remainingRef.current = scene.ms;
+      startedAtRef.current = null;
     }
-  }, [elapsed, scene.ms, total]);
+    if (scene.ms <= 0) return;
+    if (paused) {
+      if (startedAtRef.current !== null) {
+        remainingRef.current = Math.max(0, remainingRef.current - (Date.now() - startedAtRef.current));
+        startedAtRef.current = null;
+      }
+      return;
+    }
+    startedAtRef.current = Date.now();
+    const timer = setTimeout(() => {
+      startedAtRef.current = null;
+      setI((n) => Math.min(n + 1, total - 1));
+    }, Math.max(16, remainingRef.current));
+    return () => clearTimeout(timer);
+  }, [paused, i, scene.ms, total]);
 
   useEffect(() => {
     if (i === total - 1 && !done.current) {
@@ -611,7 +699,7 @@ function Shell({ scenes, onClose, onDone, cta }: { scenes: ShellScene[]; onClose
   const go = useCallback(
     (n: number) => {
       void Haptics.selectionAsync().catch(() => {});
-      setElapsed(0);
+      prevIdxRef.current = -1;
       setI(Math.max(0, Math.min(n, total - 1)));
     },
     [total]
@@ -622,9 +710,15 @@ function Shell({ scenes, onClose, onDone, cta }: { scenes: ShellScene[]; onClose
       <SafeAreaView style={s.safe} edges={["top", "bottom"]}>
         <View style={s.progress}>
           {scenes.map((x, n) => (
-            <View key={x.id} style={[s.seg, { backgroundColor: `${scene.fg}38` }]}>
-              <View style={{ height: "100%", backgroundColor: scene.fg, width: n < i || (n === i && scene.ms === 0) ? "100%" : n === i ? `${(elapsed / scene.ms) * 100}%` : "0%" }} />
-            </View>
+            <SegProgress
+              key={x.id}
+              done={n < i}
+              active={n === i}
+              ms={scene.ms}
+              paused={paused}
+              fg={scene.fg}
+              bg={`${scene.fg}38`}
+            />
           ))}
         </View>
         <View style={s.topRow}>

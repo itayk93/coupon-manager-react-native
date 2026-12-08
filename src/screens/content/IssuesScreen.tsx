@@ -5,6 +5,8 @@ import {
   StyleSheet,
   ScrollView,
   TextInput,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -61,12 +63,16 @@ export function IssuesScreen() {
     <SafeAreaView edges={[]} style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <Header title="דיווח על תקלה" showBack onBack={() => router.back()} />
 
-      <ScrollView
+      <KeyboardAvoidingView
         style={styles.container}
-        contentContainerStyle={[styles.scrollContent, contentStyle]}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
+        <ScrollView
+          style={styles.container}
+          contentContainerStyle={[styles.scrollContent, contentStyle]}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
         <View
           style={[
             styles.card,
@@ -76,7 +82,7 @@ export function IssuesScreen() {
           <View style={styles.headerBox}>
             <AlertCircle size={28} color={theme.primary} />
             <Text style={[styles.title, { color: theme.text }]}>
-              נתקלת בבעיה? אנחנו כאן לעזור!
+              נתקלת בבעיה? אנחנו כאן לעזור
             </Text>
             <Text style={[styles.subtitle, { color: theme.textMuted }]}>
               תאר את התקלה ונעשה הכל כדי לפתור אותה במהירות
@@ -85,7 +91,7 @@ export function IssuesScreen() {
 
           <Input
             label="נושא הפנייה *"
-            placeholder="למשל: בעיה בסריקת ברקוד..."
+            placeholder="למשל: בעיה בסריקת ברקוד…"
             value={subject}
             onChangeText={setSubject}
           />
@@ -96,7 +102,8 @@ export function IssuesScreen() {
           <TextInput
             multiline
             numberOfLines={6}
-            placeholder="פרט מה קרה, באיזה שלב, ומה הציפייה..."
+            accessibilityLabel="תיאור מפורט של התקלה"
+            placeholder="פרט מה קרה, באיזה שלב, ומה הציפייה…"
             placeholderTextColor={theme.textMuted}
             value={description}
             onChangeText={setDescription}
@@ -118,7 +125,8 @@ export function IssuesScreen() {
             style={{ marginTop: 16 }}
           />
         </View>
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -148,21 +156,23 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: fonts.display,
     fontSize: 18,
-    fontWeight: "800",
+    fontWeight: "700",
     textAlign: "center",
   },
   subtitle: {
-    fontFamily: fonts.bodyBold,
+    fontFamily: fonts.body,
     fontSize: 13,
     textAlign: "center",
   },
   label: {
+    fontFamily: fonts.bodyBold,
     fontSize: 14,
     fontWeight: "600",
     marginBottom: 6,
     textAlign: "right",
   },
   textArea: {
+    fontFamily: fonts.body,
     borderRadius: 14,
     borderWidth: 1,
     padding: 14,

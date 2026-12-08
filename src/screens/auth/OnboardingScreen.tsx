@@ -1,6 +1,7 @@
 import {AiConsentSettings} from "@/components/settings/AiConsentSettings";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { AccessibilityInfo, ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { AccessibilityInfo, ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withSequence, withSpring } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
@@ -169,7 +170,14 @@ export function OnboardingScreen() {
       setCoupons(result); setMode("preview"); tap("success");
     } catch {
       const fallback = localCouponFallback(text);
-      if (fallback.length) { setCoupons(fallback); setMode("preview"); tap("success"); notify.success("מצאנו את הפרטים"); }
+      if (fallback.length) {
+        setCoupons(fallback);
+        setMode("preview");
+        tap("success");
+        notify.success("מצאנו את הפרטים");
+      } else {
+        notify.error("לא הצלחנו לזהות קופון", "ציינו חברה, קוד ושווי במספרים, או דלגו והוסיפו ידנית");
+      }
     }
   };
 
@@ -193,7 +201,7 @@ export function OnboardingScreen() {
   }
 
   return <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : "height"}>
       <ScrollView contentContainerStyle={[styles.content, contentStyle]} keyboardShouldPersistTaps="handled">
         <AiConsentSettings/>
         <View style={styles.topRow}>
@@ -241,7 +249,10 @@ export function OnboardingScreen() {
             <SpeechBubble style={styles.speechBubble} reduceMotion={reduceMotion} text="איזו חברה, מה הקוד, כמה שילמתם וכמה הוא שווה. יש כמה? כתבו את כולם." />
           </View>
           <TextInput multiline value={text} onChangeText={setText} placeholder={'למשל: יש לי קופון ל־Wolt, קוד WOLT123, שילמתי ₪ 70 והוא שווה ₪ 100'} placeholderTextColor={theme.textSubtle} style={[styles.textArea, { color: theme.text, backgroundColor: theme.inputBg, borderColor: theme.inputBorder }]} accessibilityLabel="תיאור הקופונים" />
-          <PrimaryButton label={parseCoupon.isPending ? "רגע, מסדרים את הקופונים..." : "למצוא את הקופונים שלי"} onPress={identify} disabled={!canIdentify || parseCoupon.isPending} loading={parseCoupon.isPending} />
+          {text.trim().length > 0 && !canIdentify ? (
+            <Text style={[styles.choiceHint, { color: theme.textMuted }]}>הוסיפו עוד כמה תווים עם שם חברה, קוד ושווי</Text>
+          ) : null}
+          <PrimaryButton label={parseCoupon.isPending ? "רגע, מסדרים את הקופונים…" : "למצוא את הקופונים שלי"} onPress={identify} disabled={!canIdentify || parseCoupon.isPending} loading={parseCoupon.isPending} />
         </Animated.View>
 
         : <View style={styles.panel}>
@@ -318,7 +329,7 @@ const styles = StyleSheet.create({
   // Mirrored so the fill grows from the right, with the rest of the RTL layout.
   progressTrack: { flex: 1, height: 7, borderRadius: 4, overflow: "hidden", transform: [{ scaleX: -1 }] },
   progressFill: { height: "100%", borderRadius: 4, backgroundColor: palette.primary },
-  title: { fontFamily: fonts.display, fontSize: 30, fontWeight: "800", textAlign: "center", writingDirection: "rtl", marginTop: 18 }, subtitle: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, textAlign: "center", writingDirection: "rtl", marginTop: 8, marginBottom: 22 },
+  title: { fontFamily: fonts.display, fontSize: 30, lineHeight: 38, fontWeight: "700", textAlign: "center", writingDirection: "rtl", marginTop: 18 }, subtitle: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, textAlign: "center", writingDirection: "rtl", marginTop: 8, marginBottom: 22 },
   panel: { gap: 16, padding: 18, borderRadius: radii.card, backgroundColor: "#fff", borderWidth: 1, borderColor: "#DDE4EF" }, profileVisual: { height: 170, overflow: "hidden" }, talkVisual: { height: 250, position: "relative", overflow: "hidden", borderRadius: 12, backgroundColor: "#F7F9FC" }, successVisual: { height: 170, overflow: "hidden" },
   speechBubble: { position: "absolute", top: 12, right: 12, maxWidth: "68%" },
   choiceCard: { minHeight: 72, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1.5, borderColor: "#DDE4EF", backgroundColor: "#FBFCFE", flexDirection: "row-reverse", alignItems: "center", gap: 12 },

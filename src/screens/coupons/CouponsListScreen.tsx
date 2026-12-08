@@ -215,7 +215,7 @@ export function CouponsListScreen() {
   useEffect(() => {
     if (!split) setOpenCoupon(null);
   }, [split]);
-  const { data: coupons = [], isLoading, refetch, isRefetching } = useCoupons();
+  const { data: coupons = [], isLoading, isError, refetch, isRefetching } = useCoupons();
   const { data: usageStats } = useCouponUsageStats(coupons);
   const { data: tagsMap = {} } = useCouponTagsMap();
   const triggerAutoUpdate = useTriggerAutoUpdate();
@@ -849,13 +849,26 @@ export function CouponsListScreen() {
               ListEmptyComponent={
                 isLoading ? (
                   <View>{[1, 2, 3].map((item) => <CouponCardSkeleton key={item} />)}</View>
+                ) : isError && coupons.length === 0 ? (
+                  <EmptyState
+                    visual={null}
+                    icon={<RefreshCw size={28} color={theme.danger} />}
+                    title="לא הצלחנו לטעון את הקופונים"
+                    subtitle="בדקו את החיבור לרשת ונסו שוב"
+                    actionTitle="נסה שוב"
+                    onAction={() => void refetch()}
+                  />
                 ) : showMaintainerAutoUpdate && merchantQuery && currentSearchHasMerchantResults ? null : <EmptyState
                   largeVisual
-                  title={search || selectedTag ? "לא מצאנו קופון מתאים" : "עוד אין כאן קופונים"}
+                  title={
+                    search || selectedTag || selectedCompany || statusFilter !== "all" || focusIds
+                      ? "לא מצאנו קופון מתאים"
+                      : "עוד אין כאן קופונים"
+                  }
                   subtitle={
-                    search || selectedTag
-                      ? "אפשר לנסות חיפוש אחר או לנקות את הסינון."
-                      : "הקופון הראשון שלך מתחיל כאן."
+                    search || selectedTag || selectedCompany || statusFilter !== "all" || focusIds
+                      ? "אפשר לנסות חיפוש אחר או לנקות את הסינון"
+                      : "הקופון הראשון שלך מתחיל כאן"
                   }
                   actionTitle="הוספת קופון"
                   onAction={() => router.push("/scanner")}

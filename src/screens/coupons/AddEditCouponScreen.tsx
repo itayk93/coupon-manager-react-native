@@ -5,15 +5,16 @@ import {
   StyleSheet,
   ScrollView,
   Pressable,
-  Image,
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
+import { Image } from "expo-image";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { Building2, ChevronDown, ChevronLeft, Plus, X } from "lucide-react-native";
 import { Header } from "@/components/ui/Header";
 import { Kuponi } from "@/components/ui/Kuponi";
+import { KuponiLoading } from "@/components/ui/KuponiLoading";
 import { Input } from "@/components/ui/input";
 import { DateField } from "@/components/ui/DateField";
 import { AppSwitch } from "@/components/ui/AppSwitch";
@@ -25,6 +26,9 @@ import { AUTO_PROVIDERS, findDuplicateCoupons } from "@/lib/couponForm";
 import { getCompanyLogoSource } from "@/lib/companyLogos";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { useContentStyle } from "@/hooks/useResponsive";
+import { notify } from "@/lib/notify";
+import { fonts } from "@/lib/theme";
+import { rowStart } from "@/lib/rtl";
 import { getSharedCouponImport, getSharedCouponImportCount } from "@/lib/sharedCouponImport";
 
 type CouponFormProps = {
@@ -107,9 +111,7 @@ export function AddEditCouponScreen() {
     return (
       <SafeAreaView edges={[]} style={[styles.safeArea, { backgroundColor: theme.background }]}>
         <Header title="עריכת קופון" showBack onBack={() => router.back()} />
-        <View style={styles.stateContainer}>
-          <Text style={{ color: theme.textMuted }}>טוען נתוני קופון...</Text>
-        </View>
+        <KuponiLoading title="טוען נתוני קופון" subtitle="מכין את הטופס לעריכה" />
       </SafeAreaView>
     );
   }
@@ -119,7 +121,9 @@ export function AddEditCouponScreen() {
       <SafeAreaView edges={[]} style={[styles.safeArea, { backgroundColor: theme.background }]}>
         <Header title="עריכת קופון" showBack onBack={() => router.back()} />
         <View style={styles.stateContainer}>
-          <Text style={{ color: theme.danger }}>לא ניתן לטעון את הקופון לעריכה</Text>
+          <Text style={[styles.errorText, { color: theme.danger, marginTop: 0 }]}>
+            לא ניתן לטעון את הקופון לעריכה
+          </Text>
         </View>
       </SafeAreaView>
     );
@@ -169,6 +173,13 @@ function CouponForm({
   const { theme } = useAppTheme();
   const contentStyle = useContentStyle("reading");
   const router = useRouter();
+  const navigation = useNavigation();
+  const [isDirty, setIsDirty] = React.useState(false);
+  const allowLeaveRef = React.useRef(false);
+  const markDirty = React.useCallback(() => {
+    allowLeaveRef.current = false;
+    setIsDirty(true);
+  }, []);
   const [showAdvanced, setShowAdvanced] = React.useState(
     Boolean(
       existingCoupon ||
@@ -241,6 +252,41 @@ function CouponForm({
   // until the existing coupon is deleted.
   const blocked = duplicates.length > 0;
 
+  React.useEffect(() => {
+    if (!isDirty || isSaving) return;
+    const unsubscribe = navigation.addListener("beforeRemove", (event: any) => {
+      if (allowLeaveRef.current) return;
+      event.preventDefault();
+      notify.confirm(
+        "יש שינויים שלא נשמרו",
+        "לצאת בלי לשמור את פרטי הקופון?",
+        () => {
+          allowLeaveRef.current = true;
+          navigation.dispatch(event.data.action);
+        },
+        "יציאה בלי שמירה",
+      );
+    });
+    return unsubscribe;
+  }, [isDirty, isSaving, navigation]);
+
+  React.useEffect(() => {
+    if (Platform.OS !== "web" || typeof window === "undefined") return;
+    if (!isDirty || isSaving) return;
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (allowLeaveRef.current) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [isDirty, isSaving]);
+
+  const handleSavePress = async () => {
+    allowLeaveRef.current = true;
+    await handleSubmit();
+  };
+
   return (
     <SafeAreaView edges={[]} style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <Header
@@ -310,6 +356,8 @@ function CouponForm({
           </Text>
           <Pressable
             onPress={() => setIsCompanyPickerOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel={company ? `חברה נבחרת: ${company}` : "בחר חברה מרשימה"}
             style={[
               styles.companySelector,
               {
@@ -332,7 +380,7 @@ function CouponForm({
                 <Image
                   source={getCompanyLogoSource(company)}
                   style={styles.selectedLogo}
-                  resizeMode="contain"
+                  contentFit="contain"
                 />
               ) : (
                 <Building2 size={20} color={theme.textMuted} />
@@ -340,7 +388,7 @@ function CouponForm({
             </View>
           </Pressable>
           {errors.company ? (
-            <Text style={[styles.errorText, { color: theme.danger }]}>
+            <Text accessibilityRole="alert" style={[styles.errorText, { color: theme.danger }]}>
               {errors.company}
             </Text>
           ) : null}
@@ -353,7 +401,14 @@ function CouponForm({
             label={allowEmptyCode ? "קוד הקופון (עדיין לא התקבל)" : "קוד הקופון *"}
             placeholder="קוד הקופון..."
             value={code}
-            onChangeText={setCode}
+            onChangeText={(next) => {
+              markDirty();
+              setCode(next);
+            }}
+            autoCapitalize="none"
+            autoCorrect={false}
+            spellCheck={false}
+            autoComplete="off"
             error={errors.code}
           />
 
@@ -404,8 +459,12 @@ function CouponForm({
             label="שווי הקופון (₪) *"
             placeholder="0.00"
             keyboardType="decimal-pad"
+            inputMode="decimal"
             value={value}
-            onChangeText={(v) => setValue(v.replace(",", "."))}
+            onChangeText={(v) => {
+              markDirty();
+              setValue(v.replace(",", "."));
+            }}
             error={errors.value}
           />
 
@@ -413,7 +472,10 @@ function CouponForm({
           <DateField
             label="תאריך תפוגה"
             value={expiration}
-            onChange={setExpiration}
+            onChange={(next) => {
+              markDirty();
+              setExpiration(next);
+            }}
             placeholder="בחירת תאריך"
             helperText="בחירה מלוח השנה (פורמט: שנה-חודש-יום)"
           />
@@ -444,8 +506,12 @@ function CouponForm({
             label="עלות הקנייה (₪)"
             placeholder="0.00"
             keyboardType="decimal-pad"
+            inputMode="decimal"
             value={cost}
-            onChangeText={(v) => setCost(v.replace(",", "."))}
+            onChangeText={(v) => {
+              markDirty();
+              setCost(v.replace(",", "."));
+            }}
             helperText="כמה שילמת בפועל (לחישוב חיסכון)"
           />
 
@@ -462,9 +528,11 @@ function CouponForm({
             <AppSwitch
               value={isOneTime}
               onValueChange={(enabled) => {
+                markDirty();
                 setIsOneTime(enabled);
                 if (!enabled) setPurpose("");
               }}
+              accessibilityLabel="קופון חד־פעמי"
             />
             <View style={styles.switchLabelContainer}>
               <Text style={[styles.switchLabel, { color: theme.text }]}>קופון חד־פעמי</Text>
@@ -477,7 +545,10 @@ function CouponForm({
               label="מטרת הקופון"
               placeholder="למשל: ארוחת ערב, מתנה..."
               value={purpose}
-              onChangeText={setPurpose}
+              onChangeText={(next) => {
+                markDirty();
+                setPurpose(next);
+              }}
               autoFocus
             />
           ) : null}
@@ -487,15 +558,26 @@ function CouponForm({
             label="תיאור / הערות"
             placeholder="למשל: תקף בסניפים בלבד..."
             value={description}
-            onChangeText={setDescription}
+            onChangeText={(next) => {
+              markDirty();
+              setDescription(next);
+            }}
           />
 
           {/* Redemption URL */}
           <Input
             label="קישור למימוש מקוון (URL)"
             placeholder="https://..."
+            keyboardType="url"
+            inputMode="url"
+            autoCapitalize="none"
+            autoCorrect={false}
+            spellCheck={false}
             value={redemptionUrl}
-            onChangeText={setRedemptionUrl}
+            onChangeText={(next) => {
+              markDirty();
+              setRedemptionUrl(next);
+            }}
             helperText="קישור ישיר לאתר BuyMe או דף השובר"
           />
 
@@ -511,7 +593,11 @@ function CouponForm({
           >
             <AppSwitch
               value={includeCardInfo}
-              onValueChange={setIncludeCardInfo}
+              onValueChange={(next) => {
+                markDirty();
+                setIncludeCardInfo(next);
+              }}
+              accessibilityLabel="הוספת פרטי כרטיס"
             />
             <View style={styles.switchLabelContainer}>
               <Text style={[styles.switchLabel, { color: theme.text }]}>
@@ -529,8 +615,15 @@ function CouponForm({
                 <Input
                   label="תוקף כרטיס (MM/YY)"
                   placeholder="08/28"
+                  keyboardType="numbers-and-punctuation"
+                  autoCorrect={false}
+                  spellCheck={false}
+                  autoComplete="off"
                   value={cardExp}
-                  onChangeText={setCardExp}
+                  onChangeText={(next) => {
+                    markDirty();
+                    setCardExp(next);
+                  }}
                 />
               </View>
               <View style={styles.halfCol}>
@@ -538,8 +631,15 @@ function CouponForm({
                   label="CVV / קוד סודי"
                   placeholder="123"
                   keyboardType="numeric"
+                  inputMode="numeric"
+                  autoCorrect={false}
+                  spellCheck={false}
+                  autoComplete="off"
                   value={cvv}
-                  onChangeText={setCvv}
+                  onChangeText={(next) => {
+                    markDirty();
+                    setCvv(next);
+                  }}
                 />
               </View>
             </View>
@@ -600,7 +700,12 @@ function CouponForm({
           <Text style={[styles.fieldLabel, { color: theme.text }]}>תגיות</Text>
           <View style={styles.addTagRow}>
             <Pressable
-              onPress={handleAddTag}
+              onPress={() => {
+                markDirty();
+                handleAddTag();
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="הוספת תגית"
               style={[styles.addTagBtn, { backgroundColor: theme.primary }]}
             >
               <Plus size={18} color="#ffffff" />
@@ -623,7 +728,10 @@ function CouponForm({
                 ]}
               >
                 <Pressable
-                  onPress={() => handleRemoveTag(t)}
+                  onPress={() => {
+                    markDirty();
+                    handleRemoveTag(t);
+                  }}
                   accessibilityRole="button"
                   accessibilityLabel={`הסרת התגית ${t}`}
                   hitSlop={8}
@@ -661,7 +769,10 @@ function CouponForm({
       <CompanyPickerModal
         visible={isCompanyPickerOpen}
         onClose={() => setIsCompanyPickerOpen(false)}
-        onSelect={handleSelectCompany}
+        onSelect={(name) => {
+          markDirty();
+          handleSelectCompany(name);
+        }}
       />
     </SafeAreaView>
   );
@@ -678,6 +789,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   skipButtonText: {
+    fontFamily: fonts.bodyBold,
     fontSize: 14,
     fontWeight: "700",
   },
@@ -711,6 +823,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   fieldLabel: {
+    fontFamily: fonts.bodyBold,
     fontSize: 14,
     fontWeight: "600",
     marginBottom: 6,
@@ -727,7 +840,7 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   selectedCompanyPreview: {
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     alignItems: "center",
     gap: 8,
   },
@@ -737,6 +850,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   companySelectorText: {
+    fontFamily: fonts.bodyBold,
     fontSize: 15,
     fontWeight: "600",
   },
@@ -749,29 +863,32 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   duplicateHint: {
+    fontFamily: fonts.body,
     fontSize: 13,
     textAlign: "right",
   },
   duplicateTitle: {
+    fontFamily: fonts.bodyBold,
     fontSize: 14,
     fontWeight: "700",
     textAlign: "right",
   },
   errorText: {
+    fontFamily: fonts.body,
     fontSize: 12,
     marginTop: -8,
     marginBottom: 12,
     textAlign: "right",
   },
   row: {
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     gap: 12,
   },
   halfCol: {
     flex: 1,
   },
   switchRow: {
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     justifyContent: "space-between",
     alignItems: "center",
     padding: 12,
@@ -795,18 +912,20 @@ const styles = StyleSheet.create({
     marginRight: 10,
   },
   switchLabel: {
+    fontFamily: fonts.bodyBold,
     fontSize: 14,
     fontWeight: "700",
   },
   switchSub: {
+    fontFamily: fonts.body,
     fontSize: 12,
     lineHeight: 16,
     marginTop: 2,
   },
   sectionTitle: {
+    fontFamily: fonts.bodyBold,
     fontSize: 12,
     fontWeight: "700",
-    letterSpacing: 0.3,
     textAlign: "right",
     marginTop: 8,
     marginBottom: 10,

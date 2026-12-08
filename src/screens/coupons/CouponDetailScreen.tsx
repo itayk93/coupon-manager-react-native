@@ -37,6 +37,7 @@ import {
   MoreHorizontal,
 } from "lucide-react-native";
 import { Header } from "@/components/ui/Header";
+import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { CouponBarcodeView } from "@/components/coupons/CouponBarcodeView";
 import { QuickUsageModal } from "@/components/dashboard/QuickUsageModal";
 import { QuickShareSheet } from "@/components/coupons/QuickShareSheet";
@@ -98,16 +99,21 @@ function DeleteConfirm({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
-  const anim = React.useRef(new Animated.Value(0)).current;
+  const reduceMotion = useReduceMotion();
+  const anim = React.useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
 
   React.useEffect(() => {
+    if (reduceMotion) {
+      anim.setValue(1);
+      return;
+    }
     Animated.timing(anim, {
       toValue: 1,
       duration: 160,
       easing: Easing.out(Easing.quad),
       useNativeDriver,
     }).start();
-  }, [anim]);
+  }, [anim, reduceMotion]);
 
   return (
     <Animated.View
@@ -187,7 +193,7 @@ export function CouponDetailScreen({ couponId: pinned, embedded = false, onDismi
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
-  const { data: coupon, isLoading } = useCoupon(couponIdentifier);
+  const { data: coupon, isLoading, isError, refetch } = useCoupon(couponIdentifier);
   const couponId = coupon?.id;
   const { data: tags = [] } = useCouponTags(couponId);
   const { data: history = [] } = useCouponUsageHistory(coupon || null);
@@ -252,11 +258,30 @@ export function CouponDetailScreen({ couponId: pinned, embedded = false, onDismi
     return () => clearTimeout(timer);
   }, [highlightUsage, history.length]);
 
-  if (isLoading || !coupon) {
+  if (isLoading) {
     return (
       <Shell style={[styles.safeArea, { backgroundColor: theme.background }]}>
-        <Header title="טוען קופון..." showBack={!embedded} onBack={dismiss} />
+        <Header title="טוען קופון…" showBack={!embedded} onBack={dismiss} />
         <CouponDetailsSkeleton />
+      </Shell>
+    );
+  }
+
+  if (isError || !coupon) {
+    return (
+      <Shell style={[styles.safeArea, { backgroundColor: theme.background }]}>
+        <Header title="הקופון לא זמין" showBack={!embedded} onBack={dismiss} />
+        <View style={{ padding: 16 }}>
+          <Button
+            title="נסה שוב"
+            onPress={() => void refetch()}
+            variant="primary"
+            style={{ marginBottom: 12 }}
+          />
+          {!embedded ? (
+            <Button title="חזרה" onPress={dismiss} variant="outline" />
+          ) : null}
+        </View>
       </Shell>
     );
   }
@@ -293,7 +318,7 @@ export function CouponDetailScreen({ couponId: pinned, embedded = false, onDismi
     const id = coupon.id;
     void deleteCoupon.mutateAsync(id);
     notify.undo(
-      "הקופון עבר לנמחקו לאחרונה 👋",
+      "הקופון עבר לנמחקו לאחרונה",
       `אפשר לשחזר אותו מ"נמחקו לאחרונה" בהגדרות, עד 30 יום.`,
       () => {
         snapshots.forEach(([key, list]) => queryClient.setQueryData(key, list));

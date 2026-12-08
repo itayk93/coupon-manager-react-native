@@ -1,9 +1,7 @@
 import React from "react";
-import { Animated, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { usePathname, useRouter, useSegments } from "expo-router";
 import { PressableScale } from "@/components/ui/PressableScale";
-import { useNativeDriver } from "@/lib/animation";
-import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Home, Plus, Share2, Ticket, User } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
@@ -11,7 +9,16 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useResponsive } from "@/hooks/useResponsive";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts } from "@/lib/theme";
+import { rowStart } from "@/lib/rtl";
 import { emitTabRetap } from "@/lib/tabBarRetap";
+
+const FOCUSED_ROUTE_PREFIXES = [
+  "/scanner",
+  "/coupons/",
+  "/record-purchase",
+  "/purchase/",
+  "/agent-authorize",
+];
 
 type Item = {
   label: string;
@@ -98,7 +105,9 @@ export function BottomNav() {
     }
   };
 
+  if (navMode !== "bottom") return null;
   if (!session || segments[0] === "(auth)") return null;
+  if (FOCUSED_ROUTE_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return null;
 
   return (
     <View
@@ -139,7 +148,7 @@ export function BottomNav() {
           );
         }
 
-        const color = active ? theme.primary : theme.textSubtle;
+        const color = active ? theme.primary : theme.textMuted;
         return (
           <PressableScale
             key={item.path}
@@ -163,7 +172,7 @@ export function BottomNav() {
                   : styles.itemStack,
               ]}
             >
-              <NavIcon Icon={item.Icon} color={color} active={active} nudgeX={item.iconNudgeX} />
+              <NavIcon Icon={item.Icon} color={color} nudgeX={item.iconNudgeX} />
               <Text style={[styles.label, { color }]} numberOfLines={1}>{item.label}</Text>
             </View>
           </PressableScale>
@@ -176,50 +185,21 @@ export function BottomNav() {
 type NavIconProps = {
   Icon: React.ComponentType<{ color: string; size: number; strokeWidth: number }>;
   color: string;
-  active: boolean;
   nudgeX?: number;
 };
 
-/**
- * Tab icon with the tab-switch animation from the motion reference: when a
- * tab becomes active its icon "lands" — it starts slightly shrunk and
- * springs to full size. Inactive tabs stay put, so the pop reads as the
- * bar acknowledging the switch rather than the whole row wiggling.
- */
-function NavIcon({ Icon, color, active, nudgeX }: NavIconProps) {
-  const reduceMotion = useReduceMotion();
-  const scale = React.useRef(new Animated.Value(1)).current;
-  const wasActive = React.useRef(active);
-
-  React.useEffect(() => {
-    if (active && !wasActive.current && !reduceMotion) {
-      scale.setValue(0.7);
-      Animated.spring(scale, {
-        toValue: 1,
-        damping: 11,
-        stiffness: 320,
-        mass: 0.5,
-        useNativeDriver,
-      }).start();
-    }
-    wasActive.current = active;
-  }, [active, reduceMotion, scale]);
-
+/** Tab switches are peers and stay instant without scale/spring latency. */
+function NavIcon({ Icon, color, nudgeX }: NavIconProps) {
   return (
-    <Animated.View
-      style={{
-        transform: [{ scale }, ...(nudgeX ? [{ translateX: nudgeX }] : [])],
-      }}
-    >
+    <View style={nudgeX ? { transform: [{ translateX: nudgeX }] } : undefined}>
       <Icon color={color} size={20} strokeWidth={2.2} />
-    </Animated.View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   bar: {
-    // row-reverse so the first item lands on the right.
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     // Floating card: detached from the screen edges, rounded, lifted by a
     // soft shadow (reference mock) rather than a docked strip with a rule.
     marginHorizontal: 20,
@@ -268,8 +248,8 @@ const styles = StyleSheet.create({
   },
   label: {
     fontFamily: fonts.bodyBold,
-    fontSize: 9.5,
-    fontWeight: "800",
+    fontSize: 11,
+    fontWeight: "700",
     lineHeight: 15,
   },
 });

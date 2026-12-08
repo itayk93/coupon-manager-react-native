@@ -14,6 +14,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
+import { useReduceMotion } from "@/hooks/useReduceMotion";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -57,8 +58,10 @@ export function PressableScale({
   ...rest
 }: Props) {
   const scale = useSharedValue(1);
+  const reduceMotion = useReduceMotion();
 
   const press = (toValue: number) => {
+    if (reduceMotion) return;
     scale.value = withTiming(toValue, {
       duration: PRESS_MS,
       easing: Easing.out(Easing.quad),
@@ -66,6 +69,10 @@ export function PressableScale({
   };
 
   const release = () => {
+    if (reduceMotion) {
+      scale.value = 1;
+      return;
+    }
     scale.value = withSpring(1, {
       damping: 14,
       stiffness: 260,

@@ -1,4 +1,4 @@
-import {registerWidgetNotificationTask} from '@/lib/widgetNotificationTask';
+import { onWidgetNotificationRefresh, registerWidgetNotificationTask } from "@/lib/widgetNotificationTask";
 import { useEffect, useMemo } from "react";
 import { AppState } from "react-native";
 import * as Notifications from "expo-notifications";
@@ -12,6 +12,8 @@ import { useSavingsByMonth } from "@/hooks/useCouponUsage";
 import { startWidgetBackgroundRefresh, stopWidgetBackgroundRefresh, widgetWriteGuard } from "@/lib/widgetBackgroundTask";
 import { syncWidget } from "@/lib/widgetSync";
 import { clearWidgetData, isWidgetSupported } from "../../modules/coupon-widget";
+
+const FOREGROUND_REFRESH_INTERVAL_MS = 3 * 60 * 1000;
 
 /**
  * Mirrors the coupon list into the home-screen widget's shared storage.
@@ -64,18 +66,37 @@ export function useWidgetSync() {
     if (!isWidgetSupported || !user) return;
     const wallet = createWidgetWalletRefresh(queryClient, user.id);
     const refresh = () => { void wallet.refresh().catch(() => {}); };
+    let pollTimer: ReturnType<typeof setInterval> | null = null;
+    const startPolling = () => {
+      if (pollTimer !== null) return;
+      pollTimer = setInterval(refresh, FOREGROUND_REFRESH_INTERVAL_MS);
+    };
+    const stopPolling = () => {
+      if (pollTimer === null) return;
+      clearInterval(pollTimer);
+      pollTimer = null;
+    };
+    if (AppState.currentState === "active") startPolling();
     const foreground = AppState.addEventListener("change", (state) => {
-      if (state === "active") refresh();
+      if (state === "active") {
+        refresh();
+        startPolling();
+      } else {
+        stopPolling();
+      }
     });
     const received = Notifications.addNotificationReceivedListener(refresh);
     const tapped = Notifications.addNotificationResponseReceivedListener(refresh);
+    const silentPush = onWidgetNotificationRefresh(refresh);
     // A tap that cold-started the app may predate these listeners.
     if (Notifications.getLastNotificationResponse()) refresh();
     return () => {
+      stopPolling();
       wallet.stop();
       foreground.remove();
       received.remove();
       tapped.remove();
+      silentPush();
     };
   }, [queryClient, user]);
 }

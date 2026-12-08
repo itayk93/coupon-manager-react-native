@@ -10,7 +10,9 @@ import {
   Pressable,
 } from "react-native";
 import { useAppTheme } from "@/contexts/ThemeContext";
+import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { fonts, radii, shadows } from "@/lib/theme";
+import { rowStart } from "@/lib/rtl";
 
 export type ConfirmRequest = {
   id: number;
@@ -46,6 +48,7 @@ export function pushConfirm(
  */
 export function ConfirmHost() {
   const { theme } = useAppTheme();
+  const reduceMotion = useReduceMotion();
   const [req, setReq] = React.useState<ConfirmRequest | null>(null);
   const anim = React.useRef(new Animated.Value(0)).current;
 
@@ -69,13 +72,13 @@ export function ConfirmHost() {
     }
     Animated.timing(anim, {
       toValue: req ? 1 : 0,
-      duration: req ? 180 : 140,
-      easing: req ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
+      duration: reduceMotion ? 0 : req ? 180 : 140,
+      easing: Easing.out(Easing.cubic),
       useNativeDriver,
     }).start(({ finished }) => {
       if (finished && !req) setMounted(false);
     });
-  }, [req, anim]);
+  }, [req, anim, reduceMotion]);
 
   const close = () => setReq(null);
 
@@ -91,9 +94,14 @@ export function ConfirmHost() {
 
   return (
     <Modal visible transparent animationType="none" onRequestClose={close}>
-      <View style={styles.root}>
+      <View style={styles.root} accessibilityViewIsModal>
         <Animated.View style={[styles.scrim, { opacity: anim }]}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={close} />
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={close}
+            accessibilityRole="button"
+            accessibilityLabel="סגירה"
+          />
         </Animated.View>
 
         <Animated.View
@@ -112,10 +120,11 @@ export function ConfirmHost() {
           <Text style={[styles.title, { color: theme.text }]}>{shown.title}</Text>
           <Text style={[styles.message, { color: theme.textMuted }]}>{shown.message}</Text>
 
-          {/* row-reverse: the confirming action sits on the right, where Hebrew starts. */}
           <View style={styles.actions}>
             <Pressable
               onPress={accept}
+              accessibilityRole="button"
+              accessibilityLabel={shown.confirmText}
               style={[styles.btn, { backgroundColor: accent }]}
             >
               <Text maxFontSizeMultiplier={1.35} style={[styles.btnText, styles.btnTextPrimary]}>{shown.confirmText}</Text>
@@ -123,6 +132,8 @@ export function ConfirmHost() {
 
             <Pressable
               onPress={close}
+              accessibilityRole="button"
+              accessibilityLabel="ביטול"
               style={[styles.btn, { backgroundColor: theme.surfaceAlt }]}
             >
               <Text maxFontSizeMultiplier={1.35} style={[styles.btnText, { color: theme.label }]}>ביטול</Text>
@@ -155,7 +166,7 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: fonts.display,
     fontSize: 19,
-    fontWeight: "800",
+    fontWeight: "700",
     textAlign: "right",
     writingDirection: "rtl",
   },
@@ -169,8 +180,8 @@ const styles = StyleSheet.create({
     marginBottom: 22,
   },
   actions: {
-    flexDirection: "row-reverse",
-    gap: 10,
+    flexDirection: rowStart,
+    gap: 12,
   },
   btn: {
     flex: 1,

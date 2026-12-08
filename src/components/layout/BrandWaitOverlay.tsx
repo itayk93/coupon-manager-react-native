@@ -84,7 +84,7 @@ export function BrandWaitOverlay({ visible, compact = false }: { visible: boolea
       {!compact ? <Image
         source={WORDMARK}
         accessibilityLabel="קופון מאסטר"
-        resizeMode="contain"
+        contentFit="contain"
         style={styles.wordmark}
       /> : null}
       {(slow || compact) ? (

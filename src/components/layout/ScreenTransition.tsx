@@ -23,21 +23,26 @@ type Props = { children: ReactNode };
 
 const DURATION = 170;
 const RISE = 8;
+const TAB_ROUTES = new Set(["/", "/index", "/coupons", "/sharing", "/settings", "/statistics"]);
 
 function WebScreenTransition({ children }: Props) {
   const pathname = usePathname();
   const reduceMotion = useReduceMotion();
   const progress = useRef(new Animated.Value(1)).current;
   const launched = useRef(false);
+  const prevPathRef = useRef<string | null>(null);
 
   useEffect(() => {
+    const prev = prevPathRef.current;
+    prevPathRef.current = pathname;
     // The first screen of a session arrives behind the launch screen. It was
     // not navigated to, and animating it would only delay the app.
     if (!launched.current) {
       launched.current = true;
       return;
     }
-    if (reduceMotion) {
+    // Switching directly between bottom tabs should feel instant, not rise on every tap.
+    if (reduceMotion || (prev && TAB_ROUTES.has(prev) && TAB_ROUTES.has(pathname))) {
       progress.setValue(1);
       return;
     }

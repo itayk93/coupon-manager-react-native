@@ -6,6 +6,8 @@ import {
   ScrollView,
   TextInput,
   Pressable,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -19,6 +21,8 @@ import { splitNewCodes } from "@/lib/couponForm";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { useContentStyle } from "@/hooks/useResponsive";
 import { notify } from "@/lib/notify";
+import { fonts } from "@/lib/theme";
+import { rowStart } from "@/lib/rtl";
 import { runPool } from "@/lib/runPool";
 
 /** Codes sent to the vault at once during a bulk import. */
@@ -115,12 +119,16 @@ export function BulkImportScreen() {
     <SafeAreaView edges={[]} style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <Header title="ייבוא קופונים מרובה" showBack onBack={() => router.back()} />
 
-      <ScrollView
+      <KeyboardAvoidingView
         style={styles.container}
-        contentContainerStyle={[styles.scrollContent, contentStyle]}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
+        <ScrollView
+          style={styles.container}
+          contentContainerStyle={[styles.scrollContent, contentStyle]}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
         <View
           style={[
             styles.card,
@@ -133,6 +141,8 @@ export function BulkImportScreen() {
           <Text style={[styles.fieldLabel, { color: theme.text }]}>חברה / רשת *</Text>
           <Pressable
             onPress={() => setIsCompanyPickerOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel={company ? `חברה נבחרת: ${company}` : "בחר חברה מהרשימה"}
             style={[
               styles.companySelector,
               { backgroundColor: theme.inputBg, borderColor: theme.border },
@@ -140,7 +150,7 @@ export function BulkImportScreen() {
           >
             <ChevronLeft size={18} color={theme.textMuted} />
             <Text style={[styles.companyText, { color: company ? theme.text : theme.textMuted }]}>
-              {company || "בחר חברה..."}
+              {company || "בחר חברה…"}
             </Text>
           </Pressable>
 
@@ -150,6 +160,7 @@ export function BulkImportScreen() {
                 label="עלות ליחידה (₪)"
                 placeholder="0"
                 keyboardType="decimal-pad"
+                inputMode="decimal"
                 value={cost}
                 onChangeText={(v) => setCost(v.replace(",", "."))}
               />
@@ -159,6 +170,7 @@ export function BulkImportScreen() {
                 label="שווי ליחידה (₪) *"
                 placeholder="100"
                 keyboardType="decimal-pad"
+                inputMode="decimal"
                 value={value}
                 onChangeText={(v) => setValue(v.replace(",", "."))}
               />
@@ -168,6 +180,9 @@ export function BulkImportScreen() {
           <Input
             label="תאריך תפוגה (YYYY-MM-DD)"
             placeholder="2026-12-31"
+            autoCapitalize="none"
+            autoCorrect={false}
+            spellCheck={false}
             value={expiration}
             onChangeText={setExpiration}
           />
@@ -178,6 +193,10 @@ export function BulkImportScreen() {
           <TextInput
             multiline
             numberOfLines={8}
+            autoCapitalize="none"
+            autoCorrect={false}
+            spellCheck={false}
+            accessibilityLabel="רשימת קודי קופונים"
             placeholder={`111222333\n444555666\n777888999`}
             placeholderTextColor={theme.textMuted}
             value={bulkCodes}
@@ -200,7 +219,8 @@ export function BulkImportScreen() {
             style={{ marginTop: 16 }}
           />
         </View>
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
 
       <CompanyPickerModal
         visible={isCompanyPickerOpen}
@@ -229,6 +249,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   fieldLabel: {
+    fontFamily: fonts.bodyBold,
     fontSize: 14,
     fontWeight: "600",
     marginBottom: 6,
@@ -245,17 +266,20 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   companyText: {
+    fontFamily: fonts.bodyBold,
     fontSize: 14,
     fontWeight: "600",
   },
   row: {
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     gap: 10,
   },
   halfCol: {
     flex: 1,
+    minWidth: 0,
   },
   bulkInput: {
+    fontFamily: fonts.body,
     borderRadius: 14,
     borderWidth: 1,
     padding: 14,

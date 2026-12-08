@@ -18,6 +18,7 @@ import { getCompanyColor, getCompanyLogoSource, getContrastText } from "@/lib/co
 import { ShimmerLogo } from "@/components/coupons/ShimmerLogo";
 import { useHoldAction } from "@/hooks/useHoldAction";
 import { usePopOnTrue } from "@/hooks/usePopOnTrue";
+import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts, radii, shadows } from "@/lib/theme";
 import { couponRouteId } from "@/lib/entityId";
@@ -43,7 +44,7 @@ import { formatDateShort, daysUntil } from "@/lib/formatDate";
  * Coupon card from the redesign: a brand-coloured header with the company logo
  * overlapping its lower edge, then balance, usage bar, code and two actions.
  */
-export function CouponCard({
+export const CouponCard = React.memo(function CouponCard({
   coupon,
   tags = [],
   onPress,
@@ -53,6 +54,7 @@ export function CouponCard({
 }: CouponCardProps) {
   const router = useRouter();
   const { theme } = useAppTheme();
+  const reduceMotion = useReduceMotion();
   const [copied, setCopied] = React.useState(false);
   // The copied state swaps the button's contents; the pop keeps that swap
   // from reading as a hard cut (motion reference: copy confirmation).
@@ -149,18 +151,23 @@ export function CouponCard({
       return;
     }
 
+    if (reduceMotion) {
+      stamp.setValue(1);
+      return;
+    }
+
     stamp.setValue(0);
     Animated.timing(stamp, {
       toValue: 1,
-      duration: 420,
-      easing: Easing.out(Easing.back(2)),
+      duration: 240,
+      easing: Easing.out(Easing.cubic),
       useNativeDriver,
     }).start(({ finished }) => {
       if (finished && Platform.OS !== "web") {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
       }
     });
-  }, [isInactive, stamp]);
+  }, [isInactive, reduceMotion, stamp]);
 
   const stampStyle = {
     opacity: stamp,
@@ -365,7 +372,7 @@ export function CouponCard({
       </Animated.View>
     </AnimatedTouchable>
   );
-}
+});
 
 const styles = StyleSheet.create({
   card: {
@@ -513,7 +520,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body,
     // Rides along on the code's line at the smallest size on the card: present
     // when looked for, never competing with the code itself.
-    fontSize: 10.5,
+    fontSize: 11,
     fontWeight: "500",
     flexShrink: 0,
   },

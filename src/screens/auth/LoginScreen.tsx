@@ -7,19 +7,20 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  SafeAreaView,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useContentStyle } from "@/hooks/useResponsive";
-import { LinearGradient } from "expo-linear-gradient";
 import { Mail, Lock } from "lucide-react-native";
 import Svg, { Path } from "react-native-svg";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { signInLegacy } from "@/lib/legacyAuth";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAppTheme } from "@/contexts/ThemeContext";
-import { fonts, palette, radii } from "@/lib/theme";
+import { fonts, radii, shadows } from "@/lib/theme";
+import { rowStart } from "@/lib/rtl";
 import { notify } from "@/lib/notify";
 import { signInWithSocialProvider } from "@/lib/socialAuth";
 import { logActivity } from "@/lib/activityLog";
@@ -128,14 +129,7 @@ export function LoginScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      {/* Radial wash behind the card, per the design */}
-      <LinearGradient
-        colors={["#faf9f6", "#faf9f6", "#f5f6fd"]}
-        locations={[0, 0.45, 1]}
-        style={StyleSheet.absoluteFill}
-      />
-
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={styles.keyboardView}
@@ -154,12 +148,7 @@ export function LoginScreen() {
 
           {/* Card */}
           <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-            <LinearGradient
-              colors={[palette.primary, palette.primaryLight]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.cardRule}
-            />
+            <View style={[styles.cardRule, { backgroundColor: theme.primary }]} />
 
             <Text style={[styles.title, { color: theme.text }]}>ברוכים השבים</Text>
             <Text style={[styles.subtitle, { color: theme.textMuted }]}>
@@ -172,7 +161,10 @@ export function LoginScreen() {
                 testID="login-email"
                 placeholder="you@example.com"
                 keyboardType="email-address"
+                inputMode="email"
                 autoCapitalize="none"
+                autoCorrect={false}
+                spellCheck={false}
                 textContentType="username"
                 autoComplete="email"
                 value={email}
@@ -199,25 +191,22 @@ export function LoginScreen() {
               <Pressable
                 onPress={() => router.push("/(auth)/forgot-password")}
                 style={styles.forgotRow}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="שכחתי סיסמה"
               >
                 <Text style={[styles.link, { color: theme.primary }]}>שכחתי סיסמה</Text>
               </Pressable>
 
-              <Pressable
+              <Button
                 testID="login-submit"
+                title="התחברות"
                 onPress={handleLogin}
                 disabled={busy}
-                style={busy ? styles.busy : undefined}
-              >
-                <LinearGradient
-                  colors={[palette.primary, palette.primaryDeep]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.submit}
-                >
-                  <Text style={styles.submitText}>{loading ? "מתחבר..." : "התחברות"}</Text>
-                </LinearGradient>
-              </Pressable>
+                loading={loading}
+                size="lg"
+                style={styles.submit}
+              />
 
               <View style={styles.dividerRow}>
                 <View style={[styles.dividerLine, { backgroundColor: theme.cardBorder }]} />
@@ -229,6 +218,8 @@ export function LoginScreen() {
                 <Pressable
                   onPress={() => handleSocialLogin("google")}
                   disabled={busy}
+                  accessibilityRole="button"
+                  accessibilityLabel="התחברות עם Google"
                   style={[
                     styles.socialBtn,
                     { backgroundColor: theme.card, borderColor: theme.inputBorder },
@@ -237,25 +228,32 @@ export function LoginScreen() {
                 >
                   <Text style={styles.googleIcon}>G</Text>
                   <Text style={[styles.socialText, { color: theme.label }]}>
-                    {socialLoading === "google" ? "מתחבר..." : "Google"}
+                    {socialLoading === "google" ? "מתחבר…" : "Google"}
                   </Text>
                 </Pressable>
 
                 <Pressable
                   onPress={() => handleSocialLogin("apple")}
                   disabled={busy}
+                  accessibilityRole="button"
+                  accessibilityLabel="התחברות עם Apple"
                   style={[styles.socialBtn, styles.appleBtn, busy && styles.busy]}
                 >
                   <AppleLogo />
                   <Text style={[styles.socialText, styles.appleText]}>
-                    {socialLoading === "apple" ? "מתחבר..." : "Apple"}
+                    {socialLoading === "apple" ? "מתחבר…" : "Apple"}
                   </Text>
                 </Pressable>
               </View>
             </View>
 
             <View style={styles.footerRow}>
-              <Pressable onPress={() => router.push("/(auth)/register")}>
+              <Pressable
+                onPress={() => router.push("/(auth)/register")}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="מעבר להרשמה"
+              >
                 <Text style={[styles.link, { color: theme.primary }]}>הרשמה</Text>
               </Pressable>
               <Text style={[styles.footerText, { color: theme.textMuted }]}>אין לכם חשבון?</Text>
@@ -330,20 +328,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 28,
     paddingVertical: 26,
     overflow: "hidden",
-    boxShadow: "0px 20px 50px rgba(16, 24, 40, 0.18)",
-    elevation: 8,
+    ...shadows.lifted,
   },
   cardRule: {
     position: "absolute",
     top: 0,
     left: 0,
     right: 0,
-    height: 4,
+    height: 3,
   },
   title: {
     fontFamily: fonts.display,
     fontSize: 24,
-    fontWeight: "800",
+    fontWeight: "700",
     textAlign: "center",
     marginBottom: 4,
   },
@@ -367,19 +364,10 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   submit: {
-    height: 48,
-    borderRadius: radii.lg,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  submitText: {
-    fontFamily: fonts.bodyBold,
-    color: "#ffffff",
-    fontSize: 15,
-    fontWeight: "700",
+    width: "100%",
   },
   dividerRow: {
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     alignItems: "center",
     gap: 10,
     marginVertical: 14,
@@ -396,7 +384,7 @@ const styles = StyleSheet.create({
     opacity: 0.55,
   },
   socialRow: {
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     gap: 10,
   },
   socialBtn: {
@@ -406,7 +394,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     gap: 10,
   },
   socialText: {
@@ -427,7 +415,7 @@ const styles = StyleSheet.create({
     color: "#ffffff",
   },
   footerRow: {
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     justifyContent: "center",
     alignItems: "center",
     marginTop: 22,

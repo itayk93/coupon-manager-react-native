@@ -39,7 +39,7 @@ export function InviteScreen() {
   if (isLoading) {
     return (
       <SafeAreaView edges={[]} style={[styles.safeArea, { backgroundColor: theme.background }]}>
-        <Header title="הזמנת חברים" />
+        <Header title="הזמנת חברים" showBack onBack={() => router.back()} />
         <KuponiLoading title="טוען את תוכנית ההזמנות" subtitle="בודק את הקישור וההתקדמות שלך" />
       </SafeAreaView>
     );
@@ -48,7 +48,7 @@ export function InviteScreen() {
   if (!status) {
     return (
       <SafeAreaView edges={[]} style={[styles.safeArea, { backgroundColor: theme.background }]}>
-        <Header title="הזמנת חברים" />
+        <Header title="הזמנת חברים" showBack onBack={() => router.back()} />
         <View style={styles.center}>
           <Text style={[styles.muted, { color: theme.textMuted }]}>
             ההזמנות אינן פתוחות בחשבון הזה כרגע.
@@ -70,7 +70,7 @@ export function InviteScreen() {
 
   return (
     <SafeAreaView edges={[]} style={[styles.safeArea, { backgroundColor: theme.background }]}>
-      <Header title="הזמנת חברים" />
+      <Header title="הזמנת חברים" showBack onBack={() => router.back()} />
       <ScrollView contentContainerStyle={[styles.content, contentStyle]}>
         <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           <View

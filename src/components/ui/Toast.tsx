@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AlertTriangle, CheckCircle2, Info, X } from "lucide-react-native";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { useResponsive } from "@/hooks/useResponsive";
+import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { fonts, radii, shadows } from "@/lib/theme";
 
 export type ToastKind = "success" | "error" | "warning";
@@ -37,6 +38,7 @@ export function pushToast(
 function ToastItem({ toast, onDismiss }: { toast: ToastPayload; onDismiss: () => void }) {
   const { theme } = useAppTheme();
   const { isTablet } = useResponsive();
+  const reduceMotion = useReduceMotion();
   const anim = React.useRef(new Animated.Value(0)).current;
   // Drag offset, kept apart from the entrance animation so a swipe can move the
   // card without fighting the fade-in.
@@ -44,27 +46,36 @@ function ToastItem({ toast, onDismiss }: { toast: ToastPayload; onDismiss: () =>
   const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const hide = React.useCallback(() => {
+    if (reduceMotion) {
+      anim.setValue(0);
+      onDismiss();
+      return;
+    }
     Animated.timing(anim, {
       toValue: 0,
       duration: 180,
-      easing: Easing.in(Easing.cubic),
-      useNativeDriver,
-    }).start(({ finished }) => finished && onDismiss());
-  }, [anim, onDismiss]);
-
-  React.useEffect(() => {
-    Animated.timing(anim, {
-      toValue: 1,
-      duration: 220,
       easing: Easing.out(Easing.cubic),
       useNativeDriver,
-    }).start();
+    }).start(({ finished }) => finished && onDismiss());
+  }, [anim, onDismiss, reduceMotion]);
+
+  React.useEffect(() => {
+    if (reduceMotion) {
+      anim.setValue(1);
+    } else {
+      Animated.timing(anim, {
+        toValue: 1,
+        duration: 220,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver,
+      }).start();
+    }
 
     timer.current = setTimeout(hide, toast.duration ?? (toast.kind === "error" ? 4200 : 2800));
     return () => {
       if (timer.current) clearTimeout(timer.current);
     };
-  }, [anim, hide, toast.duration, toast.kind]);
+  }, [anim, hide, reduceMotion, toast.duration, toast.kind]);
 
   // Flick the toast up to get rid of it. Upward only: a downward drag is the
   // usual way to scroll the screen behind, and stealing it would be worse than
@@ -79,19 +90,24 @@ function ToastItem({ toast, onDismiss }: { toast: ToastPayload; onDismiss: () =>
         onPanResponderMove: (_e, g) => dragY.setValue(Math.min(0, g.dy)),
         onPanResponderRelease: (_e, g) => {
           if (g.dy < -40 || g.vy < -0.6) {
+            if (reduceMotion) {
+              dragY.setValue(-160);
+              onDismiss();
+              return;
+            }
             Animated.timing(dragY, {
               toValue: -160,
               duration: 150,
-              easing: Easing.in(Easing.cubic),
+              easing: Easing.out(Easing.cubic),
               useNativeDriver,
             }).start(({ finished }) => finished && onDismiss());
             return;
           }
-          Animated.spring(dragY, { toValue: 0, useNativeDriver, bounciness: 6 }).start();
+          Animated.spring(dragY, { toValue: 0, useNativeDriver, damping: 18, stiffness: 260 }).start();
           timer.current = setTimeout(hide, 2500);
         },
       }),
-    [dragY, hide, onDismiss],
+    [dragY, hide, onDismiss, reduceMotion],
   );
 
   const accent =
@@ -107,6 +123,7 @@ function ToastItem({ toast, onDismiss }: { toast: ToastPayload; onDismiss: () =>
   return (
     <Animated.View
       {...pan.panHandlers}
+      accessibilityLiveRegion="polite"
       accessibilityHint="אפשר להחליק מעלה כדי לסגור"
       style={[
         styles.toast,
@@ -152,7 +169,12 @@ function ToastItem({ toast, onDismiss }: { toast: ToastPayload; onDismiss: () =>
         </Pressable>
       ) : null}
 
-      <Pressable onPress={onDismiss} hitSlop={8} accessibilityLabel="סגירה">
+      <Pressable
+        onPress={onDismiss}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel="סגירה"
+      >
         <X size={15} color={theme.textSubtle} />
       </Pressable>
     </Animated.View>

@@ -1,7 +1,7 @@
 import React from "react";
 import { View, Text, StyleSheet, ViewStyle } from "react-native";
 import { useAppTheme } from "@/contexts/ThemeContext";
-import { fonts } from "@/lib/theme";
+import { fonts, radii } from "@/lib/theme";
 import { Button } from "./button";
 import { Kuponi } from "@/components/ui/Kuponi";
 import { SpeechBubble, SPEECH_TAIL_CLEARANCE } from "@/components/ui/SpeechBubble";
@@ -14,7 +14,7 @@ type EmptyStateProps = {
   onAction?: () => void;
   style?: ViewStyle;
   largeVisual?: boolean;
-  visual?: React.ReactNode;
+  visual?: React.ReactNode | null;
 };
 
 export function EmptyState({
@@ -28,6 +28,7 @@ export function EmptyState({
   visual,
 }: EmptyStateProps) {
   const { theme } = useAppTheme();
+  const hideVisual = visual === null;
 
   return (
     <View
@@ -43,16 +44,21 @@ export function EmptyState({
       {/* An empty list is exactly when someone should explain, so the headline
           is Kuponi's line rather than a label floating above a drawing. */}
       <View style={styles.stage}>
-        {visual ?? (
+        {hideVisual ? null : (visual ?? (
           <Kuponi
             state="talking"
             size={largeVisual ? "large" : "medium"}
           />
-        )}
-        <SpeechBubble text={title} tail="up" isHeading style={styles.bubble} />
+        ))}
+        {icon && hideVisual ? (
+          <View style={[styles.iconBadge, styles.iconBadgeStandalone, { backgroundColor: theme.primaryTint, borderColor: theme.cardBorder }]}>
+            {icon}
+          </View>
+        ) : null}
+        <SpeechBubble text={title} tail={hideVisual ? "none" : "up"} isHeading style={styles.bubble} />
       </View>
 
-      {icon ? <View style={[styles.iconBadge, { backgroundColor: theme.coralBg, borderColor: theme.coralBorder }]}>{icon}</View> : null}
+      {icon && !hideVisual ? <View style={[styles.iconBadge, { backgroundColor: theme.coralBg, borderColor: theme.coralBorder }]}>{icon}</View> : null}
 
       <Text style={[styles.subtitle, { color: theme.textMuted }]}>
         {subtitle}
@@ -72,10 +78,10 @@ export function EmptyState({
 
 const styles = StyleSheet.create({
   container: {
-    borderRadius: 20,
+    borderRadius: radii.hero,
     borderWidth: 1,
     borderStyle: "dashed",
-    padding: 32,
+    padding: 24,
     alignItems: "center",
     justifyContent: "center",
     marginVertical: 16,
@@ -87,8 +93,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: -16,
+    marginTop: 4,
     marginBottom: 8,
+  },
+  iconBadgeStandalone: {
+    marginTop: 0,
+    marginBottom: 4,
   },
   stage: {
     alignItems: "center",

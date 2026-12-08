@@ -66,7 +66,7 @@ export function SideNav() {
         <Image
           source={require("../../../public/logo-icon.png")}
           style={styles.brandMark}
-          resizeMode="contain"
+          contentFit="contain"
         />
         {expanded ? (
           <Text style={[styles.brandText, { color: theme.text }]} numberOfLines={1}>

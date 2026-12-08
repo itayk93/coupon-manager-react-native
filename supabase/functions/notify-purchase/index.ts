@@ -1,7 +1,7 @@
 // One post-commit push for one explicit purchase. SQL owns the single in-app row.
 import { requireUser } from '../_shared/auth.ts';
 import { corsHeadersFor,jsonResponseFor } from '../_shared/cors.ts';
-import { createServiceClient,sendPushToRows } from '../_shared/push.ts';
+import { createServiceClient,sendPushToRows,sendSilentWalletSyncPush } from '../_shared/push.ts';
 Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response('ok',{headers:corsHeadersFor(req)});
  if(req.method!=='POST')return jsonResponseFor(req,{error:'POST_REQUIRED'},405);
@@ -12,6 +12,7 @@ Deno.serve(async req=>{
   if(error||!purchase)return jsonResponseFor(req,{error:'NOT_FOUND'},404);
   // No replay of old receipts to buzz a phone indefinitely.
   if(Date.now()-Date.parse(purchase.created_at)>86400000)return jsonResponseFor(req,{skipped:'old_purchase'});
+  await sendSilentWalletSyncPush(db,owner.id);
   const {data:prefs,error:pe}=await db.from('notification_preferences').select('push,type_channels').eq('user_id',owner.id).maybeSingle();if(pe)throw pe;
   if(prefs?.push===false||prefs?.type_channels?.purchase_recorded?.push===false)return jsonResponseFor(req,{skipped:'preferences'});
   const {error:claim}=await db.from('notification_events').insert({user_id:owner.id,type:'purchase_recorded',dedupe_key:purchase.id});

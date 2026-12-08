@@ -1,4 +1,5 @@
-import { AnimatedBlurView } from "../ui/animated-blur-view";
+import { BlurView } from "expo-blur";
+import { BLUR_INTENSITY } from "../constants/notification.consts";
 import { NotificationBody } from "../ui/notification-body";
 import { useContentBlur } from "../hooks/use-content-blur";
 import { useDismissGesture } from "../hooks/use-dismiss-gesture";
@@ -69,18 +70,22 @@ const Content: React.FC<INotificationContent> &
             <NotificationBody notification={notification} />
           )}
 
-          <AnimatedBlurView
+          <Animated.View
             pointerEvents="none"
-            tint="light"
-            blurMethod="dimezisBlurViewSdk31Plus"
-            animatedProps={blur.animatedProps}
             style={[
               StyleSheet.absoluteFill,
-              { borderRadius: layout.cardRadius },
+              { borderRadius: layout.cardRadius, overflow: "hidden" },
               styles.blur,
               blur.animatedStyle,
             ]}
-          />
+          >
+            <BlurView
+              intensity={BLUR_INTENSITY}
+              tint="light"
+              blurMethod="dimezisBlurViewSdk31Plus"
+              style={StyleSheet.absoluteFill}
+            />
+          </Animated.View>
         </Animated.View>
       </GestureDetector>
     );

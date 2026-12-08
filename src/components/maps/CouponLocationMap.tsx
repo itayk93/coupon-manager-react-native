@@ -3,6 +3,7 @@ import React, { useEffect, useRef } from "react";
 import { Linking, Platform, StyleSheet, Text, View } from "react-native";
 import { Animated, Easing } from "react-native";
 import MapView, { Callout, MapPressEvent, Marker } from "react-native-maps";
+import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { groupByPoint, ISRAEL_REGION, regionForPoints } from "@/lib/mapMarkers";
 
 export type CouponLocation = {
@@ -28,6 +29,7 @@ export function CouponLocationMap({
   height = 220,
 }: CouponLocationMapProps) {
   const mapRef = useRef<MapView>(null);
+  const reduceMotion = useReduceMotion();
   const reveal = useRef(new Animated.Value(1)).current;
   const locationKey = location ? `${location.latitude},${location.longitude}` : "empty";
   const mapLocations = locations?.length ? locations : location ? [{ ...location }] : [];
@@ -37,13 +39,17 @@ export function CouponLocationMap({
 
   useEffect(() => {
     if (!location) return;
-    reveal.setValue(0.92);
-    Animated.timing(reveal, {
-      toValue: 1,
-      duration: 520,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver,
-    }).start();
+    if (reduceMotion) {
+      reveal.setValue(1);
+    } else {
+      reveal.setValue(0.92);
+      Animated.timing(reveal, {
+        toValue: 1,
+        duration: 240,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver,
+      }).start();
+    }
     if (Platform.OS !== "web") {
       mapRef.current?.animateToRegion(
         {
@@ -52,10 +58,10 @@ export function CouponLocationMap({
           latitudeDelta: 0.01,
           longitudeDelta: 0.01,
         },
-        700,
+        reduceMotion ? 0 : 700,
       );
     }
-  }, [locationKey, reveal, location]);
+  }, [locationKey, reveal, location, reduceMotion]);
 
   // A usage reported while the screen is open adds a pin. Without this the map
   // keeps the frame it opened with and the new one can land off-screen.

@@ -3,6 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { handleCouponVault } from './couponVaultHandler.ts';
 import { AGENT_OPERATIONS } from './agentCatalog.ts';
 import { requireUser } from './auth.ts';
+import { sendSilentWalletSyncPush } from './push.ts';
 export const agentDb=()=>createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false,autoRefreshToken:false}});
 export async function executeAgentOperation(req:Request,operation:string,input:Record<string,unknown>,owner:Awaited<ReturnType<typeof requireUser>>,ownerApproval=false){
  const spec=AGENT_OPERATIONS[operation];if(!spec)throw Error('UNKNOWN_OPERATION');if(!spec.read&&!ownerApproval)throw Error('OWNER_APPROVAL_REQUIRED');
@@ -22,7 +23,9 @@ export async function executeAgentOperation(req:Request,operation:string,input:R
   const {data:coupon,error:e}=await db.from('coupon').select('id').eq('id',input.couponId).eq('user_id',owner.id).single();if(e||!coupon)throw Error('NOT_FOUND');
   if(operation==='tags.list'){const {data,error}=await db.from('coupon_tags').select('tag:tag_id(id,name)').eq('coupon_id',coupon.id);if(error)throw error;return data;}
   const caller=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_ANON_KEY')!,{global:{headers:{Authorization:req.headers.get('Authorization')||''}},auth:{persistSession:false}});
-  const {data,error}=operation==='tags.set'?await caller.rpc('set_coupon_tags',{p_coupon_id:coupon.id,p_names:input.names}):await caller.rpc('delete_coupon_ledger_record',{p_coupon_id:coupon.id,p_source:input.source,p_record_id:input.recordId});if(error)throw error;return data;
+  const {data,error}=operation==='tags.set'?await caller.rpc('set_coupon_tags',{p_coupon_id:coupon.id,p_names:input.names}):await caller.rpc('delete_coupon_ledger_record',{p_coupon_id:coupon.id,p_source:input.source,p_record_id:input.recordId});if(error)throw error;
+  if(operation==='usage.delete')await sendSilentWalletSyncPush(db,owner.id);
+  return data;
  }
  if(operation==='purchases.get'){
   const {data,error}=await db.from('coupon_purchases').select('receipt').eq('id',input.purchase_id).eq('user_id',owner.id).single();if(error)throw Error('NOT_FOUND');return data.receipt;
@@ -88,6 +91,7 @@ export async function executeAgentOperation(req:Request,operation:string,input:R
   const {data,error}=await caller.rpc('record_coupon_purchase',{p_purchase_id:input.purchase_id,p_items:input.items,p_place_name:input.place_name,p_place_address:input.place_address,p_timestamp:input.timestamp??null});if(error)throw error;
   // Push is best effort after the committed receipt. Never retry the purchase if delivery fails.
   try{await caller.functions.invoke('notify-purchase',{body:{purchase_id:input.purchase_id}})}catch{/* in-app receipt remains durable */}
+  await sendSilentWalletSyncPush(db,owner.id);
   return data;
  }
  throw Error('UNKNOWN_OPERATION');

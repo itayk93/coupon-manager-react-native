@@ -21,14 +21,14 @@
 
 import { corsHeadersFor, jsonResponse } from '../_shared/cors.ts';
 import { requireUser } from '../_shared/auth.ts';
-import { createServiceClient, type PushSubscriptionRow } from '../_shared/push.ts';
+import { createServiceClient, sendSilentWalletSyncPush, type PushSubscriptionRow } from '../_shared/push.ts';
 import { deliver, type DeliveryPrefs } from '../_shared/deliver.ts';
 import { money } from '../_shared/notificationTypes.ts';
 
 const DEFAULT_TIMEZONE = 'Asia/Jerusalem';
 
 type Body = {
-  event?: 'share_received' | 'coupon_finished';
+  event?: 'share_received' | 'coupon_finished' | 'wallet_changed';
   couponId?: number;
   /** share_received: who it was shared with. */
   recipientEmail?: string;
@@ -83,7 +83,29 @@ Deno.serve(async (req) => {
       .eq('id', body.couponId)
       .maybeSingle();
 
-    if (!coupon || coupon.user_id !== caller.id) {
+    if (!coupon) {
+      return jsonResponse({ error: 'FORBIDDEN' }, 403);
+    }
+
+    if (body.event === 'wallet_changed') {
+      const { data: shares } = await supabase
+        .from('coupon_shares')
+        .select('shared_with_user_id')
+        .eq('coupon_id', coupon.id)
+        .eq('share_type', 'shared')
+        .eq('status', 'accepted')
+        .gt('share_expires_at', new Date().toISOString());
+      const recipients = (shares || [])
+        .map((row: { shared_with_user_id: number | null }) => row.shared_with_user_id)
+        .filter((id: number | null): id is number => typeof id === 'number');
+      if (coupon.user_id !== caller.id && !recipients.includes(caller.id)) {
+        return jsonResponse({ error: 'FORBIDDEN' }, 403);
+      }
+      await sendSilentWalletSyncPush(supabase, [coupon.user_id, ...recipients]);
+      return jsonResponse({ event: body.event, result: { sync: true } });
+    }
+
+    if (coupon.user_id !== caller.id) {
       return jsonResponse({ error: 'FORBIDDEN' }, 403);
     }
 
@@ -127,6 +149,7 @@ Deno.serve(async (req) => {
         highlight: isOneTime ? null : money(saved),
         ctaLabel: isOneTime ? 'לארנק שלי' : 'לראות כמה חסכתי',
       });
+      await sendSilentWalletSyncPush(supabase, caller.id);
       return jsonResponse({ event: body.event, result });
     }
 

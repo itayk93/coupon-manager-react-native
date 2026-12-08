@@ -11,11 +11,13 @@ import {
 import { FlashList } from "@shopify/flash-list";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Search, Plus, Trash2, Send } from "lucide-react-native";
+import { Search, Plus, Trash2, Send, RefreshCw } from "lucide-react-native";
 import { Header } from "@/components/ui/Header";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/Modal";
+import { AdminLoading } from "@/components/admin/AdminLoading";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { InstinctApiTab } from "@/screens/admin/InstinctApiTab";
 import { ReferralsTab } from "@/screens/admin/ReferralsTab";
 import { GeoAnalyticsTab } from "@/screens/admin/GeoAnalyticsTab";
@@ -38,6 +40,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { useContentStyle, useResponsive } from "@/hooks/useResponsive";
 import { fonts, radii, shadows } from "@/lib/theme";
+import { rowStart } from "@/lib/rtl";
 import { notify } from "@/lib/notify";
 
 type AdminTab =
@@ -85,20 +88,20 @@ export function AdminDashboardScreen() {
   }, [tabParam]);
 
   const [userSearch, setUserSearch] = useState("");
-  const { data: users = [], isLoading: loadingUsers } = useManageUsers(userSearch);
+  const { data: users = [], isLoading: loadingUsers, isError: errorUsers, refetch: refetchUsers } = useManageUsers(userSearch);
 
-  const { data: companies = [], isLoading: loadingCompanies } = useCompanies();
+  const { data: companies = [], isLoading: loadingCompanies, isError: errorCompanies, refetch: refetchCompanies } = useCompanies();
   const upsertCompany = useUpsertCompany();
   const deleteCompany = useDeleteCompany();
   const [newCompanyName, setNewCompanyName] = useState("");
   const [newCompanyLogo, setNewCompanyLogo] = useState("");
   const [isCompanyModalOpen, setIsCompanyModalOpen] = useState(false);
 
-  const { data: tags = [], isLoading: loadingTags } = useAdminTags();
+  const { data: tags = [], isLoading: loadingTags, isError: errorTags, refetch: refetchTags } = useAdminTags();
   const renameTag = useRenameTag();
   const deleteTag = useDeleteTag();
 
-  const { data: messages = [], isLoading: loadingMessages } = useAdminMessages();
+  const { data: messages = [], isLoading: loadingMessages, isError: errorMessages, refetch: refetchMessages } = useAdminMessages();
   const createMessage = useCreateAdminMessage();
   const deleteMessage = useDeleteAdminMessage();
   const [messageText, setMessageText] = useState("");
@@ -154,8 +157,8 @@ export function AdminDashboardScreen() {
                 { key: "referrals", label: "הפניות" },
                 { key: "geo", label: "גאוגרפיה" },
                 { key: "newsletters", label: "ניוזלטר" },
-                { key: "widget", label: "🐞 ווידג'ט" },
-                { key: "homealt", label: "🏠 בית (ניסוי)" },
+                { key: "widget", label: "ווידג'ט" },
+                { key: "homealt", label: "בית (ניסוי)" },
               ] as const
             ).filter(tab => tab.key !== "instinct" || instinctAllowed).map((tab) => {
               const isCurrent = activeTab === tab.key;
@@ -250,10 +253,25 @@ export function AdminDashboardScreen() {
               />
             </View>
 
+            {loadingUsers && users.length === 0 ? (
+              <AdminLoading label="טוען משתמשים…" />
+            ) : errorUsers && users.length === 0 ? (
+              <EmptyState
+                visual={null}
+                icon={<RefreshCw size={24} color={theme.danger} />}
+                title="לא הצלחנו לטעון משתמשים"
+                subtitle="נסו שוב בעוד רגע"
+                actionTitle="נסה שוב"
+                onAction={() => void refetchUsers()}
+              />
+            ) : (
             <FlashList
               data={users}
               keyExtractor={(u: any) => String(u.id)}
               contentContainerStyle={{ paddingBottom: 24 }}
+              ListEmptyComponent={
+                <EmptyState visual={null} title="לא נמצאו משתמשים" subtitle="אפשר לנקות את החיפוש" />
+              }
               renderItem={({ item }: any) => (
                 <View
                   style={[
@@ -261,8 +279,8 @@ export function AdminDashboardScreen() {
                     { backgroundColor: theme.card, borderColor: theme.cardBorder },
                   ]}
                 >
-                  <View style={styles.userRoleBadge}>
-                    <Text style={styles.userRoleText}>
+                  <View style={[styles.userRoleBadge, { backgroundColor: theme.primaryTint }]}>
+                    <Text style={[styles.userRoleText, { color: theme.primaryDark }]}>
                       {item.is_admin ? "מנהל" : "משתמש"}
                     </Text>
                   </View>
@@ -278,6 +296,7 @@ export function AdminDashboardScreen() {
                 </View>
               )}
             />
+            )}
           </View>
         ) : null}
 
@@ -291,10 +310,25 @@ export function AdminDashboardScreen() {
               style={{ marginBottom: 12 }}
             />
 
+            {loadingCompanies && companies.length === 0 ? (
+              <AdminLoading label="טוען חברות…" />
+            ) : errorCompanies && companies.length === 0 ? (
+              <EmptyState
+                visual={null}
+                icon={<RefreshCw size={24} color={theme.danger} />}
+                title="לא הצלחנו לטעון חברות"
+                subtitle="נסו שוב בעוד רגע"
+                actionTitle="נסה שוב"
+                onAction={() => void refetchCompanies()}
+              />
+            ) : (
             <FlashList
               data={companies}
               keyExtractor={(c) => String(c.id)}
               contentContainerStyle={{ paddingBottom: 24 }}
+              ListEmptyComponent={
+                <EmptyState visual={null} title="אין חברות רשומות" subtitle="הוסיפו חברה חדשה למעלה" />
+              }
               renderItem={({ item }) => (
                 <View
                   style={[
@@ -303,6 +337,9 @@ export function AdminDashboardScreen() {
                   ]}
                 >
                   <Pressable
+                    hitSlop={10}
+                    accessibilityRole="button"
+                    accessibilityLabel={`מחיקת חברת ${item.name}`}
                     onPress={() => {
                       notify.confirm(
                         "מחיקת חברה",
@@ -328,16 +365,32 @@ export function AdminDashboardScreen() {
                 </View>
               )}
             />
+            )}
           </View>
         ) : null}
 
         {/* Tab 3: Tags */}
         {activeTab === "tags" ? (
           <View style={styles.tabContent}>
+            {loadingTags && tags.length === 0 ? (
+              <AdminLoading label="טוען תגיות…" />
+            ) : errorTags && tags.length === 0 ? (
+              <EmptyState
+                visual={null}
+                icon={<RefreshCw size={24} color={theme.danger} />}
+                title="לא הצלחנו לטעון תגיות"
+                subtitle="נסו שוב בעוד רגע"
+                actionTitle="נסה שוב"
+                onAction={() => void refetchTags()}
+              />
+            ) : (
             <FlashList
               data={tags}
               keyExtractor={(t) => String(t.id)}
               contentContainerStyle={{ paddingBottom: 24 }}
+              ListEmptyComponent={
+                <EmptyState visual={null} title="אין תגיות" subtitle="תגיות יופיעו כשמשתמשים יוסיפו אותן" />
+              }
               renderItem={({ item }) => (
                 <View
                   style={[
@@ -346,6 +399,9 @@ export function AdminDashboardScreen() {
                   ]}
                 >
                   <Pressable
+                    hitSlop={10}
+                    accessibilityRole="button"
+                    accessibilityLabel={`מחיקת תגית ${item.name}`}
                     onPress={() => {
                       notify.confirm(
                         "מחיקת תגית",
@@ -364,6 +420,7 @@ export function AdminDashboardScreen() {
                 </View>
               )}
             />
+            )}
           </View>
         ) : null}
 
@@ -378,7 +435,7 @@ export function AdminDashboardScreen() {
             >
               <Input
                 label="שליחת הודעת מערכת (Broadcast)"
-                placeholder="הקלד הודעה לכל המשתמשים..."
+                placeholder="הקלד הודעה לכל המשתמשים…"
                 value={messageText}
                 onChangeText={setMessageText}
               />
@@ -390,10 +447,25 @@ export function AdminDashboardScreen() {
               />
             </View>
 
+            {loadingMessages && messages.length === 0 ? (
+              <AdminLoading label="טוען הודעות…" />
+            ) : errorMessages && messages.length === 0 ? (
+              <EmptyState
+                visual={null}
+                icon={<RefreshCw size={24} color={theme.danger} />}
+                title="לא הצלחנו לטעון הודעות"
+                subtitle="נסו שוב בעוד רגע"
+                actionTitle="נסה שוב"
+                onAction={() => void refetchMessages()}
+              />
+            ) : (
             <FlashList
               data={messages}
               keyExtractor={(m) => String(m.id)}
               contentContainerStyle={{ paddingBottom: 24 }}
+              ListEmptyComponent={
+                <EmptyState visual={null} title="אין הודעות מערכת" subtitle="הודעות שנשלחו יופיעו כאן" />
+              }
               renderItem={({ item }) => (
                 <View
                   style={[
@@ -402,7 +474,17 @@ export function AdminDashboardScreen() {
                   ]}
                 >
                   <Pressable
-                    onPress={() => deleteMessage.mutate(item.id)}
+                    hitSlop={10}
+                    accessibilityRole="button"
+                    accessibilityLabel="מחיקת הודעה"
+                    onPress={() => {
+                      notify.confirm(
+                        "מחיקת הודעה",
+                        "למחוק את הודעת המערכת הזו?",
+                        () => deleteMessage.mutate(item.id),
+                        "מחק"
+                      );
+                    }}
                     style={{ alignSelf: "flex-start" }}
                   >
                     <Trash2 size={16} color={theme.danger} />
@@ -416,6 +498,7 @@ export function AdminDashboardScreen() {
                 </View>
               )}
             />
+            )}
           </View>
         ) : null}
       </View>
@@ -465,7 +548,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   tabsRail: {
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     gap: 8,
     paddingHorizontal: 16,
   },
@@ -477,6 +560,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   tabPillText: {
+    fontFamily: fonts.bodyBold,
     fontSize: 13,
     fontWeight: "700",
     writingDirection: "rtl",
@@ -485,9 +569,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   searchBar: {
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     alignItems: "center",
-    borderRadius: 14,
+    borderRadius: 12,
     borderWidth: 1,
     paddingHorizontal: 14,
     height: 46,
@@ -495,6 +579,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   searchInput: {
+    fontFamily: fonts.body,
     flex: 1,
     height: "100%",
     fontSize: 14,
@@ -515,21 +600,22 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   userName: {
+    fontFamily: fonts.bodyBold,
     fontSize: 15,
     fontWeight: "700",
   },
   userEmail: {
+    fontFamily: fonts.body,
     fontSize: 12,
-    marginTop: 2,
+    marginTop: 4,
   },
   userRoleBadge: {
-    backgroundColor: "rgba(16, 185, 129, 0.15)",
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 6,
+    borderRadius: 8,
   },
   userRoleText: {
-    
+    fontFamily: fonts.bodyBold,
     fontSize: 11,
     fontWeight: "700",
   },
@@ -543,7 +629,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   companyAdminInfo: {
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     alignItems: "center",
     gap: 10,
   },
@@ -553,6 +639,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   companyAdminName: {
+    fontFamily: fonts.bodyBold,
     fontSize: 14,
     fontWeight: "700",
   },
@@ -566,6 +653,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   tagAdminName: {
+    fontFamily: fonts.bodyBold,
     fontSize: 14,
     fontWeight: "700",
   },
@@ -583,12 +671,14 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
   },
   msgText: {
+    fontFamily: fonts.bodyMedium,
     fontSize: 14,
     fontWeight: "600",
     marginTop: 6,
     textAlign: "right",
   },
   msgDate: {
+    fontFamily: fonts.body,
     fontSize: 11,
     marginTop: 4,
   },

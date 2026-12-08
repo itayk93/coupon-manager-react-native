@@ -1,10 +1,10 @@
 import { couponRemainingValue } from "@/lib/couponTotals";
 import React from "react";
 import {
+  FlatList,
   View,
   Text,
   StyleSheet,
-  ScrollView,
   Pressable,
   RefreshControl,
 } from "react-native";
@@ -25,6 +25,7 @@ import {
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { useContentStyle } from "@/hooks/useResponsive";
 import { fonts, shadows } from "@/lib/theme";
+import { rowStart } from "@/lib/rtl";
 import { formatIls } from "@/lib/formatIls";
 import { notify } from "@/lib/notify";
 import { legacyHebrew, mergeNotificationFeeds } from "@/lib/notificationFeed";
@@ -247,10 +248,19 @@ export function NotificationsScreen() {
         }
       />
 
-      <ScrollView
+      <FlatList
         style={[styles.container, contentStyle]}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        data={
+          [
+            { key: "action", label: "שווה לבדוק", items: actionRequired, unread: true },
+            { key: "updates", label: "עדכונים", items: updates, unread: true },
+            { key: "history", label: "היסטוריה", items: history, unread: false },
+          ].filter((section) => section.items.length > 0)
+        }
+        keyExtractor={(section) => section.key}
+        renderItem={({ item: section }) => renderSection(section.label, section.items, section.unread)}
         refreshControl={
           <RefreshControl
             refreshing={isRefetching}
@@ -258,21 +268,14 @@ export function NotificationsScreen() {
             tintColor={theme.primary}
           />
         }
-      >
-        {notifications.length > 0 ? (
-          <>
-            {renderSection("שווה לבדוק", actionRequired, true)}
-            {renderSection("עדכונים", updates, true)}
-            {renderSection("היסטוריה", history, false)}
-          </>
-        ) : (
+        ListEmptyComponent={
           <EmptyState
             icon={<Bell size={32} color={theme.primary} />}
             title="הכול שקט כאן"
             subtitle="כשיהיה משהו ששווה לדעת על הקופונים, נעדכן כאן."
           />
-        )}
-      </ScrollView>
+        }
+      />
 
       {notifications.length > 0 ? <KuponiFloating /> : null}
     </SafeAreaView>
@@ -298,7 +301,7 @@ const styles = StyleSheet.create({
     ...shadows.card,
   },
   row: {
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     alignItems: "flex-start",
     paddingVertical: 14,
     paddingHorizontal: 14,
@@ -319,10 +322,11 @@ const styles = StyleSheet.create({
   },
   contentCol: {
     flex: 1,
+    minWidth: 0,
     alignItems: "flex-end",
   },
   titleLine: {
-    flexDirection: "row-reverse",
+    flexDirection: rowStart,
     alignItems: "baseline",
     alignSelf: "stretch",
     gap: 8,
@@ -335,12 +339,14 @@ const styles = StyleSheet.create({
     textAlign: "right",
   },
   message: {
+    fontFamily: fonts.body,
     fontSize: 13,
     lineHeight: 18,
     textAlign: "right",
     marginTop: 2,
   },
   date: {
+    fontFamily: fonts.body,
     fontSize: 11,
   },
   chevron: {
@@ -357,8 +363,7 @@ const styles = StyleSheet.create({
   groupLabel: {
     fontFamily: fonts.bodyBold,
     fontSize: 11,
-    fontWeight: "800",
-    letterSpacing: 0.6,
+    fontWeight: "700",
     textAlign: "right",
     marginBottom: 6,
     marginTop: 4,

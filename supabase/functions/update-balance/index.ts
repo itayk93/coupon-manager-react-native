@@ -19,7 +19,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { corsHeadersFor, jsonResponse } from '../_shared/cors.ts';
-import { createServiceClient } from '../_shared/push.ts';
+import { createServiceClient, sendSilentWalletSyncPush } from '../_shared/push.ts';
 import { deliver, type DeliveryPrefs } from '../_shared/deliver.ts';
 import { money } from '../_shared/notificationTypes.ts';
 import { requireAdmin, requireSameUser } from '../_shared/auth.ts';
@@ -291,6 +291,7 @@ Deno.serve(async (req: Request) => {
           });
         }
       }
+      await sendSilentWalletSyncPush(serviceSupabase, userId);
     }
 
     if (run) {

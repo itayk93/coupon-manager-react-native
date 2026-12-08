@@ -63,7 +63,7 @@ export function WidgetDebugPanel() {
         },
       ]}
     >
-      <Text style={[styles.title, { color: theme.text }]}>🐞 דיבאג — נעילת מצב הווידג'ט</Text>
+      <Text style={[styles.title, { color: theme.text }]}>דיבאג — נעילת מצב הווידג׳ט</Text>
 
       {!isWidgetSupported ? (
         <Text style={[styles.hint, { color: theme.textSubtle }]}>

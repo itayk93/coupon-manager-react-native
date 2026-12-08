@@ -1,14 +1,20 @@
 import React from "react";
 import { Animated, Easing, StyleSheet, View } from "react-native";
 import { useAppTheme } from "@/contexts/ThemeContext";
+import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { radii } from "@/lib/theme";
 import { useNativeDriver } from "@/lib/animation";
 
 export function CouponCardSkeleton() {
   const { theme } = useAppTheme();
-  const pulse = React.useRef(new Animated.Value(0.45)).current;
+  const reduceMotion = useReduceMotion();
+  const pulse = React.useRef(new Animated.Value(reduceMotion ? 0.65 : 0.45)).current;
 
   React.useEffect(() => {
+    if (reduceMotion) {
+      pulse.setValue(0.65);
+      return;
+    }
     const animation = Animated.loop(
       Animated.sequence([
         Animated.timing(pulse, { toValue: 0.9, duration: 650, easing: Easing.inOut(Easing.quad), useNativeDriver }),
@@ -17,7 +23,7 @@ export function CouponCardSkeleton() {
     );
     animation.start();
     return () => animation.stop();
-  }, [pulse]);
+  }, [pulse, reduceMotion]);
 
   const block = { backgroundColor: theme.surfaceAlt, opacity: pulse };
   return (

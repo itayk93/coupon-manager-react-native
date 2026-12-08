@@ -1,19 +1,20 @@
 import { useState } from "react";
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  SafeAreaView,
   StyleSheet,
   Text,
   TextInput,
   Pressable,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { MailCheck } from "lucide-react-native";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { useAppTheme } from "@/contexts/ThemeContext";
+import { Button } from "@/components/ui/button";
 import { fonts, palette, radii } from "@/lib/theme";
 import { notify } from "@/lib/notify";
 import { logActivity } from "@/lib/activityLog";
@@ -23,6 +24,7 @@ const CODE_LENGTH = 6;
 export function VerifyEmailScreen() {
   const router = useRouter();
   const { refreshUser } = useAuth();
+  const { theme } = useAppTheme();
   const { email } = useLocalSearchParams<{ email?: string }>();
   const address = (email || "").trim().toLowerCase();
 
@@ -80,24 +82,31 @@ export function VerifyEmailScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
         <View style={styles.content}>
-          <View style={styles.icon}>
-            <MailCheck size={42} color={palette.primary} />
+          <View style={[styles.icon, { backgroundColor: theme.primaryTint }]}>
+            <MailCheck size={42} color={theme.primary} />
           </View>
 
-          <Text style={styles.title}>הזינו את הקוד</Text>
-          <Text style={styles.body}>
+          <Text style={[styles.title, { color: theme.text }]}>הזינו את הקוד</Text>
+          <Text style={[styles.body, { color: theme.textMuted }]}>
             שלחנו קוד בן {CODE_LENGTH} ספרות ל־{address || "כתובת המייל שלכם"}. הקופון מחכה ויישמר
             מיד אחרי האישור.
           </Text>
 
           <TextInput
-            style={[styles.codeInput, error ? styles.codeInputError : null]}
+            style={[
+              styles.codeInput,
+              {
+                borderColor: error ? theme.danger : theme.inputBorder,
+                backgroundColor: theme.card,
+                color: theme.text,
+              },
+            ]}
             value={code}
             onChangeText={onChange}
             onSubmitEditing={() => verify()}
@@ -105,33 +114,47 @@ export function VerifyEmailScreen() {
             inputMode="numeric"
             textContentType="oneTimeCode"
             autoComplete="one-time-code"
-            autoFocus
+            autoFocus={Platform.OS === "web"}
             maxLength={CODE_LENGTH}
             placeholder="------"
-            placeholderTextColor={palette.lightTextSubtle}
+            placeholderTextColor={theme.textSubtle}
             accessibilityLabel="קוד אימות"
           />
 
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {error ? (
+            <Text accessibilityRole="alert" style={[styles.error, { color: theme.danger }]}>
+              {error}
+            </Text>
+          ) : null}
 
-          <Pressable
-            style={[styles.button, code.length !== CODE_LENGTH && styles.buttonDisabled]}
+          <Button
+            title="אישור"
             onPress={() => verify()}
             disabled={code.length !== CODE_LENGTH || verifying}
+            loading={verifying}
+            size="lg"
+            style={styles.button}
+          />
+
+          <Pressable
+            onPress={resend}
+            disabled={resending}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="שליחת קוד חדש"
           >
-            {verifying ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text style={styles.buttonText}>אישור</Text>
-            )}
+            <Text style={[styles.link, { color: theme.primary }]}>
+              {resending ? "שולח…" : "לא הגיע? שליחת קוד חדש"}
+            </Text>
           </Pressable>
 
-          <Pressable onPress={resend} disabled={resending}>
-            <Text style={styles.link}>{resending ? "שולח..." : "לא הגיע? שליחת קוד חדש"}</Text>
-          </Pressable>
-
-          <Pressable onPress={() => router.replace("/(auth)/login")}>
-            <Text style={styles.secondaryLink}>חזרה להתחברות</Text>
+          <Pressable
+            onPress={() => router.replace("/(auth)/login")}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="חזרה להתחברות"
+          >
+            <Text style={[styles.secondaryLink, { color: theme.textMuted }]}>חזרה להתחברות</Text>
           </Pressable>
         </View>
       </KeyboardAvoidingView>
@@ -140,32 +163,27 @@ export function VerifyEmailScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#F5F7FC" },
+  safe: { flex: 1 },
   flex: { flex: 1 },
   content: { flex: 1, padding: 24, alignItems: "center", justifyContent: "center", gap: 16 },
-  icon: { width: 82, height: 82, borderRadius: 20, backgroundColor: "#EAF1FF", alignItems: "center", justifyContent: "center" },
-  title: { fontFamily: fonts.display, fontWeight: "800", fontSize: 28, color: "#172033", textAlign: "center", writingDirection: "rtl" },
-  body: { maxWidth: 380, fontFamily: fonts.body, fontSize: 16, lineHeight: 25, color: "#5F6B7C", textAlign: "center", writingDirection: "rtl" },
+  icon: { width: 82, height: 82, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  title: { fontFamily: fonts.display, fontWeight: "700", fontSize: 28, textAlign: "center", writingDirection: "rtl" },
+  body: { maxWidth: 380, fontFamily: fonts.body, fontSize: 16, lineHeight: 25, textAlign: "center", writingDirection: "rtl" },
   codeInput: {
     width: "100%",
     maxWidth: 280,
     height: 62,
     borderRadius: radii.md,
     borderWidth: 1,
-    borderColor: "#D8DEE9",
-    backgroundColor: "#fff",
     fontFamily: fonts.bodyBold,
     fontSize: 30,
     letterSpacing: 10,
     textAlign: "center",
-    color: "#172033",
     marginTop: 4,
+    fontVariant: ["tabular-nums"],
   },
-  codeInputError: { borderColor: "#DC2626" },
-  error: { fontFamily: fonts.body, fontSize: 13, color: "#DC2626", textAlign: "center", writingDirection: "rtl" },
-  button: { width: "100%", maxWidth: 380, minHeight: 52, borderRadius: radii.md, backgroundColor: palette.primary, alignItems: "center", justifyContent: "center", marginTop: 4 },
-  buttonDisabled: { opacity: 0.5 },
-  buttonText: { fontFamily: fonts.bodyBold, fontSize: 16, color: "#fff" },
-  link: { fontFamily: fonts.bodyBold, fontSize: 14, color: palette.primary, textAlign: "center" },
-  secondaryLink: { fontFamily: fonts.body, fontSize: 13, color: "#5F6B7C", textAlign: "center" },
+  error: { fontFamily: fonts.body, fontSize: 13, textAlign: "center", writingDirection: "rtl" },
+  button: { width: "100%", maxWidth: 380, marginTop: 4 },
+  link: { fontFamily: fonts.bodyBold, fontSize: 14, textAlign: "center" },
+  secondaryLink: { fontFamily: fonts.body, fontSize: 13, textAlign: "center" },
 });
