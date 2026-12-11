@@ -91,6 +91,16 @@ function In({ d = 0, style, children }: { d?: number; style?: object; children: 
   );
 }
 
+function TypeMascot({ state, size, delay }: { state: React.ComponentProps<typeof Kuponi>["state"]; size: number; delay: number }) {
+  const { width } = useWindowDimensions();
+  const compact = width < 600;
+  return (
+    <View style={compact ? s.typeMascotCompact : s.typeMascot}>
+      <In d={delay}><Kuponi state={state} size={compact ? 72 : size} /></In>
+    </View>
+  );
+}
+
 function Head({ children, color, size = 50 }: { children: React.ReactNode; color: string; size?: number }) {
   return <Text style={[s.head, { color, fontSize: size, lineHeight: size * 1.05 }]}>{children}</Text>;
 }
@@ -473,13 +483,13 @@ function yearScenes(d: WrappedData): ShellScene[] {
           render: () => (
             <>
               <Tickets n={d.totalUses} size="xs" icons={[Coins, Star, Sparkles]} heightPct={11} />
-              <View style={s.typeMascot}><In d={1.6}><Kuponi state="gift" size={96} /></In></View>
               <In><Head color={C.blue} size={46}>{TYPE_TITLE[d.type]}</Head></In>
               <In d={0.9}>
                 <Text style={[s.sub, { color: C.black, fontSize: 18 }]}>
                   שילמת <IlsAmount value={Math.round(d.paid)} style={[s.sub, { color: C.black, fontSize: 18 }]} />, קיבלת <IlsAmount value={Math.round(d.face)} style={[s.sub, { color: C.black, fontSize: 18 }]} />
                 </Text>
               </In>
+              <TypeMascot state="gift" size={96} delay={1.6} />
               <View style={{ gap: 8, marginVertical: 8 }}>
                 <BigBullet n={`${Math.round((1 - d.discount) * 100)}%`} label="מהמחיר המקורי שילמת בממוצע" color={C.blue} fg={C.black} delay={1.2} />
                 <BigBullet n={`${d.usedPct}%`} label="מהקופונים נוצלו" color={C.blue} fg={C.black} delay={1.5} />
@@ -563,9 +573,9 @@ function monthScenes(r: MonthlyRecap): ShellScene[] {
     id: "close", bg: C.cream, fg: C.black, ms: 0, label: `הסוג שלך ב${r.shortLabel}`,
     render: () => (
       <>
-        <View style={s.typeMascot}><In d={0.6}><Kuponi state={personality.mascot} size={110} /></In></View>
         <In><Head color={C.blue} size={46}>{personality.title}</Head></In>
         <In d={0.6}><Text style={[s.sub, { color: C.black, fontSize: 17 }]}>{noDot(personality.line)}</Text></In>
+        <TypeMascot state={personality.mascot} size={110} delay={0.6} />
         <View style={{ gap: 8, marginVertical: 8 }}>
           {r.saved > 0 ? <BigBullet n={`₪${formatIlsNumber(Math.round(r.saved))}`} label="נחסכו החודש" color={C.blue} fg={C.black} delay={1} /> : null}
           {r.usageCount > 0 ? <BigBullet n={String(r.usageCount)} label="שימושים החודש" color={C.blue} fg={C.black} delay={1.3} /> : null}
@@ -816,6 +826,7 @@ const s = StyleSheet.create({
   tlTitle: { fontFamily: fonts.displaySemi, fontSize: 16, flex: 1, textAlign: "right", writingDirection: "rtl" },
   tlSub: { fontFamily: fonts.bodyMedium, fontSize: 13, opacity: 0.65, textAlign: "right", writingDirection: "rtl" },
   typeMascot: { position: "absolute", top: 20, left: 40 },
+  typeMascotCompact: { alignSelf: "center" },
   bullet: { flexDirection: "row-reverse", alignItems: "baseline", gap: 12 },
   bulletNum: { fontFamily: fonts.display, fontSize: 40, minWidth: 118, textAlign: "right", fontVariant: ["tabular-nums"] },
   bulletLabel: { fontFamily: fonts.displaySemi, fontSize: 15, flex: 1, textAlign: "right", writingDirection: "rtl" },
