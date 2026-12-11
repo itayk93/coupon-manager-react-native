@@ -85,10 +85,12 @@ export async function loadOnboardingCouponDrafts(): Promise<CouponDraft[]> {
   }
 }
 
-export async function clearOnboardingCouponDrafts(): Promise<void> {
-  try {
+export async function clearOnboardingCouponDraftsForAccount(accountId: string): Promise<void> {
+  const drafts = await loadOnboardingCouponDrafts();
+  const remaining = drafts.filter((d) => d.accountId && d.accountId !== accountId);
+  if (remaining.length === 0) {
     await AsyncStorage.removeItem(ONBOARDING_DRAFTS_KEY);
-  } catch {
-    // Best-effort.
+  } else {
+    await AsyncStorage.setItem(ONBOARDING_DRAFTS_KEY, JSON.stringify(remaining));
   }
 }

@@ -268,13 +268,9 @@ export function OnboardingScreen() {
         </Animated.View>
 
         : <View style={styles.panel}>
-          <View style={styles.successVisual}><KuponiScene state="cheering" reduceMotion={reduceMotion} compact /></View>
-          {/* Overlaid on the whole panel rather than on the illustration: the
-              illustration clips its overflow, and confetti that stops falling
-              120pt in reads as a glitch. */}
-          <Confetti active reduceMotion={reduceMotion} />
-          {savedNow > 0 ? <View style={styles.savingsBlock} accessibilityLabel={`חסכתם ${Math.round(savedNow)} שקלים`}>
-            <Text style={styles.savingsLabel}>חסכתם כאן</Text>
+          <View style={styles.successVisual}><KuponiScene state="talking" reduceMotion={reduceMotion} compact /></View>
+          {savedNow > 0 ? <View style={styles.savingsBlock} accessibilityLabel={`שווי משוער ${Math.round(savedNow)} שקלים`}>
+            <Text style={styles.savingsLabel}>שווי משוער לשמירה</Text>
             <CountUp value={Math.round(savedNow)} prefix="₪\u00A0" reduceMotion={reduceMotion} style={styles.savingsValue} />
             <Text style={styles.savingsFoot}>בקצב הזה זה בערך {formatIls(annualSavings)} בשנה</Text>
           </View> : null}

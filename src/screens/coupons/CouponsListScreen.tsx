@@ -1009,8 +1009,8 @@ export function CouponsListScreen() {
                 c.code?.toLowerCase().includes(q),
               );
               return (
-                <View style={{ maxHeight: 240 }}>
-                  {matches.slice(0, 8).map((c) => (
+                <ScrollView style={{ maxHeight: 240 }} keyboardShouldPersistTaps="handled">
+                  {matches.map((c) => (
                     <Pressable
                       key={c.id}
                       onPress={() => {
@@ -1031,7 +1031,7 @@ export function CouponsListScreen() {
                         {c.company}
                       </Text>
                       <Text style={{ color: theme.textMuted, fontSize: 13 }}>
-                        ₪{Math.max(0, c.value - c.used_value).toLocaleString()}
+                        ₪{Math.max(0, couponRemainingValue(c)).toLocaleString()}
                       </Text>
                     </Pressable>
                   ))}
@@ -1040,7 +1040,7 @@ export function CouponsListScreen() {
                       לא נמצאו קופונים תואמים
                     </Text>
                   )}
-                </View>
+                </ScrollView>
               );
             })()}
             <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 8 }}>

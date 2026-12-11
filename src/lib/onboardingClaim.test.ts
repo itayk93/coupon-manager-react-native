@@ -141,4 +141,40 @@ describe("onboarding coupon persistence and recovery", () => {
     expect(addCoupon).not.toHaveBeenCalled();
     expect(res?.total).toBe(0);
   });
+
+  it("clears only the claiming account drafts and preserves other accounts and normal form drafts", async () => {
+    const AsyncStorage = (await import("@react-native-async-storage/async-storage")).default;
+    await AsyncStorage.setItem(
+      "coupon_form_draft",
+      JSON.stringify({ ...makeDraft("reg1", "Nike", "999"), origin: "coupon_form" }),
+    );
+    await saveOnboardingCouponDrafts([
+      { ...makeDraft("d1", "Fox", "111"), status: "failed", accountId: "user-1" },
+      { ...makeDraft("d2", "Castro", "222"), status: "pending", accountId: "user-2" },
+    ]);
+
+    const addCoupon = vi.fn().mockResolvedValueOnce({ public_id: "cpn_u2" });
+    const res = await claimPendingOnboardingCoupons("user-2", addCoupon);
+
+    expect(res).toEqual({
+      total: 1,
+      savedCount: 1,
+      newlySavedCount: 1,
+      failedCount: 0,
+      singleSavedCouponId: "cpn_u2",
+    });
+    // user-1's failed draft is preserved
+    const remaining = await loadOnboardingCouponDrafts();
+    expect(remaining).toHaveLength(1);
+    expect(remaining[0].accountId).toBe("user-1");
+    // normal coupon_form_draft is preserved
+    expect(await AsyncStorage.getItem("coupon_form_draft")).not.toBeNull();
+  });
+
+  it("returns null on empty queue without crashing", async () => {
+    const addCoupon = vi.fn();
+    const res = await claimPendingOnboardingCoupons("user-1", addCoupon);
+    expect(res).toBeNull();
+    expect(addCoupon).not.toHaveBeenCalled();
+  });
 });

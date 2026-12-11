@@ -4,7 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useAddCoupon } from "@/hooks/useCoupons";
 import {
   clearCouponDraft,
-  clearOnboardingCouponDrafts,
+  clearOnboardingCouponDraftsForAccount,
   createOnboardingDraftId,
   loadCouponDraft,
   loadOnboardingCouponDrafts,
@@ -92,9 +92,11 @@ export async function claimPendingOnboardingCoupons(
   const savedItems = accountDrafts.filter((d) => d.status === "saved");
   const failedItems = accountDrafts.filter((d) => d.status !== "saved");
 
-  if (failedItems.length === 0) {
-    await clearCouponDraft();
-    await clearOnboardingCouponDrafts();
+  if (failedItems.length === 0 && accountDrafts.length > 0) {
+    if (legacyDraft?.origin === "onboarding") {
+      await clearCouponDraft();
+    }
+    await clearOnboardingCouponDraftsForAccount(userId);
   }
 
   return {
