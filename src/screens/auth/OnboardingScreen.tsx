@@ -17,7 +17,7 @@ import { fonts, palette, radii } from "@/lib/theme";
 import { setOnboardingCompleted } from "@/lib/onboardingStatus";
 import { useCoupons } from "@/hooks/useCoupons";
 import { estimateAnnualSavings, saveOnboardingPrefs, type OnboardingGoal, type OnboardingVolume } from "@/lib/onboardingPrefs";
-import { Confetti, CountUp } from "@/components/onboarding/Celebration";
+import { CountUp } from "@/components/onboarding/Celebration";
 import { KuponiScene, type KuponiState } from "@/components/ui/Kuponi";
 import { SpeechBubble } from "@/components/ui/SpeechBubble";
 
