@@ -231,6 +231,7 @@ export function CouponsListScreen() {
   }, [params.ids]);
 
   const [search, setSearch] = useState(params.initialSearch || "");
+  const [thumbSearchOpen, setThumbSearchOpen] = useState(false);
   const [merchantQuery, setMerchantQuery] = useState("");
   const [selectedTag, setSelectedTag] = useState<string | null>(
     params.initialFilterTag || null
@@ -944,6 +945,146 @@ export function CouponsListScreen() {
           })}
         </View>
       </Modal>
+      {!thumbSearchOpen && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="חיפוש מהיר בארנק"
+          onPress={() => setThumbSearchOpen(true)}
+          style={{
+            position: "absolute",
+            bottom: 92,
+            left: 16,
+            flexDirection: "row-reverse",
+            alignItems: "center",
+            gap: 6,
+            paddingHorizontal: 14,
+            paddingVertical: 10,
+            borderRadius: 22,
+            backgroundColor: theme.primary,
+            elevation: 6,
+            shadowColor: "#000",
+            shadowOpacity: 0.18,
+            shadowRadius: 8,
+            shadowOffset: { width: 0, height: 4 },
+          }}
+        >
+          <Search size={16} color="#FFFFFF" />
+          <Text style={{ color: "#FFFFFF", fontSize: 13, fontWeight: "700" }}>חיפוש</Text>
+        </Pressable>
+      )}
+      {thumbSearchOpen && (
+        <Pressable
+          onPress={() => {
+            Keyboard.dismiss();
+            setThumbSearchOpen(false);
+          }}
+          style={{
+            position: "absolute",
+            top: 0,
+            bottom: 0,
+            left: 0,
+            right: 0,
+            backgroundColor: "rgba(0,0,0,0.35)",
+            justifyContent: "flex-end",
+            zIndex: 50,
+          }}
+        >
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            style={{
+              backgroundColor: theme.card,
+              borderTopLeftRadius: 22,
+              borderTopRightRadius: 22,
+              padding: 14,
+              gap: 10,
+              maxHeight: 380,
+            }}
+          >
+            {(() => {
+              const q = search.trim().toLowerCase();
+              const matches = (coupons ?? []).filter((c) =>
+                !q ||
+                c.company?.toLowerCase().includes(q) ||
+                c.description?.toLowerCase().includes(q) ||
+                c.code?.toLowerCase().includes(q),
+              );
+              return (
+                <View style={{ maxHeight: 240 }}>
+                  {matches.slice(0, 8).map((c) => (
+                    <Pressable
+                      key={c.id}
+                      onPress={() => {
+                        Keyboard.dismiss();
+                        setThumbSearchOpen(false);
+                        router.push(`/coupons/${c.public_id ?? c.id}`);
+                      }}
+                      style={{
+                        flexDirection: "row-reverse",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        paddingVertical: 10,
+                        borderBottomWidth: 1,
+                        borderBottomColor: theme.border,
+                      }}
+                    >
+                      <Text style={{ color: theme.text, fontWeight: "700", fontSize: 14 }} numberOfLines={1}>
+                        {c.company}
+                      </Text>
+                      <Text style={{ color: theme.textMuted, fontSize: 13 }}>
+                        ₪{Math.max(0, c.value - c.used_value).toLocaleString()}
+                      </Text>
+                    </Pressable>
+                  ))}
+                  {matches.length === 0 && (
+                    <Text style={{ color: theme.textMuted, textAlign: "center", paddingVertical: 14 }}>
+                      לא נמצאו קופונים תואמים
+                    </Text>
+                  )}
+                </View>
+              );
+            })()}
+            <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 8 }}>
+              <TextInput
+                autoFocus
+                placeholder="חיפוש מהיר לפי חברה, תיאור או קוד..."
+                placeholderTextColor={theme.textMuted}
+                value={search}
+                onChangeText={setSearch}
+                textAlign="right"
+                returnKeyType="search"
+                style={[
+                  styles.searchInput,
+                  {
+                    flex: 1,
+                    color: theme.text,
+                    borderWidth: 1,
+                    borderColor: theme.border,
+                    borderRadius: 14,
+                    paddingHorizontal: 12,
+                    paddingVertical: 10,
+                  },
+                ]}
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="סגירת חיפוש"
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setThumbSearchOpen(false);
+                }}
+                style={{
+                  paddingHorizontal: 12,
+                  paddingVertical: 10,
+                  borderRadius: 14,
+                  backgroundColor: theme.background,
+                }}
+              >
+                <Text style={{ color: theme.text, fontWeight: "600", fontSize: 13 }}>סגור</Text>
+              </Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
+      )}
     </SafeAreaView>
   );
 }

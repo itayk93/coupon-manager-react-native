@@ -1,5 +1,5 @@
 import {AiConsentSettings} from "@/components/settings/AiConsentSettings";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -7,7 +7,7 @@ import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withSeq
 import * as Haptics from "expo-haptics";
 import { AlarmClock, Check, ChevronRight, Search, Sparkles, TrendingUp } from "lucide-react-native";
 import { useParseCoupon, type ParsedCoupon } from "@/hooks/useCouponAI";
-import { saveOnboardingCouponDrafts } from "@/lib/couponDraft";
+import { createOnboardingDraftId, saveOnboardingCouponDrafts } from "@/lib/couponDraft";
 import { notify } from "@/lib/notify";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { useContentStyle } from "@/hooks/useResponsive";
@@ -182,17 +182,28 @@ export function OnboardingScreen() {
     }
   };
 
+  const savingRef = useRef(false);
   const save = async () => {
-    if (!validCoupons.length) return;
-    tap("success");
-    await saveOnboardingCouponDrafts(validCoupons.map((coupon) => ({
-      company: coupon.company?.trim() || "", code: coupon.code?.trim() || "", value: String(coupon.value ?? 0), cost: String(coupon.cost ?? 0),
-      expiration: coupon.expiration?.slice(0, 10) || "", description: coupon.description?.trim() || "", cvv: coupon.cvv?.trim() || "", cardExp: coupon.card_exp?.trim() || "",
-      redemptionUrl: "", includeCardInfo: Boolean(coupon.cvv || coupon.card_exp), origin: "onboarding", createdAt: new Date().toISOString(),
-    })));
-    await setOnboardingCompleted(identity);
-    logActivity("onboarding_complete");
-    finish();
+    if (!validCoupons.length || savingRef.current) return;
+    savingRef.current = true;
+    try {
+      const drafts = validCoupons.map((coupon) => ({
+        id: createOnboardingDraftId(),
+        company: coupon.company?.trim() || "", code: coupon.code?.trim() || "", value: String(coupon.value ?? 0), cost: String(coupon.cost ?? 0),
+        expiration: coupon.expiration?.slice(0, 10) || "", description: coupon.description?.trim() || "", cvv: coupon.cvv?.trim() || "", cardExp: coupon.card_exp?.trim() || "",
+        redemptionUrl: "", includeCardInfo: Boolean(coupon.cvv || coupon.card_exp), origin: "onboarding" as const, createdAt: new Date().toISOString(),
+        status: "pending" as const,
+      }));
+      await saveOnboardingCouponDrafts(drafts);
+      tap("success");
+      await setOnboardingCompleted(identity);
+      logActivity("onboarding_complete");
+      finish();
+    } catch {
+      notify.error("לא הצלחנו לשמור את הקופונים במכשיר", "נסו שוב — הפרטים שהזנתם נשמרו במסך.");
+    } finally {
+      savingRef.current = false;
+    }
   };
 
   if (user && (walletLoading || hasWallet)) {

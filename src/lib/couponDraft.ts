@@ -3,7 +3,10 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 const DRAFT_KEY = "coupon_form_draft";
 const ONBOARDING_DRAFTS_KEY = "onboarding_coupon_drafts";
 
+export type OnboardingDraftStatus = "pending" | "saved" | "failed";
+
 export type CouponDraft = {
+  id?: string;
   company: string;
   code: string;
   value: string;
@@ -18,7 +21,18 @@ export type CouponDraft = {
   includeCardInfo: boolean;
   origin?: "coupon_form" | "onboarding";
   createdAt?: string;
+  status?: OnboardingDraftStatus;
+  savedCouponId?: string;
+  accountId?: string;
+  errorMessage?: string;
 };
+
+export function createOnboardingDraftId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `onb_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+}
 
 export async function saveCouponDraft(draft: CouponDraft): Promise<void> {
   try {
@@ -47,11 +61,17 @@ export async function clearCouponDraft(): Promise<void> {
 }
 
 export async function saveOnboardingCouponDrafts(drafts: CouponDraft[]): Promise<void> {
-  try {
-    await AsyncStorage.setItem(ONBOARDING_DRAFTS_KEY, JSON.stringify(drafts));
-  } catch {
-    // Best-effort persistence. The onboarding can still continue.
-  }
+  await AsyncStorage.setItem(ONBOARDING_DRAFTS_KEY, JSON.stringify(drafts));
+}
+
+export async function updateOnboardingCouponDraft(
+  id: string,
+  patch: Partial<CouponDraft>,
+): Promise<CouponDraft[]> {
+  const drafts = await loadOnboardingCouponDrafts();
+  const next = drafts.map((d) => (d.id === id ? { ...d, ...patch } : d));
+  await AsyncStorage.setItem(ONBOARDING_DRAFTS_KEY, JSON.stringify(next));
+  return next;
 }
 
 export async function loadOnboardingCouponDrafts(): Promise<CouponDraft[]> {
