@@ -60,7 +60,7 @@ const MONTH_SHORT = ["ינו", "פבר", "מרץ", "אפר", "מאי", "יונ",
 const WEEKDAY = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
 const TYPE_TITLE: Record<WrappedType, string> = {
   dealHunter: "צייד הדילים",
-  proUser: "מנצל מקצועי",
+  proUser: "משתמש מקצועי",
   collector: "אספן קופונים",
   starter: "מתחיל ברגל ימין",
 };
@@ -469,24 +469,24 @@ function yearScenes(d: WrappedData): ShellScene[] {
         break;
       case "type":
         out.push({
-          id, bg: C.black, fg: "#fff", ms: 0, label: `הסוג שלך ב-${d.year}`,
+          id, bg: C.cream, fg: C.black, ms: 0, label: `הסוג שלך ב-${d.year}`,
           render: () => (
             <>
               <Tickets n={d.totalUses} size="xs" icons={[Coins, Star, Sparkles]} heightPct={11} />
               <View style={s.typeMascot}><In d={1.6}><Kuponi state="gift" size={96} /></In></View>
-              <In><Head color="#fff" size={46}>{TYPE_TITLE[d.type]}</Head></In>
+              <In><Head color={C.blue} size={46}>{TYPE_TITLE[d.type]}</Head></In>
               <In d={0.9}>
-                <Text style={[s.sub, { color: "#fff", fontSize: 18 }]}>
-                  שילמת <IlsAmount value={Math.round(d.paid)} style={[s.sub, { color: "#fff", fontSize: 18 }]} />, קיבלת <IlsAmount value={Math.round(d.face)} style={[s.sub, { color: "#fff", fontSize: 18 }]} />
+                <Text style={[s.sub, { color: C.black, fontSize: 18 }]}>
+                  שילמת <IlsAmount value={Math.round(d.paid)} style={[s.sub, { color: C.black, fontSize: 18 }]} />, קיבלת <IlsAmount value={Math.round(d.face)} style={[s.sub, { color: C.black, fontSize: 18 }]} />
                 </Text>
               </In>
               <View style={{ gap: 8, marginVertical: 8 }}>
-                <BigBullet n={`${Math.round((1 - d.discount) * 100)}%`} label="מהמחיר המקורי שילמת בממוצע" color={C.yellow} fg="#fff" delay={1.2} />
-                <BigBullet n={`${d.usedPct}%`} label="מהקופונים נוצלו" color={C.yellow} fg="#fff" delay={1.5} />
-                <BigBullet n={`₪${formatIlsNumber(Math.round(d.face - d.paid))}`} label="ההפרש: ההנחה שקנית" color={C.yellow} fg="#fff" delay={1.8} />
+                <BigBullet n={`${Math.round((1 - d.discount) * 100)}%`} label="מהמחיר המקורי שילמת בממוצע" color={C.blue} fg={C.black} delay={1.2} />
+                <BigBullet n={`${d.usedPct}%`} label="מהקופונים נוצלו" color={C.blue} fg={C.black} delay={1.5} />
+                <BigBullet n={`₪${formatIlsNumber(Math.round(d.face - d.paid))}`} label="ההפרש: ההנחה שקנית" color={C.blue} fg={C.black} delay={1.8} />
               </View>
-              <In d={2.1}><Note color="#fff">שילמת = מה ששילמת בפועל על הקופונים שהוספת השנה. קיבלת = המחיר המקורי שלהם. הסוג הוא תיאור הסגנון שלך לפי הנתונים האלה</Note></In>
-              <In d={2.1}><Text style={[s.sub, { color: "#fff", opacity: 0.6, fontSize: 15 }]}>{`נתראה ב-${d.year + 1}`}</Text></In>
+              <In d={2.1}><Note color={C.black}>שילמת = מה ששילמת בפועל על הקופונים שהוספת השנה. קיבלת = המחיר המקורי שלהם. הסוג הוא תיאור הסגנון שלך לפי הנתונים האלה</Note></In>
+              <In d={2.1}><Text style={[s.sub, { color: C.black, opacity: 0.6, fontSize: 15 }]}>{`נתראה ב-${d.year + 1}`}</Text></In>
             </>
           ),
         });
@@ -560,16 +560,16 @@ function monthScenes(r: MonthlyRecap): ShellScene[] {
   });
 
   out.push({
-    id: "close", bg: C.blue, fg: "#fff", ms: 0, label: `הסוג שלך ב${r.shortLabel}`,
+    id: "close", bg: C.cream, fg: C.black, ms: 0, label: `הסוג שלך ב${r.shortLabel}`,
     render: () => (
       <>
         <View style={s.typeMascot}><In d={0.6}><Kuponi state={personality.mascot} size={110} /></In></View>
-        <In><Head color="#fff" size={46}>{personality.title}</Head></In>
-        <In d={0.6}><Text style={[s.sub, { color: "#fff", fontSize: 17 }]}>{noDot(personality.line)}</Text></In>
+        <In><Head color={C.blue} size={46}>{personality.title}</Head></In>
+        <In d={0.6}><Text style={[s.sub, { color: C.black, fontSize: 17 }]}>{noDot(personality.line)}</Text></In>
         <View style={{ gap: 8, marginVertical: 8 }}>
-          {r.saved > 0 ? <BigBullet n={`₪${formatIlsNumber(Math.round(r.saved))}`} label="נחסכו החודש" color={C.yellow} fg="#fff" delay={1} /> : null}
-          {r.usageCount > 0 ? <BigBullet n={String(r.usageCount)} label="שימושים החודש" color={C.yellow} fg="#fff" delay={1.3} /> : null}
-          {r.giftsUsed > 0 ? <BigBullet n={`₪${formatIlsNumber(Math.round(r.giftsUsed))}`} label="ממתנות והטבות" color={C.yellow} fg="#fff" delay={1.6} /> : null}
+          {r.saved > 0 ? <BigBullet n={`₪${formatIlsNumber(Math.round(r.saved))}`} label="נחסכו החודש" color={C.blue} fg={C.black} delay={1} /> : null}
+          {r.usageCount > 0 ? <BigBullet n={String(r.usageCount)} label="שימושים החודש" color={C.blue} fg={C.black} delay={1.3} /> : null}
+          {r.giftsUsed > 0 ? <BigBullet n={`₪${formatIlsNumber(Math.round(r.giftsUsed))}`} label="ממתנות והטבות" color={C.blue} fg={C.black} delay={1.6} /> : null}
         </View>
       </>
     ),
