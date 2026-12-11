@@ -40,5 +40,39 @@ jobs:
         with:
           fetch-depth: 0
       - uses: gitleaks/gitleaks-action@v2
+        if: github.event_name == 'pull_request'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Scan pushed commits and merge changes
+        if: github.event_name == 'push'
+        shell: bash
+        env:
+          SCAN_BEFORE: ${{ github.event.before }}
+          SCAN_AFTER: ${{ github.event.after }}
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/gitleaks_8.24.3_linux_x64.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/gitleaks_8.24.3_linux_x64.tar.gz \
+            --output "$archive"
+          echo "9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c  $archive" | sha256sum --check --strict
+          tar -xzf "$archive" -C "$RUNNER_TEMP" gitleaks
+          [[ "$SCAN_AFTER" =~ ^[0-9a-f]{40}$ && "$(git rev-parse HEAD)" == "$SCAN_AFTER" ]]
+          if [[ "$SCAN_BEFORE" =~ ^[0-9a-f]{40}$ ]] \
+            && git cat-file -e "$SCAN_BEFORE^{commit}" 2>/dev/null \
+            && git merge-base --is-ancestor "$SCAN_BEFORE" "$SCAN_AFTER"; then
+            revisions="$SCAN_BEFORE..$SCAN_AFTER"
+          else
+            echo 'Base missing or not an ancestor; scanning full reachable history.'
+            revisions="$SCAN_AFTER"
+          fi
+          "$RUNNER_TEMP/gitleaks" detect --redact=100 --exit-code=2 \
+            --report-format=sarif --report-path="$RUNNER_TEMP/gitleaks-results.sarif" \
+            --log-opts="--full-history --diff-merges=first-parent $revisions"
+      - name: Upload redacted secret scan report
+        if: always() && github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: gitleaks-results.sarif
+          path: ${{ runner.temp }}/gitleaks-results.sarif
+          if-no-files-found: ignore
