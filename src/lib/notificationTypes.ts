@@ -21,6 +21,7 @@ export type NotificationTypeId =
   | "share_received"
   | "balance_updated"
   | "purchase_recorded"
+  | "usage_recorded"
   | "coupon_finished"
   | "coupon_milestone"
   | "expired_unused"
@@ -212,6 +213,18 @@ export const NOTIFICATION_TYPES: NotificationTypeMeta[] = [
       what: "האפליקציה בדקה יתרה אוטומטית והסכום השתנה.",
       when: "אחרי בדיקה אוטומטית של יתרת קופון.",
       where: "הקופון המעודכן, או רשימת הקופונים.",
+    },
+  },
+  {
+    id: "usage_recorded",
+    label: "נרשם שימוש בקופון",
+    description: "אישור אחרי רישום מימוש חלקי",
+    sample: "נרשם שימוש של 15.80 ש״ח בקופון של גוד פארם.",
+    defaults: { email: false, push: true, in_app: false },
+    explanation: {
+      what: "אישור על השימוש שנשמר, כולל הסכום והקופון.",
+      when: "מיד אחרי רישום מימוש חלקי, פעם אחת לכל דיווח.",
+      where: "הקופון שהתעדכן.",
     },
   },
   {

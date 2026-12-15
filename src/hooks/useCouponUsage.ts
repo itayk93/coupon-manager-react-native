@@ -513,13 +513,11 @@ export function useRecordUsage() {
         couponId: variables.couponId,
         metadata: { amount: variables.usedAmount, fully_used: data.fullyUsed },
       });
-      // Spending the last of a coupon is the one moment in the app that is
-      // purely good news. The server re-checks that it really is finished.
+      notifyEvent("usage_recorded", {
+        couponId: variables.couponId, importKey: variables.importKey, fullyUsed: data.fullyUsed,
+      });
       if (data.fullyUsed) {
-        notifyEvent("coupon_finished", { couponId: variables.couponId });
         await celebrateRedemption(queryClient, variables.couponId, variables.usedAmount);
-      } else {
-        notifyEvent("wallet_changed", { couponId: variables.couponId });
       }
       queryClient.invalidateQueries({ queryKey: ["coupon_usage", variables.couponId] });
       queryClient.invalidateQueries({ queryKey: ["coupon_usage_stats"] });
@@ -550,16 +548,20 @@ export function useRecordUsage() {
       });
       if (error) throw error;
       const row = Array.isArray(data) ? data[0] : data;
-      return { newUsed: Number(row?.new_used || 0), fullyUsed: Boolean(row?.fully_used), insertedCount: Number(row?.inserted_count || 0) };
+      return { newUsed: Number(row?.new_used || 0), fullyUsed: Boolean(row?.fully_used), insertedCount: Number(row?.inserted_count || 0), importKey };
     },
     onSuccess: async (data, variables) => {
       logActivity("record_coupon_usage", { couponId: variables.couponId, metadata: { batch: true, count: data.insertedCount } });
-      if (data.fullyUsed) {
-        notifyEvent("coupon_finished", { couponId: variables.couponId });
-        const rescued = variables.usages.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-        await celebrateRedemption(queryClient, variables.couponId, rescued);
-      } else {
-        notifyEvent("wallet_changed", { couponId: variables.couponId });
+      // A duplicate-only import wrote no usage. One alert per committed batch,
+      // not one per scanned row.
+      if (data.insertedCount > 0) {
+        notifyEvent("usage_recorded", {
+          couponId: variables.couponId, importKey: data.importKey, fullyUsed: data.fullyUsed,
+        });
+        if (data.fullyUsed) {
+          const rescued = variables.usages.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+          await celebrateRedemption(queryClient, variables.couponId, rescued);
+        }
       }
       queryClient.invalidateQueries({ queryKey: ["coupon_usage", variables.couponId] });
       queryClient.invalidateQueries({ queryKey: ["coupon_usage_stats"] });

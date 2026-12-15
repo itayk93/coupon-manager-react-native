@@ -44,7 +44,7 @@ const SYSTEM_PROMPT = `אתה כותב את ההתראות של "קופון מא
 החזר JSON בלבד: {"title": "...", "body": "..."}`;
 
 /** Kinds sent exactly as the catalogue writes them. */
-const FIXED_WORDING: ReadonlySet<NotificationTypeId> = new Set<NotificationTypeId>(['usage_detected','purchase_recorded','multipass_summary']);
+const FIXED_WORDING: ReadonlySet<NotificationTypeId> = new Set<NotificationTypeId>(['usage_detected','usage_recorded','purchase_recorded','multipass_summary']);
 
 /** What the model may say about each kind, in a line it cannot contradict. */
 const INTENT: Record<NotificationTypeId, string> = {
@@ -55,6 +55,7 @@ const INTENT: Record<NotificationTypeId, string> = {
   idle_money: 'יש כסף בארנק שלא נגעו בו הרבה זמן. תזכורת עדינה, בלי נזיפה.',
   share_received: 'מישהו הזמין את המשתמש לאשר שיתוף קופון. אין גישה לקופון לפני האישור.',
   balance_updated: 'בדקנו יתרה עבור המשתמש והיא השתנתה. ענייני ומועיל — האפליקציה עבדה ברקע.',
+  usage_recorded: 'רישום שימוש בקופון, ניסוח קבוע ללא AI.',
   coupon_finished: 'המשתמש סיים לנצל קופון עד הסוף. רגע קטן של סיפוק. אם יש value, paid ו-saved, הסבר את החשבון במשפט אחד: שווי הקופון, כמה שולם, וכמה נחסך.',
   coupon_milestone: 'הארנק הגיע למספר עגול של קופונים. עידוד.',
   expired_unused: 'קופון פג בלי שנוצל וכסף התפספס. אמפתי, בלי להאשים, ומציע לתזכר מוקדם יותר בפעם הבאה.',

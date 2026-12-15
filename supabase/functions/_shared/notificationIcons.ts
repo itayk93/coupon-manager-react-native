@@ -63,6 +63,7 @@ const BY_TYPE: Record<Exclude<NotificationTypeId, 'expiry'>, NotificationIconKey
   balance_updated: 'balance-updated',
   purchase_recorded: 'balance-updated',
   coupon_finished: 'coupon-finished',
+  usage_recorded: 'balance-updated',
   coupon_milestone: 'coupon-milestone',
   expired_unused: 'expired-unused',
   // No faces of their own yet; the nearest drawn ones say the same thing.

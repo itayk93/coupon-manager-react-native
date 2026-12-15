@@ -65,7 +65,7 @@ export async function executeAgentOperation(req:Request,operation:string,input:R
    else if(k==='timezone'){try{if(typeof v!=='string')throw Error();new Intl.DateTimeFormat('en',{timeZone:v}).format()}catch{throw Error('INVALID_PREFERENCE_FIELD')}}
    else if(k==='type_channels'){
     if(!v||typeof v!=='object'||Array.isArray(v))throw Error('INVALID_PREFERENCE_FIELD');
-    for(const[type,channels]of Object.entries(v)){if(!['expiry','monthly_summary','idle_money','share_received','balance_updated','coupon_finished','coupon_milestone','expired_unused','weekly_pick','unrecorded_usage','usage_detected','multipass_summary','purchase_recorded'].includes(type)||!channels||typeof channels!=='object'||Array.isArray(channels))throw Error('INVALID_PREFERENCE_FIELD');for(const[channel,enabled]of Object.entries(channels))if(!['email','push','in_app'].includes(channel)||typeof enabled!=='boolean')throw Error('INVALID_PREFERENCE_FIELD');}
+    for(const[type,channels]of Object.entries(v)){if(!['expiry','monthly_summary','idle_money','share_received','balance_updated','usage_recorded','coupon_finished','coupon_milestone','expired_unused','weekly_pick','unrecorded_usage','usage_detected','multipass_summary','purchase_recorded'].includes(type)||!channels||typeof channels!=='object'||Array.isArray(channels))throw Error('INVALID_PREFERENCE_FIELD');for(const[channel,enabled]of Object.entries(channels))if(!['email','push','in_app'].includes(channel)||typeof enabled!=='boolean')throw Error('INVALID_PREFERENCE_FIELD');}
    }else throw Error('INVALID_PREFERENCE_FIELD');
    clean[k]=v;
   }if(!Object.keys(clean).length)throw Error('INVALID_INPUT');

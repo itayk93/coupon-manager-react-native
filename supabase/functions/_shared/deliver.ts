@@ -136,6 +136,8 @@ export async function deliver(
     type: NotificationTypeId;
     payload: Record<string, any>;
     dedupeKey?: string | null;
+    /** Share a ledger namespace when one event can have more than one presentation. */
+    dedupeType?: NotificationTypeId;
     subscriptions?: PushSubscriptionRow[];
     respectQuietHours?: boolean;
     /** Big number shown as a pill in the email, when the kind has one. */
@@ -145,7 +147,7 @@ export async function deliver(
 ): Promise<DeliveryResult> {
   const {
     user, prefs, type, payload,
-    dedupeKey = null, subscriptions = [],
+    dedupeKey = null, dedupeType = type, subscriptions = [],
     respectQuietHours = true, highlight = null, ctaLabel = null,
   } = options;
 
@@ -168,7 +170,7 @@ export async function deliver(
   if (dedupeKey) {
     const { error } = await supabase
       .from('notification_events')
-      .insert({ user_id: user.id, type, dedupe_key: dedupeKey });
+      .insert({ user_id: user.id, type: dedupeType, dedupe_key: dedupeKey });
     // 23505 is the unique index doing its job: somebody already said this.
     if (error) {
       if (error.code === '23505') return { ...result, skipped: 'duplicate' };
@@ -215,7 +217,7 @@ export async function deliver(
       url: copy.link,
       // One tag per kind per user: a second summary replaces the first in the
       // shade instead of stacking two of the same thing.
-      tag: `${type}-${user.id}`,
+      tag: dedupeType === 'usage_recorded' ? `usage-${dedupeKey}` : `${type}-${user.id}`,
       renotify: true,
       ...iconFields(iconKeyFor(type)),
     });

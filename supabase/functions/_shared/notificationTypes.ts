@@ -19,6 +19,7 @@ export type NotificationTypeId =
   | 'share_received'
   | 'balance_updated'
   | 'purchase_recorded'
+  | 'usage_recorded'
   | 'coupon_finished'
   | 'coupon_milestone'
   | 'expired_unused'
@@ -124,6 +125,11 @@ export const NOTIFICATION_TYPES: Record<NotificationTypeId, NotificationTypeMeta
     defaults: { email: false, push: true, in_app: true },
   },
   purchase_recorded: {id:'purchase_recorded',label:'רכישה באמצעות קופונים',defaults:{email:false,push:true,in_app:true}},
+  usage_recorded: {
+    id: 'usage_recorded',
+    label: 'נרשם שימוש בקופון',
+    defaults: { email: false, push: true, in_app: false },
+  },
   coupon_finished: {
     id: 'coupon_finished',
     label: 'קופון נוצל עד הסוף',
@@ -251,6 +257,12 @@ export function copyFor(type: NotificationTypeId, payload: Record<string, any>):
       };
     }
     case 'purchase_recorded': return {title:'הרכישה עודכנה',body:`מומשו ${money(Number(payload.total||0))} באמצעות ${Number(payload.count||0)} קופונים`,link:`/purchase/${payload.purchaseId}`};
+    case 'usage_recorded':
+      return {
+        title: 'נרשם שימוש בקופון',
+        body: `נרשם שימוש של ${money(payload.amount)} בקופון של ${payload.company}.`,
+        link: payload.couponPublicId ? `/coupons/${payload.couponPublicId}` : '/coupons',
+      };
     case 'coupon_finished': {
       if (payload.isOneTime) {
         return {

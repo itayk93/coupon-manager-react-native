@@ -4,7 +4,9 @@
 // from a nightly sweep of their coupons:
 //
 //   share_received   someone shared a coupon with you
-//   coupon_finished  you spent the last of a coupon
+//   usage_recorded   a manual use or import was committed
+//   coupon_finished  legacy event for older clients when a coupon is spent
+//   wallet_changed   silent widget refresh only
 //
 // It exists because neither can be written by the client. `share_received`
 // lands in *another* user's row, which no client-side policy will ever allow —
@@ -14,8 +16,8 @@
 // in the app, get out of step with every other kind, and change only when
 // people install an update.
 //
-// So the client says what happened, and the server decides what to say about
-// it — after checking that the caller actually owns what they are describing.
+// The client reports the event. The server checks ownership (and, for a new
+// usage notification, its saved receipt) before deciding what to send.
 //
 // Env vars: as send-engagement-alerts.
 
@@ -26,10 +28,13 @@ import { deliver, type DeliveryPrefs } from '../_shared/deliver.ts';
 import { money } from '../_shared/notificationTypes.ts';
 
 const DEFAULT_TIMEZONE = 'Asia/Jerusalem';
+const MAX_USAGE_EVENT_AGE_MS = 24 * 60 * 60 * 1000;
 
 type Body = {
-  event?: 'share_received' | 'coupon_finished' | 'wallet_changed';
+  event?: 'share_received' | 'coupon_finished' | 'wallet_changed' | 'usage_recorded';
   couponId?: number;
+  importKey?: string;
+  fullyUsed?: boolean;
   /** share_received: who it was shared with. */
   recipientEmail?: string;
 };
@@ -46,7 +51,7 @@ function prefsFor(row: any): DeliveryPrefs {
 }
 
 async function loadRecipient(supabase: any, userId: number) {
-  const [{ data: user }, { data: prefs }, { data: subs }] = await Promise.all([
+  const [{ data: user, error: userError }, { data: prefs, error: prefsError }, { data: subs, error: subsError }] = await Promise.all([
     supabase.from('users').select('id, public_id, email, first_name').eq('id', userId).maybeSingle(),
     supabase.from('notification_preferences')
       .select('email, push, in_app, quiet_until, timezone, type_channels')
@@ -55,6 +60,7 @@ async function loadRecipient(supabase: any, userId: number) {
       .select('endpoint, subscription, kind, expo_token')
       .eq('user_id', userId),
   ]);
+  if (userError || prefsError || subsError) throw userError || prefsError || subsError;
   return {
     user,
     prefs: prefsFor(prefs),
@@ -62,9 +68,23 @@ async function loadRecipient(supabase: any, userId: number) {
   };
 }
 
+async function activeShareRecipients(supabase: ReturnType<typeof createServiceClient>, couponId: number) {
+  const { data: shares } = await supabase
+    .from('coupon_shares')
+    .select('shared_with_user_id')
+    .eq('coupon_id', couponId)
+    .eq('share_type', 'shared')
+    .eq('status', 'accepted')
+    .gt('share_expires_at', new Date().toISOString());
+  return (shares || [])
+    .map((row: { shared_with_user_id: number | null }) => row.shared_with_user_id)
+    .filter((id: number | null): id is number => typeof id === 'number');
+}
+
 Deno.serve(async (req) => {
   const cors = corsHeadersFor(req);
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+  if (req.method !== 'POST') return jsonResponse({ error: 'POST_REQUIRED' }, 405);
 
   try {
     const caller = await requireUser(req);
@@ -79,7 +99,7 @@ Deno.serve(async (req) => {
     // taken on trust: everything below reads from this row, not from the body.
     const { data: coupon } = await supabase
       .from('coupon')
-      .select('id, user_id, company, value, cost, used_value, is_one_time')
+      .select('id, public_id, user_id, company, value, cost, used_value, is_one_time')
       .eq('id', body.couponId)
       .maybeSingle();
 
@@ -88,16 +108,7 @@ Deno.serve(async (req) => {
     }
 
     if (body.event === 'wallet_changed') {
-      const { data: shares } = await supabase
-        .from('coupon_shares')
-        .select('shared_with_user_id')
-        .eq('coupon_id', coupon.id)
-        .eq('share_type', 'shared')
-        .eq('status', 'accepted')
-        .gt('share_expires_at', new Date().toISOString());
-      const recipients = (shares || [])
-        .map((row: { shared_with_user_id: number | null }) => row.shared_with_user_id)
-        .filter((id: number | null): id is number => typeof id === 'number');
+      const recipients = await activeShareRecipients(supabase, coupon.id);
       if (coupon.user_id !== caller.id && !recipients.includes(caller.id)) {
         return jsonResponse({ error: 'FORBIDDEN' }, 403);
       }
@@ -109,47 +120,58 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: 'FORBIDDEN' }, 403);
     }
 
-    if (body.event === 'coupon_finished') {
+    if (body.event === 'coupon_finished' || body.event === 'usage_recorded') {
       const remaining = Math.max(0, (coupon.value || 0) - (coupon.used_value || 0));
-      // Only a coupon that is actually spent out. A client that asks early gets
-      // a quiet no rather than a congratulation for something undone.
-      if (remaining > 0.009) return jsonResponse({ skipped: 'not-finished' });
+      const legacy = body.event === 'coupon_finished';
+      if (legacy && remaining > 0.009) return jsonResponse({ skipped: 'not-finished' });
+      let usage: { id: number; total_amount: number } | null = null;
+      if (!legacy) {
+        const key = body.importKey;
+        if (typeof key !== 'string' || key.trim().length < 8 || key.length > 256 || typeof body.fullyUsed !== 'boolean') {
+          return jsonResponse({ error: 'invalid usage event' }, 400);
+        }
+        // This is a server-written receipt from the same transaction as the
+        // usage. A coupon ID, client amount or a zero-row import is not proof.
+        const { data, error } = await supabase.from('coupon_usage_imports')
+          .select('id, total_amount, usage_count, created_at')
+          .eq('user_id', caller.id).eq('coupon_id', coupon.id).eq('import_key', key)
+          .maybeSingle();
+        if (error) throw error;
+        const age = data ? Date.now() - Date.parse(data.created_at) : NaN;
+        if (!data || data.usage_count < 1 || !Number.isFinite(data.total_amount) || data.total_amount <= 0 ||
+          !Number.isFinite(age) || age < 0 || age > MAX_USAGE_EVENT_AGE_MS) {
+          return jsonResponse({ skipped: 'no-recent-usage' });
+        }
+        usage = data;
+      }
 
+      const finished = legacy || (body.fullyUsed === true && remaining <= 0.009);
       const saved = Math.max(0, (coupon.value || 0) - (coupon.cost || 0));
       const isOneTime = coupon.is_one_time === true;
       const recipient = await loadRecipient(supabase, caller.id);
       if (!recipient.user) return jsonResponse({ error: 'FORBIDDEN' }, 403);
-
       const result = await deliver(supabase, {
         user: recipient.user,
-        // Share invitations are transactional mail: without the invitation the
-        // recipient cannot know there is a decision waiting. Push and in-app
-        // still follow their preferences.
-        prefs: {
-          ...recipient.prefs,
-          email: true,
-          type_channels: {
-            ...(recipient.prefs.type_channels || {}),
-            share_received: {
-              ...(recipient.prefs.type_channels?.share_received || {}),
-              email: true,
-            },
-          },
-        },
+        prefs: recipient.prefs,
         subscriptions: recipient.subscriptions,
-        type: 'coupon_finished',
-        // A one-time coupon has no meaningful balance: its face value is usually
-        // exactly its cost, so "saved" would read as 0. The message for it names
-        // the action instead of an amount.
-        payload: isOneTime ? { company: coupon.company, isOneTime: true } : { company: coupon.company, saved, value: coupon.value || 0, paid: coupon.cost || 0 },
-        dedupeKey: String(coupon.id),
-        // They are looking at the screen right now. Holding this until nine in
-        // the morning would celebrate something they had forgotten about.
+        type: finished ? 'coupon_finished' : 'usage_recorded',
+        // Both message variants share the same claim. RPC replays may report a
+        // newer balance, but cannot send a second alert for the same usage.
+        dedupeKey: usage ? String(usage.id) : String(coupon.id),
+        dedupeType: usage ? 'usage_recorded' : 'coupon_finished',
+        payload: finished
+          ? (isOneTime ? { company: coupon.company, isOneTime } : { company: coupon.company, saved, value: coupon.value || 0, paid: coupon.cost || 0 })
+          : { company: coupon.company, amount: usage!.total_amount, couponPublicId: coupon.public_id },
         respectQuietHours: false,
-        highlight: isOneTime ? null : money(saved),
-        ctaLabel: isOneTime ? 'לארנק שלי' : 'לראות כמה חסכתי',
+        highlight: finished && !isOneTime ? money(saved) : null,
+        ctaLabel: finished ? (isOneTime ? 'לארנק שלי' : 'לראות כמה חסכתי') : 'לראות את הקופון',
       });
-      await sendSilentWalletSyncPush(supabase, caller.id);
+      if (result.skipped !== 'duplicate') {
+        // Keep the old partial-use widget refresh for accepted shares, without
+        // widening the audience of the new visible notification.
+        const shareRecipients = finished ? [] : await activeShareRecipients(supabase, coupon.id);
+        await sendSilentWalletSyncPush(supabase, [caller.id, ...shareRecipients]);
+      }
       return jsonResponse({ event: body.event, result });
     }
 

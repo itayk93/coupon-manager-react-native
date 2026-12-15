@@ -158,3 +158,17 @@ select public.refresh_referral_progress();
 2. וידוא ש-`pg_cron` פעיל (רצה משימה יומית `gamification-challenge-settle-daily` ב-`00:15 UTC` לסגירת אתגרים שבועיים).
 3. הדלקת הפיצ'ר בקליינט: שינוי `GAMIFICATION_BACKEND_ENABLED` ל-`true` ב-`src/hooks/useGamification.ts`.
 4. רולבק במקרה הצורך: הרצת `supabase/pending-migrations/20261205180001_gamification_rollback.sql` וכיבוי `GAMIFICATION_BACKEND_ENABLED`.
+
+## התראה על רישום שימוש
+
+יש לפרוס את `notify-event` ל-Supabase בנפרד מבניית האתר. הפונקציה תומכת
+גם בגרסאות ישנות של האפליקציה; כדאי לפרוס אותה לפני עדכון הלקוח:
+
+```bash
+supabase functions deploy notify-event --project-ref <PROJECT_REF>
+```
+
+אין מיגרציה חדשה לפרוס. יש לוודא שמיגרציה `20261114190000` כבר הוחלה,
+כי ההתראה נשענת על רשומת השמירה של השימוש. אחרי עדכון הלקוח והפונקציה,
+רישום ידני או ייבוא יפיקו עד פוש אחד לכל שמירה מוצלחת, לפי העדפות המשתמש.
+אין לשחזר שימוש אמיתי כדי לבדוק את הפריסה.

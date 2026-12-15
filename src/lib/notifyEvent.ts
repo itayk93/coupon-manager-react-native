@@ -14,14 +14,29 @@ import { supabase } from "@/integrations/supabase/client";
  * error on top of a successful action.
  */
 export function notifyEvent(
-  event: "share_received" | "coupon_finished" | "wallet_changed",
-  payload: { couponId: number; recipientEmail?: string },
+  ...args:
+    | [event: "share_received", payload: { couponId: number; recipientEmail: string }]
+    | [event: "wallet_changed", payload: { couponId: number }]
+    | [event: "usage_recorded", payload: { couponId: number; importKey: string; fullyUsed: boolean }]
 ): void {
+  const [event, payload] = args;
   void (async () => {
     try {
       const { data } = await supabase.auth.getSession();
       if (!data.session) return;
-      await supabase.functions.invoke("notify-event", { body: { event, ...payload } });
+      const { error } = await supabase.functions.invoke("notify-event", { body: { event, ...payload } });
+      // Web and Edge Function deploy independently. Preserve old full-redemption
+      // alerts and widget refreshes if the old function explicitly rejects the
+      // new event. A timeout or an uncertain response must never send a fallback.
+      if (args[0] === "usage_recorded" && error?.context instanceof Response && error.context.status === 400) {
+        const failure = await error.context.clone().json().catch(() => null);
+        if (failure?.error === "unknown event") {
+          const { couponId, fullyUsed } = args[1];
+          await supabase.functions.invoke("notify-event", {
+            body: { event: fullyUsed ? "coupon_finished" : "wallet_changed", couponId },
+          });
+        }
+      }
     } catch {
       // Deliberately silent. See above.
     }
