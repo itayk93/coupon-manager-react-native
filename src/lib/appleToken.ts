@@ -23,3 +23,9 @@ export async function clearAppleToken(): Promise<void> {
   if (Platform.OS === "web") return;
   await SecureStore.deleteItemAsync(KEY).catch(() => {});
 }
+
+/** Whether this account can sign in with Apple, on any device. */
+export function usesApple(user: { app_metadata?: { provider?: string; providers?: string[] } } | null | undefined): boolean {
+  const meta = user?.app_metadata;
+  return meta?.provider === "apple" || Boolean(meta?.providers?.includes("apple"));
+}

@@ -277,13 +277,13 @@ export const NOTIFICATION_TYPES: NotificationTypeMeta[] = [
   },
 ];
 
-/** Written for the weekly game, which no screen offers yet. */
+/** Planned for the weekly game. Nothing sends these yet. */
 const NOT_OFFERED: ReadonlySet<NotificationTypeId> = new Set([
   "quest_completed", "badge_unlocked", "level_up", "streak_extended", "streak_at_risk",
   "challenge_received", "challenge_accepted", "challenge_completed",
 ]);
 
-/** What the settings screen lists: a switch for something that does not exist only confuses. */
+/** What the settings screen lists: a switch for a message that is never sent only confuses. */
 export const OFFERED_NOTIFICATION_TYPES = NOTIFICATION_TYPES.filter((type) => !NOT_OFFERED.has(type.id));
 
 export type TypeChannels = Partial<Record<NotificationTypeId, Partial<Record<NotificationChannel, boolean>>>>;

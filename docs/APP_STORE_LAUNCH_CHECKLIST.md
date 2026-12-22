@@ -29,7 +29,7 @@ Evidence owner: release operator. Store screenshots required because account sta
 
 ## 2. Store media
 
-- [ ] Capture current iPhone 6.9-inch screenshots.
+- [x] Capture current iPhone 6.9-inch screenshots (2026-12-23, kept outside the repo).
 - [ ] Capture current iPhone 6.5-inch screenshots if App Store Connect requests them.
 - [ ] Capture Android phone screenshots.
 - [ ] Cover login, dashboard, coupon wallet, coupon detail, scanner/AI import, sharing, statistics, and privacy controls.
@@ -50,10 +50,10 @@ Source media belongs under `store-assets/ios`, `store-assets/android`, and `stor
 
 ## 4. Reviewer account
 
-- [ ] Create a dedicated verified account in production named `App Store Reviewer`.
-- [ ] Seed two non-sensitive demo coupons: one active, one near expiry.
-- [ ] Disable MFA and biometric lock for reviewer account.
-- [ ] Confirm login from a clean device.
+- [x] Create a dedicated verified account in production named `App Store Reviewer` (`scripts/reviewer-account.mjs`, 2026-12-23).
+- [x] Seed non-sensitive demo coupons: two active, one near expiry. Run the script again right before each submission, so the dates are fresh.
+- [x] Disable MFA and biometric lock for reviewer account.
+- [x] Confirm login from a clean device (Release build, iOS 26.2 simulator, 2026-12-23).
 - [ ] Put credentials only in App Store Connect / Play Console review notes or approved secret manager.
 - [ ] Rotate password after review completes.
 
@@ -89,8 +89,8 @@ Declare behavior, not only dependencies. Recheck after every permission, SDK, an
 
 Required checks:
 
-- [ ] Apple App Privacy answers match policy version 3.0.
-- [ ] Google Data Safety answers match policy version 3.0.
+- [ ] Apple App Privacy answers match policy version 4.1.
+- [ ] Google Data Safety answers match policy version 4.1.
 - [ ] iOS Privacy Manifest matches all required-reason APIs from final archive.
 - [ ] Data is marked as encrypted in transit where applicable.
 - [ ] Account deletion URL/path supplied to Google.

@@ -22,7 +22,7 @@ vi.mock("expo-secure-store", () => ({
 }));
 
 import { appleClientSecret, revokeAppleToken } from "../../supabase/functions/_shared/appleRevoke";
-import { readAppleToken, saveAppleToken } from "./appleToken";
+import { readAppleToken, saveAppleToken, usesApple } from "./appleToken";
 import { clearLocalPrivateData } from "./localPrivateData";
 import { readNearbyEnabled, setNearbyEnabled } from "./nearbyPreference";
 import { NOTIFICATION_TYPES, OFFERED_NOTIFICATION_TYPES } from "./notificationTypes";
@@ -111,6 +111,12 @@ describe("Sign in with Apple", () => {
     expect(await readAppleToken()).toBe("refresh");
     await clearLocalPrivateData();
     expect(await readAppleToken()).toBeNull();
+  });
+
+  it("knows an Apple account even where the token was never stored, as on the web", () => {
+    expect(usesApple({ app_metadata: { provider: "email", providers: ["email", "apple"] } })).toBe(true);
+    expect(usesApple({ app_metadata: { provider: "google", providers: ["google"] } })).toBe(false);
+    expect(usesApple(null)).toBe(false);
   });
 
   it("signs a client secret that verifies", async () => {
