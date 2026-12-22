@@ -72,7 +72,7 @@ export const NOTIFICATION_TYPES: Record<NotificationTypeId, NotificationTypeMeta
   level_up: {
     id: 'level_up',
     label: 'עליית רמה חודשית',
-    defaults: { email: false, push: true, in_app: true },
+    defaults: { email: false, push: false, in_app: true },
   },
   streak_extended: {
     id: 'streak_extended',
@@ -82,12 +82,12 @@ export const NOTIFICATION_TYPES: Record<NotificationTypeId, NotificationTypeMeta
   streak_at_risk: {
     id: 'streak_at_risk',
     label: 'הרצף השבועי בסכנה',
-    defaults: { email: false, push: true, in_app: true },
+    defaults: { email: false, push: false, in_app: true },
   },
   challenge_received: {
     id: 'challenge_received',
     label: 'אתגר חדש מחבר',
-    defaults: { email: false, push: true, in_app: true },
+    defaults: { email: false, push: false, in_app: true },
   },
   challenge_accepted: {
     id: 'challenge_accepted',

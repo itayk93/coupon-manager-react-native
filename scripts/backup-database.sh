@@ -7,7 +7,8 @@
 # The connection string is read from .env.supabase.local on every run, so a
 # rotated database password needs no change here. The encryption key lives in
 # the macOS Keychain (service: coupon-master-backup) and is never written to
-# disk. Keeps 14 daily backups and the first backup of each of 12 months.
+# disk. Keeps 14 daily backups and the first backup of each of 3 months;
+# the privacy policy promises that period, so change both together.
 set -euo pipefail
 umask 077
 export PATH="/opt/homebrew/opt/postgresql@17/bin:/opt/homebrew/bin:/usr/bin:/bin"
@@ -56,5 +57,5 @@ month="$dir/monthly/coupon-$(date +%Y-%m).pgc.enc"
 
 prune() { ls -1 "$1" | grep '^coupon-.*\.enc$' | sort -r | tail -n +"$(($2 + 1))" | while read -r old; do rm -f "$1/$old"; done; }
 prune "$dir/daily" 14
-prune "$dir/monthly" 12
+prune "$dir/monthly" 3
 echo "$(date '+%F %T') ok $tables tables $(stat -f %z "$dir/daily/$name") bytes" >> "$dir/backup.log"

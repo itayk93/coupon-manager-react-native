@@ -1,6 +1,7 @@
 import {AiConsentSettings} from "@/components/settings/AiConsentSettings";
 import React from "react";
-import { View, StyleSheet, ScrollView, Pressable } from 'react-native';
+import { Platform, View, StyleSheet, ScrollView, Pressable } from 'react-native';
+import * as Location from "expo-location";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import {
@@ -31,6 +32,7 @@ import { useContentStyle } from "@/hooks/useResponsive";
 import { useBiometricAuth } from "@/hooks/useBiometricAuth";
 import { useExportAccount, useDeleteAccount } from "@/hooks/useConsent";
 import { useMyReferralStatus } from "@/hooks/useReferral";
+import { REFERRAL_PROGRAM_AVAILABLE } from "@/lib/referralAvailability";
 import { fonts, radii, shadows } from "@/lib/theme";
 import { rowEnd, rowStart } from "@/lib/rtl";
 import { AppSwitch } from "@/components/ui/AppSwitch";
@@ -70,6 +72,17 @@ export function SettingsScreen() {
   };
 
   const [nearbyEnabled, setNearbyEnabled] = useNearbyEnabled();
+
+  const handleToggleNearby = async (next: boolean) => {
+    if (next && Platform.OS !== "web") {
+      const permission = await Location.requestForegroundPermissionsAsync().catch(() => null);
+      if (!permission?.granted) {
+        notify.error("אין גישה למיקום", "כדי לקבל תזכורת ליד חנות, צריך לאפשר מיקום בהגדרות המכשיר.");
+        return;
+      }
+    }
+    setNearbyEnabled(next);
+  };
 
   const handleToggleBiometric = async (next: boolean) => {
     if (!next) {
@@ -209,7 +222,7 @@ export function SettingsScreen() {
             <View style={[styles.menuItem, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}>
               <AppSwitch
                 value={nearbyEnabled}
-                onValueChange={setNearbyEnabled}
+                onValueChange={(next) => void handleToggleNearby(next)}
                 accessibilityLabel="תזכורת כשאני ליד חנות"
               />
               <View style={styles.menuItemLabelGroup}>
@@ -296,7 +309,7 @@ export function SettingsScreen() {
               </View>
             </Pressable>
 
-            {referral ? (
+            {REFERRAL_PROGRAM_AVAILABLE && referral ? (
               <Pressable
                 onPress={() => router.push("/invite")}
                 accessibilityRole="button"

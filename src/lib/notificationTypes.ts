@@ -75,8 +75,8 @@ export const NOTIFICATION_TYPES: NotificationTypeMeta[] = [
     label: "עליית רמה חודשית",
     description: "חגיגת עליית רמה חודשית (ברונזה / כסף / זהב)",
     sample: "הגעת לרמת כסף החודש!",
-    defaults: { email: false, push: true, in_app: true },
-    explanation: { what: "עדכון על הגעה לרמת חיסכון חדשה החודש.", when: "ברגע שחוצים את סף הרמה.", where: "בפוש ובפיד ההתראות." },
+    defaults: { email: false, push: false, in_app: true },
+    explanation: { what: "עדכון על הגעה לרמת חיסכון חדשה החודש.", when: "ברגע שחוצים את סף הרמה.", where: "בפיד ההתראות באפליקציה." },
   },
   {
     id: "streak_extended",
@@ -91,16 +91,16 @@ export const NOTIFICATION_TYPES: NotificationTypeMeta[] = [
     label: "הרצף השבועי בסכנה",
     description: "תזכורת לפני סוף השבוע לשמור על הרצף",
     sample: "נשארו יומיים לשמור על הרצף השבועי",
-    defaults: { email: false, push: true, in_app: true },
-    explanation: { what: "תזכורת כשהשבוע עומד להסתיים בלי שימוש.", when: "לקראת סוף השבוע.", where: "בפוש ובפיד ההתראות." },
+    defaults: { email: false, push: false, in_app: true },
+    explanation: { what: "תזכורת כשהשבוע עומד להסתיים בלי שימוש.", when: "לקראת סוף השבוע.", where: "בפיד ההתראות באפליקציה." },
   },
   {
     id: "challenge_received",
     label: "אתגר חדש מחבר",
     description: "הזמנה לאתגר חיסכון שבועי מחבר",
     sample: "קיבלת הזמנה לאתגר חיסכון שבועי",
-    defaults: { email: false, push: true, in_app: true },
-    explanation: { what: "הזמנה מחבר לאתגר שבועי.", when: "כשחבר שולח אליך אתגר.", where: "בפוש ובפיד ההתראות." },
+    defaults: { email: false, push: false, in_app: true },
+    explanation: { what: "הזמנה מחבר לאתגר שבועי.", when: "כשחבר שולח אליך אתגר.", where: "בפיד ההתראות באפליקציה." },
   },
   {
     id: "challenge_accepted",
@@ -276,6 +276,15 @@ export const NOTIFICATION_TYPES: NotificationTypeMeta[] = [
     },
   },
 ];
+
+/** Written for the weekly game, which no screen offers yet. */
+const NOT_OFFERED: ReadonlySet<NotificationTypeId> = new Set([
+  "quest_completed", "badge_unlocked", "level_up", "streak_extended", "streak_at_risk",
+  "challenge_received", "challenge_accepted", "challenge_completed",
+]);
+
+/** What the settings screen lists: a switch for something that does not exist only confuses. */
+export const OFFERED_NOTIFICATION_TYPES = NOTIFICATION_TYPES.filter((type) => !NOT_OFFERED.has(type.id));
 
 export type TypeChannels = Partial<Record<NotificationTypeId, Partial<Record<NotificationChannel, boolean>>>>;
 

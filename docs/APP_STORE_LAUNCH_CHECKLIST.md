@@ -141,7 +141,7 @@ Full findings and code fixes: `compliance-audit/REMEDIATION-2026-09-05.md`. Item
 ### App Store Connect
 
 - [ ] Answer the 2026 age-rating questionnaire (13+/16+/18+ categories; the app has no gambling, user-generated content, or age-restricted content).
-- [ ] Complete App Privacy (Nutrition Labels) per §6 and `ios/CouponMaster/PrivacyInfo.xcprivacy` — email, user ID, user content, coarse location; all linked to identity, all app functionality, no tracking.
+- [ ] Complete App Privacy (Nutrition Labels) per §6 and `ios/CouponMaster/PrivacyInfo.xcprivacy` — name, email, phone, precise and coarse location, photos, customer support, user content, user ID, device ID, product interaction; all linked to identity, no tracking. Purpose is app functionality; coarse location and product interaction are also analytics.
 - [ ] Confirm `ITSAppUsesNonExemptEncryption = false` was picked up from the archive (export compliance no longer blocks in "Missing Compliance").
 - [ ] Accept any pending Developer Program License Agreement.
 - [ ] Verify Sign in with Apple end-to-end in a release build (guideline 4.8): Apple button on the login screen is implemented in the app; the Supabase Apple provider must be enabled on the hosted project (Authentication → Providers → Apple, Services ID `com.itaykarkason.couponmaster`, callback `https://dugjsiyenazpsoiyduuz.supabase.co/auth/v1/callback`). Local-dev template lives commented in `supabase/config.toml`.

@@ -27,10 +27,10 @@ async function readShown(): Promise<Record<string, string>> {
 
 /**
  * "You're next to a place your coupon works" — while the app is open, and only
- * for someone who has already let the app see their location (the usage form
- * and the where-bought map ask for it). This never asks: a reminder is not
- * worth a permission prompt, and it never runs in the background, which would
- * need the "always" permission and a reason the App Store accepts.
+ * for someone who turned the reminder on in Settings, which is where permission
+ * is asked. It never runs in the background, which would need the "always"
+ * permission and a reason the App Store accepts. The position is compared on
+ * the device and is not sent anywhere.
  *
  * The places are where the user's coupons were spent before (useWhereBought),
  * so there is no store directory to keep. Once a day per place.
@@ -85,7 +85,11 @@ function NearbyCouponCheck() {
 
       const shown = await readShown();
       if (shown[match.place.id] === today) return;
-      await AsyncStorage.setItem(SHOWN_KEY, JSON.stringify({ ...shown, [match.place.id]: today }));
+      await AsyncStorage.setItem(SHOWN_KEY, JSON.stringify({
+        // Only today's entries matter, so older ones are dropped.
+        ...Object.fromEntries(Object.entries(shown).filter(([, day]) => day === today)),
+        [match.place.id]: today,
+      }));
 
       const publicId = match.coupon.public_id;
       pushIsland({

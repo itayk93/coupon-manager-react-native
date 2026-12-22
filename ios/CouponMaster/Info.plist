@@ -72,7 +72,7 @@
     <key>NSLocalNetworkUsageDescription</key>
     <string>Expo Dev Launcher uses the local network to discover and connect to development servers running on your computer.</string>
     <key>NSLocationWhenInUseUsageDescription</key>
-    <string>האפליקציה משתמשת במיקום שלך רק לאחר לחיצה על 'המיקום שלי', כדי לרשום היכן השתמשת בקופון.</string>
+    <string>המיקום משמש כשלוחצים על 'המיקום שלי', כדי להציג את המפה סביבך ולרשום היכן השתמשת בקופון. אם הפעלת 'תזכורת כשאני ליד חנות', הוא נבדק גם כשהאפליקציה פתוחה.</string>
     <key>NSPhotoLibraryUsageDescription</key>
     <string>אפליקציה זו זקוקה לגישה לתמונות כדי לזהות פרטי שובר מצילום מסך.</string>
     <key>NSUserActivityTypes</key>

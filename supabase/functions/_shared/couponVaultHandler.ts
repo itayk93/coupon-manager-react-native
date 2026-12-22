@@ -1,6 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { extractClientIp, requireUser } from './auth.ts';
 import { publicError } from './publicError.ts';
+import { revokeAppleToken } from './appleRevoke.ts';
 import { isWebLink } from './untrusted.ts';
 import { takeLimit } from './requestLimit.ts';
 import { corsHeadersFor, jsonResponseFor } from './cors.ts';
@@ -429,7 +430,9 @@ export async function handleCouponVault(req: Request, readActor?: Awaited<Return
       await deleteStorageFolder(db, 'profile-images', authUserId);
       const { error } = await db.rpc('delete_account_data', { p_user_id: user.id });
       if (error) throw error;
-      return jsonResponseFor(req, { data: { deleted: true } });
+      // After the erasure, so a deletion that failed leaves sign-in working.
+      const appleRevoked = await revokeAppleToken(body.apple_refresh_token);
+      return jsonResponseFor(req, { data: { deleted: true, apple_revoked: appleRevoked } });
     }
 
     if (body.action === 'shared_with_me') {

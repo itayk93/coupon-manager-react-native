@@ -21,7 +21,7 @@
         "NSMotionUsageDescription": "האפליקציה משתמשת בחיישני התנועה כדי להציג אפקט ברק בכרטיסי קופונים בעת הטיית המכשיר.",
         "NSCameraUsageDescription": "אפליקציה זו זקוקה לגישה למצלמה כדי לסרוק קודי קופון וברקודים.",
         "NSFaceIDUsageDescription": "אפליקציה זו משתמשת ב-Face ID כדי לפתוח את הארנק שלך בצורה מאובטחת.",
-        "NSLocationWhenInUseUsageDescription": "האפליקציה משתמשת במיקום שלך כדי לרשום את המקום שבו השתמשת בקופון.",
+        "NSLocationWhenInUseUsageDescription": "המיקום משמש כשלוחצים על 'המיקום שלי', כדי להציג את המפה סביבך ולרשום היכן השתמשת בקופון. אם הפעלת 'תזכורת כשאני ליד חנות', הוא נבדק גם כשהאפליקציה פתוחה.",
         "ITSAppUsesNonExemptEncryption": false,
         "UISupportedInterfaceOrientations~ipad": [
           "UIInterfaceOrientationPortrait",
@@ -174,7 +174,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "האפליקציה משתמשת במיקום שלך רק לאחר לחיצה על 'המיקום שלי', כדי לרשום היכן השתמשת בקופון.",
+          "locationWhenInUsePermission": "המיקום משמש כשלוחצים על 'המיקום שלי', כדי להציג את המפה סביבך ולרשום היכן השתמשת בקופון. אם הפעלת 'תזכורת כשאני ליד חנות', הוא נבדק גם כשהאפליקציה פתוחה.",
           "motionUsagePermission": false,
           "isIosBackgroundLocationEnabled": false,
           "isAndroidBackgroundLocationEnabled": false

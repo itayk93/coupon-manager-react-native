@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockOpenAuthSessionAsync, mockSignInWithOAuth, mockLinkIdentity, mockSetSession } = vi.hoisted(() => ({
+const { mockSaveAppleToken, mockOpenAuthSessionAsync, mockSignInWithOAuth, mockLinkIdentity, mockSetSession } = vi.hoisted(() => ({
+  mockSaveAppleToken: vi.fn(),
   mockOpenAuthSessionAsync: vi.fn(),
   mockSignInWithOAuth: vi.fn(),
   mockLinkIdentity: vi.fn(),
@@ -13,6 +14,7 @@ vi.mock("expo-web-browser", () => ({
   maybeCompleteAuthSession: vi.fn(),
   openAuthSessionAsync: mockOpenAuthSessionAsync,
 }));
+vi.mock("@/lib/appleToken", () => ({ saveAppleToken: mockSaveAppleToken }));
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     auth: {
@@ -64,6 +66,18 @@ describe("socialAuth native cancellation", () => {
       access_token: "tok1",
       refresh_token: "ref1",
     });
+  });
+
+  it("keeps Apple's token for account deletion, and only Apple's", async () => {
+    mockOpenAuthSessionAsync.mockResolvedValue({
+      type: "success",
+      url: "couponmaster://auth/callback#access_token=a&refresh_token=r&provider_refresh_token=apple-refresh",
+    });
+
+    await signInWithSocialProvider("google");
+    expect(mockSaveAppleToken).not.toHaveBeenCalled();
+    await signInWithSocialProvider("apple");
+    expect(mockSaveAppleToken).toHaveBeenCalledWith("apple-refresh");
   });
 
   it("throws if the redirect callback reports an OAuth error", async () => {

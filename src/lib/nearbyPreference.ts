@@ -1,16 +1,16 @@
 import { useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-/** Cleared on sign-out via localPrivateData. "0" means off; anything else is on. */
+/** Cleared on sign-out via localPrivateData. "1" means on; anything else is off. */
 const KEY = "nearby_enabled";
 
 const listeners = new Set<(value: boolean) => void>();
 
 export async function readNearbyEnabled(): Promise<boolean> {
   try {
-    return (await AsyncStorage.getItem(KEY)) !== "0";
+    return (await AsyncStorage.getItem(KEY)) === "1";
   } catch {
-    return true;
+    return false;
   }
 }
 
@@ -23,9 +23,14 @@ export async function setNearbyEnabled(value: boolean): Promise<void> {
   }
 }
 
-/** The "remind me when I'm near a store" switch. On until the user turns it off. */
+/** Sign-out: the next person on this device has not turned the reminder on. */
+export function forgetNearbyEnabled(): void {
+  listeners.forEach((listener) => listener(false));
+}
+
+/** The "remind me when I'm near a store" switch. Off until the user turns it on. */
 export function useNearbyEnabled(): [boolean, (value: boolean) => void] {
-  const [value, setValue] = useState(true);
+  const [value, setValue] = useState(false);
   useEffect(() => {
     let alive = true;
     readNearbyEnabled().then((stored) => alive && setValue(stored));

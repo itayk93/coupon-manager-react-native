@@ -4,6 +4,7 @@ import * as Sharing from 'expo-sharing';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { couponVault } from '@/lib/couponVault';
+import { readAppleToken } from '@/lib/appleToken';
 import { notify } from '@/lib/notify';
 import { OPT_OUTS_COLUMNS } from '@/lib/tableColumns';
 import { CONSENT_VERSION } from '@/lib/consent';
@@ -123,10 +124,18 @@ export function useDeleteAccount() {
   const { signOut } = useAuth();
   return useMutation({
     mutationFn: async () => {
-      await couponVault({ action: 'delete_account' });
+      const appleToken = await readAppleToken();
+      const result = await couponVault<{ apple_revoked?: boolean }>({
+        action: 'delete_account',
+        ...(appleToken ? { apple_refresh_token: appleToken } : {}),
+      });
+      return { appleStillLinked: Boolean(appleToken) && !result?.apple_revoked };
     },
-    onSuccess: async () => {
-      notify.success('החשבון וכל הנתונים נמחקו');
+    onSuccess: async ({ appleStillLinked }) => {
+      notify.success(
+        'החשבון וכל הנתונים נמחקו',
+        appleStillLinked ? 'כדי לנתק גם את Apple: הגדרות ← השם שלך ← התחברות עם Apple.' : undefined,
+      );
       await signOut({ forgetDeviceData: true });
     },
     onError: (e: any) => notify.error('שגיאה במחיקת החשבון', e.message),

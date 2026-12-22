@@ -1,4 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { clearAppleToken } from "@/lib/appleToken";
+import { forgetNearbyEnabled } from "@/lib/nearbyPreference";
 
 const ACCOUNT_KEYS = [
   "coupon_form_draft",
@@ -7,6 +9,7 @@ const ACCOUNT_KEYS = [
   "nearby_targets",
   "nearby_last_alert",
   "nearby_enabled",
+  "nearby-coupon:shown:v1",
   "coupon_master_biometric_enabled",
   "coupon_master_biometric_email",
   "where-bought-corrections",
@@ -51,5 +54,6 @@ export async function clearLocalPrivateData(
     ...(options.forgetInstall ? INSTALL_KEYS : []),
   ];
 
-  await AsyncStorage.multiRemove(Array.from(new Set(keys)));
+  forgetNearbyEnabled();
+  await Promise.all([AsyncStorage.multiRemove(Array.from(new Set(keys))), clearAppleToken()]);
 }

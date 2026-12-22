@@ -3,6 +3,7 @@ import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 import type { Provider } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { saveAppleToken } from "@/lib/appleToken";
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -22,17 +23,18 @@ function readOAuthTokens(url: string) {
   return {
     accessToken: params.get("access_token"),
     refreshToken: params.get("refresh_token"),
+    providerRefreshToken: params.get("provider_refresh_token"),
   };
 }
 
-async function completeNativeOAuth(url: string | null, redirectTo: string) {
+async function completeNativeOAuth(provider: SocialProvider, url: string | null, redirectTo: string) {
   if (!url) throw new Error("לא התקבל קישור התחברות. נסו שוב.");
 
   const result = await WebBrowser.openAuthSessionAsync(url, redirectTo);
   if (result.type === "cancel" || result.type === "dismiss") return false;
   if (result.type !== "success") throw new Error("ההתחברות לא הושלמה. נסו שוב.");
 
-  const { accessToken, refreshToken } = readOAuthTokens(result.url);
+  const { accessToken, refreshToken, providerRefreshToken } = readOAuthTokens(result.url);
   if (!accessToken || !refreshToken) {
     throw new Error("לא התקבלו פרטי התחברות תקינים. נסו שוב.");
   }
@@ -42,6 +44,7 @@ async function completeNativeOAuth(url: string | null, redirectTo: string) {
     refresh_token: refreshToken,
   });
   if (error) throw error;
+  if (provider === "apple") await saveAppleToken(providerRefreshToken);
   return true;
 }
 
@@ -58,7 +61,7 @@ export async function signInWithSocialProvider(provider: SocialProvider): Promis
 
   if (error) throw error;
   if (isWeb) return true;
-  return completeNativeOAuth(data.url, redirectTo);
+  return completeNativeOAuth(provider, data.url, redirectTo);
 }
 
 /** Links another verified provider to the signed-in user instead of creating a second account. */
@@ -75,5 +78,5 @@ export async function linkSocialProvider(provider: SocialProvider): Promise<bool
 
   if (error) throw error;
   if (isWeb) return true;
-  return completeNativeOAuth(data.url, redirectTo);
+  return completeNativeOAuth(provider, data.url, redirectTo);
 }

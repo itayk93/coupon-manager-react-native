@@ -17,7 +17,7 @@ describe('privacy disclosure and AI log minimization',()=>{
  it('keeps AI permission separate from external agents and vendor retention',()=>{
   const s=read('src/screens/content/PrivacyScreen.tsx');
   for(const part of ['OpenAI','24 שעות','30 יום','אייג׳נט','אינה יוצרת חיבור','אינו מחזיר מידע','https://developers.openai.com/api/docs/guides/your-data'])expect(s).toContain(part);
-  expect(read('src/lib/consent.ts')).toContain("'4.0'");
+  expect(read('src/lib/consent.ts')).toContain("'4.1'");
   expect(read('src/lib/aiConsentRecord.ts')).toContain('coupon-openai-v1');
  });
 });

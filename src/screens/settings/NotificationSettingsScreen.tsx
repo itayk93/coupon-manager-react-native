@@ -5,6 +5,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Bell, Check, HelpCircle, Mail, Megaphone, MessageSquare, Smartphone, Clock, CalendarClock, X } from "lucide-react-native";
 import {
   NOTIFICATION_TYPES,
+  OFFERED_NOTIFICATION_TYPES,
   isTypeChannelOn,
   withTypeChannel,
   type NotificationChannel,
@@ -365,7 +366,7 @@ export function NotificationSettingsScreen() {
           <Text style={[styles.hint, { color: theme.textSubtle }]}>
             בוחרים מה מגיע בפוש או במייל. הכול עדיין נשמר כאן באפליקציה.
           </Text>
-          {NOTIFICATION_TYPES.map((meta) => (
+          {OFFERED_NOTIFICATION_TYPES.map((meta) => (
             <TypeCard
               key={meta.id}
               meta={meta}
