@@ -8,7 +8,8 @@
 // Here it is once: decide the channels, say it once per key, write the row,
 // buzz the phone, send the mail.
 
-import { safeFetch } from './ssrf.ts';
+import { mailFetch } from './ssrf.ts';
+import { maskEmails } from './untrusted.ts';
 import { buildUnsubscribeUrl, buildUnsubscribeHeaders } from './unsubscribe.ts';
 import { messageEmailHtml } from './emailTemplate.ts';
 import { iconFields, sendPushToRows, type PushSubscriptionRow } from './push.ts';
@@ -92,7 +93,7 @@ async function sendEmail(
     return false;
   }
   try {
-    const response = await safeFetch(BREVO_API_URL, {
+    const response = await mailFetch(BREVO_API_URL, {
       method: 'POST',
       headers: { 'api-key': apiKey, 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -107,7 +108,7 @@ async function sendEmail(
       }),
     });
     if (!response.ok) {
-      console.error('[deliver] brevo error:', response.status, await response.text());
+      console.error('[deliver] brevo error:', response.status, maskEmails(await response.text()));
       return false;
     }
     return true;

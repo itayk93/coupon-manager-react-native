@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.48.0';
+import { agentAccessDisabled } from '../_shared/agentLimits.ts';
 import { decryptCouponValue } from '../_shared/encryption.ts';
 import { hashKey, parseQuery, QueryError } from './query.ts';
 
@@ -9,6 +10,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 });
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return json({});
+  if (agentAccessDisabled()) return json({ error: 'Agent access is switched off' }, 503);
   if (req.method !== 'GET') return json({ error: 'Read-only API. Use GET.' }, 405);
   try {
     const url = new URL(req.url);

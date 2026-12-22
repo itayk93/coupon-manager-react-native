@@ -6,7 +6,7 @@ jobs:
     runs-on: macos-15-intel
     timeout-minutes: 15
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
     - name: Compile and render public widget views with synthetic data
       shell: bash
       run: "set -euo pipefail\nmkdir -p \"$RUNNER_TEMP/WidgetReview.app\" native-review\nAPP=\"$RUNNER_TEMP/WidgetReview.app\"\nSDK=$(xcrun --sdk iphonesimulator --show-sdk-path)\nsed\
@@ -35,7 +35,7 @@ jobs:
         \ simctl launch \"$DEVICE\" example.synthetic.widgetreview\nCONTAINER=$(xcrun simctl get_app_container \"$DEVICE\" example.synthetic.widgetreview data)\nfor i in $(seq 1 30);\
         \ do\n  if [ -f \"$CONTAINER/Documents/large-purpose.png\" ]; then break; fi\n  sleep 1\ndone\ncp \"$CONTAINER/Documents/\"*.png native-review/\nxcrun simctl io \"$DEVICE\" screenshot\
         \ native-review/simulator-screen.png\ntest \"$(find native-review -name '*.png' | wc -l | tr -d ' ')\" = 13\n"
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
       if: always()
       with:
         name: synthetic-native-widget-review
@@ -46,7 +46,7 @@ jobs:
     needs: native-review
     timeout-minutes: 20
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
     - name: Build real synthetic WidgetKit extension and inspect SpringBoard container
       shell: bash
       run: "set -euo pipefail\nROOT=\"$RUNNER_TEMP/WidgetContainerReview\"\nmkdir -p \"$ROOT/Host\" \"$ROOT/Widget\" \"$ROOT/UITests\" native-container\ncp targets/widget/CouponWidget.swift\
@@ -94,16 +94,11 @@ jobs:
         \ \"$GITHUB_WORKSPACE/native-container/ContainerReview.xcresult\" CODE_SIGNING_ALLOWED=NO > native-container/test.log 2>&1 || { tail -100 native-container/test.log; exit 1; }\n\
         xcrun simctl io \"$DEVICE\" screenshot native-container/actual-widget-home-screen.png\nxcrun xcresulttool export attachments --path native-container/ContainerReview.xcresult\
         \ --output-path native-container/attachments || true\n"
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
       if: always()
       with:
         name: synthetic-widgetkit-container-review
         path: native-container/
         retention-days: 1
-'on':
-  push:
-    branches:
-    - fix/widget-wallet-hierarchy-20261123
-    paths:
-    - targets/widget/CouponWidget.swift
-    - .github/workflows/widget-native-review.yml
+# Run by hand from the Actions tab when the widget's look changes.
+'on': workflow_dispatch

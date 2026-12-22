@@ -4,7 +4,8 @@
 // Env vars: BREVO_API_KEY, BREVO_SENDER_EMAIL, BREVO_SENDER_NAME,
 // OWNER_ALERT_EMAIL (optional, defaults to the owner address below).
 
-import { safeFetch } from './ssrf.ts';
+import { mailFetch } from './ssrf.ts';
+import { maskEmails } from './untrusted.ts';
 
 const BREVO_API_URL = 'https://api.brevo.com/v3/smtp/email';
 const DEFAULT_OWNER_EMAIL = 'itayk93@gmail.com';
@@ -26,7 +27,7 @@ export async function alertOwnerQuotaExhausted(source: string): Promise<void> {
   }
   lastSentAt = now;
   try {
-    const response = await safeFetch(BREVO_API_URL, {
+    const response = await mailFetch(BREVO_API_URL, {
       method: 'POST',
       headers: { 'api-key': apiKey, 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -44,7 +45,7 @@ export async function alertOwnerQuotaExhausted(source: string): Promise<void> {
     });
     if (!response.ok) {
       lastSentAt = 0;
-      console.error('[ownerAlert] brevo error:', response.status, await response.text());
+      console.error('[ownerAlert] brevo error:', response.status, maskEmails(await response.text()));
     }
   } catch (err) {
     lastSentAt = 0;

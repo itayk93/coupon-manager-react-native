@@ -290,7 +290,7 @@ async function geocodeAddress(query: string) {
     url.searchParams.set('region', 'il');
     url.searchParams.set('language', 'iw');
     url.searchParams.set('key', apiKey);
-    const response = await fetch(url, { redirect: 'error' });
+    const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(8000) });
     if (!response.ok) continue;
     const data = await response.json();
     const result = data?.results?.[0];
@@ -318,6 +318,7 @@ async function geocodeAddress(query: string) {
   }
 
   const response = await fetch(GOOGLE_PLACES_TEXT_SEARCH_URL, {
+    signal: AbortSignal.timeout(8000),
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

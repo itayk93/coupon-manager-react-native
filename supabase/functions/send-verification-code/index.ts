@@ -22,7 +22,8 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { corsHeadersFor, jsonResponse } from '../_shared/cors.ts';
 import { takeIpLimit, takeLimit } from '../_shared/requestLimit.ts';
 import { messageEmailHtml } from '../_shared/emailTemplate.ts';
-import { safeFetch } from '../_shared/ssrf.ts';
+import { mailFetch } from '../_shared/ssrf.ts';
+import { maskEmails } from '../_shared/untrusted.ts';
 
 const BREVO_API_URL = 'https://api.brevo.com/v3/smtp/email';
 
@@ -41,7 +42,7 @@ async function sendViaBrevo(to: string, subject: string, html: string): Promise<
     return false;
   }
   try {
-    const response = await safeFetch(BREVO_API_URL, {
+    const response = await mailFetch(BREVO_API_URL, {
       method: 'POST',
       headers: { 'api-key': apiKey, 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -55,7 +56,7 @@ async function sendViaBrevo(to: string, subject: string, html: string): Promise<
       }),
     });
     if (!response.ok) {
-      console.error('[send-verification-code] brevo error:', response.status, await response.text());
+      console.error('[send-verification-code] brevo error:', response.status, maskEmails(await response.text()));
       return false;
     }
     return true;

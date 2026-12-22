@@ -1,3 +1,4 @@
+import { couponLink } from "@/lib/couponLink";
 import { SavedFeedback } from "@/components/ui/SavedFeedback";
 import { useNativeDriver } from "@/lib/animation";
 import React, { useEffect, useRef, useState } from "react";
@@ -353,17 +354,19 @@ export function CouponDetailScreen({ couponId: pinned, embedded = false, onDismi
     );
   };
 
-  const handleOpenUrl = async () => {
-    const url =
-      coupon.buyme_coupon_url ||
+  const redemptionLink = couponLink(
+    coupon.buyme_coupon_url ||
       coupon.strauss_coupon_url ||
       coupon.xgiftcard_coupon_url ||
-      coupon.xtra_coupon_url;
-    if (url) {
+      coupon.xtra_coupon_url
+  );
+
+  const handleOpenUrl = async () => {
+    if (redemptionLink) {
       // The URL itself is a redemption secret, so only the fact of the tap and
       // which coupon it was are recorded.
       logActivity("open_redemption_url", { couponId: coupon.id });
-      await WebBrowser.openBrowserAsync(url);
+      await WebBrowser.openBrowserAsync(redemptionLink.url);
     }
   };
 
@@ -617,10 +620,7 @@ export function CouponDetailScreen({ couponId: pinned, embedded = false, onDismi
         ) : null}
 
         {/* Redemption Link if available */}
-        {coupon.buyme_coupon_url ||
-        coupon.strauss_coupon_url ||
-        coupon.xgiftcard_coupon_url ||
-        coupon.xtra_coupon_url ? (
+        {redemptionLink ? (
           <Pressable
             onPress={handleOpenUrl}
             style={[
@@ -633,7 +633,7 @@ export function CouponDetailScreen({ couponId: pinned, embedded = false, onDismi
           >
             <ExternalLink size={18} color={theme.secondary} />
             <Text style={[styles.externalLinkText, { color: theme.secondary }]}>
-              פתיחת שובר מקוון באתר החברה
+              {`פתיחת השובר באתר ${redemptionLink.host}`}
             </Text>
           </Pressable>
         ) : null}

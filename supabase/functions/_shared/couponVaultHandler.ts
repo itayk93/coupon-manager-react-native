@@ -1,6 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { extractClientIp, requireUser } from './auth.ts';
 import { publicError } from './publicError.ts';
+import { isWebLink } from './untrusted.ts';
 import { takeLimit } from './requestLimit.ts';
 import { corsHeadersFor, jsonResponseFor } from './cors.ts';
 import { decryptCouponValue, encryptCouponValue } from './encryption.ts';
@@ -105,6 +106,7 @@ async function encryptedInput(input: unknown): Promise<Record<string, unknown>> 
   const result: Record<string, unknown> = {};
   for (const [field, value] of Object.entries(input)) {
     if (!WRITABLE.has(field)) continue;
+    if (field.endsWith('_coupon_url') && typeof value === 'string' && !isWebLink(value)) throw new Error('INVALID_URL');
     result[field] = SENSITIVE.includes(field as typeof SENSITIVE[number]) && typeof value === 'string' && value
       ? await encryptCouponValue(value)
       : value;
@@ -222,7 +224,7 @@ export async function handleCouponVault(req: Request, readActor?: Awaited<Return
     if (body.action === 'create') {
       const input = await encryptedInput(body.coupon);
       if (typeof input.company !== 'string' || !input.company.trim() || typeof input.code !== 'string' || !input.code) throw new Error('INVALID_INPUT');
-      const { data, error } = await db.from('coupon').insert({ ...input, user_id: user.id }).select('*').single();
+      const { data, error } = await db.from('coupon').insert({ auto_update: false, ...input, user_id: user.id }).select('*').single();
       if (error) throw error;
       await sendSilentWalletSyncPush(db, user.id);
       return jsonResponseFor(req, { data: await decryptCoupon(data) }, 201);

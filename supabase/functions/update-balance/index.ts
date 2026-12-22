@@ -87,7 +87,7 @@ async function fetchRemaining(coupon: Coupon, provider: string): Promise<number 
           : {}),
       },
       body: JSON.stringify({ coupon_id: coupon.id }),
-    });
+    }, 60_000);
     if (!resp.ok) return null;
     const data = await resp.json();
     return typeof data.remaining === 'number' ? data.remaining : null;
@@ -195,7 +195,7 @@ Deno.serve(async (req: Request) => {
           user_id,
           coupon_id: coupon_id ?? null,
         }),
-      });
+      }, 60_000);
       const dispatchResult = await dispatchResponse.json();
 
       if (dispatchResponse.ok && dispatchResult?.success) {

@@ -25,6 +25,7 @@ function json(body: unknown, status = 200) {
 
 async function searchPlace(query: string, apiKey: string) {
   const response = await fetch(GOOGLE_PLACES_TEXT_SEARCH_URL, {
+    signal: AbortSignal.timeout(8000),
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -50,7 +51,7 @@ async function searchPlace(query: string, apiKey: string) {
   legacyUrl.searchParams.set('language', 'iw');
   legacyUrl.searchParams.set('locationbias', 'circle:50000@31.8,34.9');
   legacyUrl.searchParams.set('key', apiKey);
-  const legacyResponse = await fetch(legacyUrl, { redirect: 'error' });
+  const legacyResponse = await fetch(legacyUrl, { redirect: 'error', signal: AbortSignal.timeout(8000) });
   if (legacyResponse.ok) {
     const legacyData = await legacyResponse.json();
     const candidate = legacyData?.candidates?.[0];
@@ -72,7 +73,7 @@ async function searchPlace(query: string, apiKey: string) {
   geocodeUrl.searchParams.set('region', 'il');
   geocodeUrl.searchParams.set('language', 'iw');
   geocodeUrl.searchParams.set('key', apiKey);
-  const geocodeResponse = await fetch(geocodeUrl, { redirect: 'error' });
+  const geocodeResponse = await fetch(geocodeUrl, { redirect: 'error', signal: AbortSignal.timeout(8000) });
   if (!geocodeResponse.ok) throw new Error(`Google APIs HTTP ${response.status}/${legacyResponse.status}/${geocodeResponse.status}`);
   const geocodeData = await geocodeResponse.json();
   const geocoded = geocodeData?.results?.[0];

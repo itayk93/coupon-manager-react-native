@@ -18,7 +18,7 @@
 
 import { corsHeadersFor, jsonResponse } from '../_shared/cors.ts';
 import { isServiceRoleCall, requireAdminMfa } from '../_shared/auth.ts';
-import { safeFetch } from '../_shared/ssrf.ts';
+import { mailFetch } from '../_shared/ssrf.ts';
 import { buildUnsubscribeUrl, buildUnsubscribeHeaders } from '../_shared/unsubscribe.ts';
 import { expiryEmailHtml } from '../_shared/emailTemplate.ts';
 import { createServiceClient, iconFields, sendPushToRows, type PushSubscriptionRow } from '../_shared/push.ts';
@@ -160,7 +160,7 @@ async function sendEmail(
   }
 
   try {
-    const resp = await safeFetch(BREVO_API_URL, {
+    const resp = await mailFetch(BREVO_API_URL, {
       method: 'POST',
       headers: {
         'api-key': apiKey,
@@ -178,6 +178,7 @@ async function sendEmail(
         headers,
       }),
     });
+    if (!resp.ok) console.error('[send-expiry-alerts] brevo status:', resp.status);
     return resp.ok;
   } catch (error) {
     console.error('[send-expiry-alerts] email error:', error);

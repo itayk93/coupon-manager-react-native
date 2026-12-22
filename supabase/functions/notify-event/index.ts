@@ -21,6 +21,7 @@
 //
 // Env vars: as send-engagement-alerts.
 
+import { plainName } from '../_shared/untrusted.ts';
 import { corsHeadersFor, jsonResponse } from '../_shared/cors.ts';
 import { requireUser } from '../_shared/auth.ts';
 import { takeLimit } from '../_shared/requestLimit.ts';
@@ -202,8 +203,8 @@ Deno.serve(async (req) => {
 
       const { data: sender } = await supabase
         .from('users').select('first_name, email').eq('id', caller.id).maybeSingle();
-      const fromName = sender?.first_name?.trim()
-        || sender?.email?.split('@')[0]
+      const fromName = plainName(sender?.first_name)
+        || plainName(sender?.email?.split('@')[0])
         || 'מישהו';
 
       const result = await deliver(supabase, {

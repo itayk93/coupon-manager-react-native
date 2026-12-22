@@ -3,6 +3,7 @@ import { requireUser } from '../_shared/auth.ts';
 import { corsHeadersFor, jsonResponseFor } from '../_shared/cors.ts';
 import { decryptCouponValue } from '../_shared/encryption.ts';
 import { safeFetch } from '../_shared/ssrf.ts';
+import { withoutSecrets } from '../_shared/untrusted.ts';
 
 const OPENAI_URL = 'https://api.openai.com/v1/responses';
 const MODEL = 'gpt-5-mini';
@@ -135,7 +136,7 @@ Deno.serve(async (req) => {
       const coupon = {
         id: couponRow.id,
         company: couponRow.company,
-        description: couponRow.description ? await decryptCouponValue(couponRow.description) : null,
+        description: couponRow.description ? withoutSecrets(await decryptCouponValue(couponRow.description)) : null,
         source: couponRow.source || null,
       };
       const apiKey = Deno.env.get('OPENAI_API_KEY_V2') || Deno.env.get('OPENAI_API_KEY');
@@ -178,7 +179,7 @@ Deno.serve(async (req) => {
           text: { format: { type: 'json_schema', name: 'coupon_merchant_directory', strict: true, schema: directorySchema } },
           include: ['web_search_call.action.sources'],
         }),
-      });
+      }, 120_000);
       if (!aiResponse.ok) {
         console.error('[search-coupon-merchants] directory OpenAI status:', aiResponse.status);
         throw new Error('SEARCH_UNAVAILABLE');
@@ -239,7 +240,7 @@ Deno.serve(async (req) => {
       .map(async (coupon) => ({
         id: coupon.id,
         company: coupon.company,
-        description: coupon.description ? await decryptCouponValue(coupon.description) : null,
+        description: coupon.description ? withoutSecrets(await decryptCouponValue(coupon.description)) : null,
         source: coupon.source || null,
       })));
 
@@ -289,7 +290,7 @@ Deno.serve(async (req) => {
         text: { format: { type: 'json_schema', name: 'coupon_merchant_matches', strict: true, schema } },
         include: ['web_search_call.action.sources'],
       }),
-    });
+    }, 120_000);
     if (!aiResponse.ok) {
       console.error('[search-coupon-merchants] OpenAI status:', aiResponse.status);
       throw new Error('SEARCH_UNAVAILABLE');

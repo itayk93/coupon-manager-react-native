@@ -27,6 +27,8 @@ Deno.test('token scope, own read redaction, missing fields, write approval and M
  scopes=['wallet.read','usage.write'];const missing=await request({mode:'prepare',operation:'usage.record',input:{},idempotency_key:'test-key-2'});assert(missing.body.state==='needs_input'&&missing.body.saved===false,'no guess/no save');
  const unsafe=await request({mode:'read',operation:'wallet.list',input:{user_id:2}});assert(unsafe.status===400,'identity override rejected');
  const commit=await request({mode:'approve',operation:'usage.record',input:{}});assert(commit.body.state==='needs_input'||commit.status===400,'no agent approval');
- const mcp=await request({jsonrpc:'2.0',id:3,method:'tools/list'});assert(mcp.body.result.tools[0].name==='coupon_master','MCP tool schema');
+ const mcp=await request({jsonrpc:'2.0',id:3,method:'tools/list'});const tools=Object.fromEntries(mcp.body.result.tools.map((t:any)=>[t.name,t]));assert(tools.coupon_master&&tools.coupon_master_read.annotations.readOnlyHint===true&&tools.coupon_master_prepare.annotations.readOnlyHint===false,'MCP tool schema');
+ const sneaky=await request({jsonrpc:'2.0',id:4,method:'tools/call',params:{name:'coupon_master_read',arguments:{mode:'prepare',operation:'wallet.create',input:{},idempotency_key:'12345678'}}});assert(sneaky.body.error?.message==='INVALID_MODE','the read tool cannot prepare');
+ Deno.env.set('AGENT_ACCESS_DISABLED','true');const stopped=await request({mode:'catalog'});Deno.env.delete('AGENT_ACCESS_DISABLED');assert(stopped.status===503,'emergency stop');
  globalThis.fetch=originalFetch;
 });

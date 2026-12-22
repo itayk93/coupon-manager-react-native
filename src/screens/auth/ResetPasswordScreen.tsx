@@ -1,3 +1,4 @@
+import { MIN_PASSWORD_LENGTH } from "@/lib/passwordPolicy";
 import React, { useEffect, useState } from "react";
 import { View, StyleSheet, Pressable, KeyboardAvoidingView, Platform, ScrollView, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -71,7 +72,7 @@ export function ResetPasswordScreen() {
 
   const handleSubmit = async () => {
     const errs: { password?: string; confirmPassword?: string } = {};
-    if (password.length < 6) errs.password = "הסיסמה חייבת להכיל לפחות 6 תווים";
+    if (password.length < MIN_PASSWORD_LENGTH) errs.password = `הסיסמה חייבת להכיל לפחות ${MIN_PASSWORD_LENGTH} תווים`;
     if (password !== confirmPassword) errs.confirmPassword = "הסיסמאות אינן תואמות";
     setErrors(errs);
     if (Object.keys(errs).length > 0) return;

@@ -16,7 +16,7 @@ export function validateAgentInput(operation:string,input:Record<string,unknown>
   const strings=new Set(['company','code','description','buyme_coupon_url','strauss_coupon_url','xgiftcard_coupon_url','xtra_coupon_url','cvv','card_exp','status','expiration','date_added','purpose','source']);
   const numbers=new Set(['value','cost','used_value','widget_display_order']);const bools=new Set(['is_one_time','auto_download_details','auto_update','show_in_widget']);
   for(const[k,v]of Object.entries(fields)){
-   if(strings.has(k)){if(v!==null&&(typeof v!=='string'||v.length>10000))throw Error('INVALID_COUPON_FIELD');}
+   if(strings.has(k)){if(v!==null&&(typeof v!=='string'||v.length>10000))throw Error('INVALID_COUPON_FIELD');if(k.endsWith('_coupon_url')&&v&&!/^https:\/\/[^\s/@]+\.[^\s@]+$/i.test(String(v)))throw Error('INVALID_COUPON_URL');}
    else if(numbers.has(k)){if(typeof v!=='number'||!Number.isFinite(v)||v<0)throw Error('INVALID_AMOUNT');}
    else if(bools.has(k)){if(typeof v!=='boolean')throw Error('INVALID_COUPON_FIELD');}
    else throw Error('INVALID_COUPON_FIELD');

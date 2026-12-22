@@ -1,3 +1,4 @@
+import { MIN_PASSWORD_LENGTH } from "@/lib/passwordPolicy";
 import React, { useState } from "react";
 import { View, StyleSheet, Pressable, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -41,8 +42,8 @@ export function RegisterScreen() {
     } else if (!/\S+@\S+\.\S+/.test(email)) {
       errs.email = "כתובת אימייל לא תקינה";
     }
-    if (!password || password.length < 6) {
-      errs.password = "סיסמה חייבת להכיל לפחות 6 תווים";
+    if (!password || password.length < MIN_PASSWORD_LENGTH) {
+      errs.password = `סיסמה חייבת להכיל לפחות ${MIN_PASSWORD_LENGTH} תווים`;
     }
     if (password !== confirmPassword) {
       errs.confirmPassword = "הסיסמאות אינן תואמות";

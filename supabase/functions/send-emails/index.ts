@@ -21,7 +21,8 @@ import { publicError } from '../_shared/publicError.ts';
 import { takeIpLimit, takeLimit } from '../_shared/requestLimit.ts';
 import { requireAdminMfa, requireSameUser, requireUser, isServiceRoleCall, isAdminIpAllowed } from '../_shared/auth.ts';
 import { buildUnsubscribeUrl, buildUnsubscribeHeaders } from '../_shared/unsubscribe.ts';
-import { safeFetch } from '../_shared/ssrf.ts';
+import { mailFetch } from '../_shared/ssrf.ts';
+import { maskEmails } from '../_shared/untrusted.ts';
 import { multipassSummaryEmailHtml, newsletterTeaserEmailHtml, type MultipassSummaryItem } from '../_shared/emailTemplate.ts';
 
 const BREVO_API_URL = 'https://api.brevo.com/v3/smtp/email';
@@ -40,7 +41,7 @@ async function sendEmailDetailed(
   const senderName = Deno.env.get('BREVO_SENDER_NAME') || 'קופון מאסטר';
   if (!apiKey) return { ok: false, error: 'BREVO_API_KEY missing' };
   try {
-    const resp = await safeFetch(BREVO_API_URL, {
+    const resp = await mailFetch(BREVO_API_URL, {
       method: 'POST',
       headers: {
         'api-key': apiKey,
@@ -56,7 +57,7 @@ async function sendEmailDetailed(
       }),
     });
     if (resp.ok) return { ok: true };
-    return { ok: false, error: `Brevo ${resp.status}: ${(await resp.text()).slice(0, 500)}` };
+    return { ok: false, error: `Brevo ${resp.status}: ${maskEmails(await resp.text())}` };
   } catch (error) {
     return { ok: false, error: String(error) };
   }

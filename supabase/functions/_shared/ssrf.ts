@@ -48,10 +48,26 @@ export function isAllowedOutboundUrl(rawUrl: string): boolean {
   });
 }
 
-/** Thin wrapper around fetch that refuses disallowed URLs and redirects. */
-export async function safeFetch(rawUrl: string, init?: RequestInit): Promise<Response> {
+/**
+ * Thin wrapper around fetch that refuses disallowed URLs and redirects, and
+ * gives up in time: a provider that hangs must not leave a person waiting.
+ * The limit covers reading the body too.
+ */
+export async function safeFetch(rawUrl: string, init?: RequestInit, timeoutMs = 15_000): Promise<Response> {
   if (!isAllowedOutboundUrl(rawUrl)) {
     throw new Error(`Outbound URL is not allowed: ${rawUrl}`);
   }
-  return fetch(rawUrl, { ...init, redirect: 'error' });
+  return fetch(rawUrl, { ...init, redirect: 'error', signal: init?.signal ?? AbortSignal.timeout(timeoutMs) });
+}
+
+/**
+ * safeFetch for mail: one more try when the provider says it did not take the
+ * message. A timeout is not retried, because the message may have gone out.
+ */
+export async function mailFetch(rawUrl: string, init?: RequestInit): Promise<Response> {
+  const response = await safeFetch(rawUrl, init);
+  if (response.status !== 429 && response.status !== 503) return response;
+  await response.body?.cancel();
+  await new Promise((resolve) => setTimeout(resolve, 1200));
+  return safeFetch(rawUrl, init);
 }

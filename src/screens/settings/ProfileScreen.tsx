@@ -1,3 +1,4 @@
+import { MIN_PASSWORD_LENGTH } from "@/lib/passwordPolicy";
 import React, { useCallback, useEffect, useState } from "react";
 import { View, StyleSheet, ScrollView, Pressable, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -133,8 +134,8 @@ export function ProfileScreen() {
   };
 
   const handleChangePassword = async () => {
-    if (!newPassword || newPassword.length < 6) {
-      notify.error("סיסמה חייבת להכיל לפחות 6 תווים");
+    if (!newPassword || newPassword.length < MIN_PASSWORD_LENGTH) {
+      notify.error(`סיסמה חייבת להכיל לפחות ${MIN_PASSWORD_LENGTH} תווים`);
       return;
     }
     if (newPassword !== confirmPassword) {

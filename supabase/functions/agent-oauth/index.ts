@@ -1,3 +1,4 @@
+import {agentAccessDisabled} from '../_shared/agentLimits.ts';
 import {agentDb} from '../_shared/agentDomain.ts';
 import {requireUser} from '../_shared/auth.ts';
 import {extractClientIp} from '../_shared/clientIp.ts';
@@ -8,6 +9,7 @@ const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,
 const uuid=(v:unknown)=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(v);
 Deno.serve(async req=>{
  if(req.method==='OPTIONS')return json({});
+ if(agentAccessDisabled())return json({error:'temporarily_unavailable'},503);
  const path=new URL(req.url).pathname.split('/').pop(),db=agentDb();
  try{
   if(req.method==='GET'&&path==='metadata')return json(oauthMetadata());

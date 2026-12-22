@@ -8,6 +8,9 @@
  * every commit rather than only in production.
  */
 
+// @ts-ignore Explicit extension required by the Edge runtime.
+import { hasLinkOrPhone } from './untrusted.ts';
+
 export const MAX_TITLE = 42;
 export const MAX_BODY = 190;
 
@@ -43,6 +46,9 @@ export function isUsable(
   if (typeof title !== 'string' || typeof body !== 'string') return false;
   if (!title.trim() || !body.trim()) return false;
   if (title.length > MAX_TITLE || body.length > MAX_BODY) return false;
+
+  // Even when it was handed over as a fact: a sender's name can carry one.
+  if (hasLinkOrPhone(`${title} ${body}`)) return false;
 
   // Hebrew has to be the language, not a garnish.
   if (!/[֐-׿]/.test(body)) return false;

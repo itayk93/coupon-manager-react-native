@@ -125,7 +125,7 @@ Deno.serve(async (req: Request) => {
               ] },
         ],
       }),
-    });
+    }, 90_000);
     const raw = await response.text();
     if (!response.ok && isQuotaExhausted(response.status, raw)) await alertOwnerQuotaExhausted("parse-usage-screenshot");
     if (!response.ok) return jsonResponse({ error: isTextParse ? "פענוח הטקסט נכשל" : "פענוח התמונה נכשל" }, 502);

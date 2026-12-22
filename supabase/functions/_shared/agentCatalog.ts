@@ -44,10 +44,10 @@ export const AGENT_OPERATIONS: Record<string, Operation> = {
  'locations.lookup': {scope:'locations.read',required:['query'],description:'Owner-approved Google Places lookup, up to five explicit branch/address choices. May incur provider cost. Select and confirm a choice before recording usage; never auto-select the first.'},
  'locations.search': {scope:'locations.read',read:true,required:['query'],description:'Search saved coupon-use places. Returns explicit options, not an inferred branch.'},
 };
-export const SECRET_FIELDS = new Set(['code','description','cvv','card_exp','buyme_coupon_url','strauss_coupon_url','xgiftcard_coupon_url','xtra_coupon_url','share_token','share_link','url','details','message','description_snapshot','coupon_code_snapshot','buyer_email','buyer_phone','buyer_name']);
+export const SECRET_FIELDS = new Set(['code','description','cvv','card_exp','buyme_coupon_url','strauss_coupon_url','xgiftcard_coupon_url','xtra_coupon_url','share_token','recipient_email','share_link','url','details','message','description_snapshot','coupon_code_snapshot','buyer_email','buyer_phone','buyer_name']);
 export function redactAgentResult(value: unknown, allowSecrets: boolean): unknown {
  if (Array.isArray(value)) return value.map(v=>redactAgentResult(v,allowSecrets));
- if (value && typeof value==='object') return Object.fromEntries(Object.entries(value).filter(([key])=>allowSecrets||!SECRET_FIELDS.has(key)).map(([key,v])=>[key,redactAgentResult(v,allowSecrets)]));
+ if (value && typeof value==='object') return Object.fromEntries(Object.entries(value).filter(([key])=>allowSecrets||!SECRET_FIELDS.has(key)).map(([key,v])=>[key,redactAgentResult(!allowSecrets&&(key==='shared_with'||key==='shared_by')&&v&&typeof v==='object'?{...v,email:undefined}:v,allowSecrets)]));
  return value;
 }
 export function missingAgentFields(operation:string,input:Record<string,unknown>):string[] {

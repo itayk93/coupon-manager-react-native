@@ -8,6 +8,6 @@ describe('explicit purchase retry safety',()=>{
   const s=read('src/screens/coupons/PurchaseScreen.tsx');expect(s).toContain(".catch(()=>{});");expect(s.match(/caller.rpc\('record_coupon_purchase'/g)).toHaveLength(1);
  });
  it('never persists coupon codes in purchase intent fields',()=>{
-  const s=read('src/screens/coupons/PurchaseScreen.tsx');expect(s).toContain('coupon_id:c.id,amount:Number(amounts[c.id]),expected_used:couponUsedValue(c)');expect(s).not.toContain('code:c.code');
+  const s=read('src/screens/coupons/PurchaseScreen.tsx');expect(s).toMatch(/coupon_id:c\.id,amount:(?:Number\(amounts\[c\.id\]\)|amountOf\(c\.id\)),expected_used:couponUsedValue\(c\)\}/);expect(s).not.toContain('code:c.code');
  });
 });
