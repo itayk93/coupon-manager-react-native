@@ -6,7 +6,7 @@ jobs:
     runs-on: macos-15-intel
     timeout-minutes: 15
     steps:
-    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Compile and render public widget views with synthetic data
       shell: bash
       run: "set -euo pipefail\nmkdir -p \"$RUNNER_TEMP/WidgetReview.app\" native-review\nAPP=\"$RUNNER_TEMP/WidgetReview.app\"\nSDK=$(xcrun --sdk iphonesimulator --show-sdk-path)\nsed\
@@ -46,7 +46,7 @@ jobs:
     needs: native-review
     timeout-minutes: 20
     steps:
-    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Build real synthetic WidgetKit extension and inspect SpringBoard container
       shell: bash
       run: "set -euo pipefail\nROOT=\"$RUNNER_TEMP/WidgetContainerReview\"\nmkdir -p \"$ROOT/Host\" \"$ROOT/Widget\" \"$ROOT/UITests\" native-container\ncp targets/widget/CouponWidget.swift\
