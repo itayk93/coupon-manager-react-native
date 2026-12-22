@@ -109,7 +109,7 @@ Deno.serve(async (req: Request) => {
     .select('location,usage_amount')
     .gt('usage_amount', 0)
     .not('location', 'is', null);
-  if (error) return json({ error: error.message }, 500);
+  if (error) return json({ error: 'INTERNAL_ERROR' }, 500);
 
   const uniquePlaces = new Map<string, string>();
   ((data || []) as LegacyTransaction[]).forEach((row) => {

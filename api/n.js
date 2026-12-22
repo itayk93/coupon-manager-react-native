@@ -39,5 +39,9 @@ export default async function handler(req, res) {
   // Short edge cache: a newsletter can be re-uploaded and should refresh fast.
   res.setHeader("Cache-Control", "public, max-age=60, s-maxage=120");
   res.setHeader("Access-Control-Allow-Origin", "*");
+  // Uploaded HTML shares this domain with the app. The sandbox gives it an
+  // origin of its own, so its scripts run but cannot reach the app's session.
+  res.setHeader("Content-Security-Policy", "sandbox allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation");
+  res.setHeader("X-Content-Type-Options", "nosniff");
   res.status(200).send(buf);
 }

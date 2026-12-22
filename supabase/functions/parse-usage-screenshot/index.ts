@@ -2,7 +2,8 @@ import { corsHeadersFor, jsonResponse } from "../_shared/cors.ts";
 import { requireUser } from "../_shared/auth.ts";
 import { safeFetch } from "../_shared/ssrf.ts";
 import { alertOwnerQuotaExhausted, isQuotaExhausted } from "../_shared/ownerAlert.ts";
-import { isOverDailyLimit, recordAiUsage } from "../_shared/aiQuota.ts";
+import { recordAiUsage, takeAiCall } from "../_shared/aiQuota.ts";
+import { publicError } from "../_shared/publicError.ts";
 
 const MAX_IMAGE_CHARS = 8 * 1024 * 1024;
 /** A pasted SMS thread, not a document. Well past the longest real one. */
@@ -68,7 +69,7 @@ Deno.serve(async (req: Request) => {
     const apiKey = Deno.env.get("OPENAI_API_KEY_V2") || Deno.env.get("OPENAI_API_KEY");
     if (!apiKey) return jsonResponse({ error: "שירות AI אינו מוגדר" }, 503);
     // Every call below spends money on the operator's OpenAI key.
-    if (await isOverDailyLimit(caller.id)) {
+    if (!(await takeAiCall(caller.id))) {
       return jsonResponse({ error: "הגעת למכסת הפענוחים היומית. נסה שוב מחר." }, 429);
     }
 
@@ -129,6 +130,7 @@ Deno.serve(async (req: Request) => {
     if (!response.ok && isQuotaExhausted(response.status, raw)) await alertOwnerQuotaExhausted("parse-usage-screenshot");
     if (!response.ok) return jsonResponse({ error: isTextParse ? "פענוח הטקסט נכשל" : "פענוח התמונה נכשל" }, 502);
     const payload = JSON.parse(raw);
+    await recordAiUsage(caller.id, MODEL, payload.usage);
     const output = JSON.parse(payload.choices?.[0]?.message?.content || "{}");
     // A row the model read but could not price (amount cut off, glare) must not
     // sink the whole parse: keep it with amount 0 so the review screen shows it
@@ -155,7 +157,6 @@ Deno.serve(async (req: Request) => {
     }
     const missingAmount = usages.filter((u: any) => u.amount === 0).length;
 
-    await recordAiUsage(caller.id, MODEL, payload.usage);
     return jsonResponse({
       couponCode: typeof output.couponCode === "string" ? output.couponCode.trim() : null,
       couponCodeConfidence: Math.max(0, Math.min(1, Number(output.couponCodeConfidence) || 0)),
@@ -167,6 +168,7 @@ Deno.serve(async (req: Request) => {
       usages,
     });
   } catch (error) {
-    return jsonResponse({ error: String(error) }, 500);
+    console.error("parse-usage-screenshot failed");
+    return jsonResponse({ error: publicError(error) }, 500);
   }
 });

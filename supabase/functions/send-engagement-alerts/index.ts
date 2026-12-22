@@ -23,7 +23,7 @@
 //   SSRF_ALLOWED_HOSTS must include api.brevo.com and exp.host
 
 import { corsHeadersFor, jsonResponse } from '../_shared/cors.ts';
-import { isServiceRoleCall, requireAdmin } from '../_shared/auth.ts';
+import { isServiceRoleCall, requireAdminMfa } from '../_shared/auth.ts';
 import { createServiceClient, type PushSubscriptionRow } from '../_shared/push.ts';
 import { deliver, type DeliveryPrefs, type DeliveryUser } from '../_shared/deliver.ts';
 import { money, monthName } from '../_shared/notificationTypes.ts';
@@ -203,7 +203,7 @@ Deno.serve(async (req) => {
 
   try {
     if (!isCronCall(req) && !isServiceRoleCall(req)) {
-      await requireAdmin(req);
+      await requireAdminMfa(req);
     }
 
     const supabase = createServiceClient();

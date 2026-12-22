@@ -16,6 +16,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { corsHeadersFor, jsonResponse } from '../_shared/cors.ts';
+import { takeIpLimit, takeLimit } from '../_shared/requestLimit.ts';
 import { messageEmailHtml } from '../_shared/emailTemplate.ts';
 import { safeFetch } from '../_shared/ssrf.ts';
 
@@ -91,6 +92,10 @@ Deno.serve(async (req: Request) => {
       { auth: { persistSession: false, autoRefreshToken: false } },
     );
 
+    if (!(await takeIpLimit(supabase, req, 'reset', 20, 3600)) || !(await takeLimit(supabase, `reset:to:${email}`, 6, 3600))) {
+      return jsonResponse({ error: 'RATE_LIMITED' }, 429);
+    }
+
     // Every answer below this line is the same one. Whether the address has an
     // account is not something a stranger gets to learn by asking here.
     const ok = jsonResponse({ sent: true });
@@ -126,7 +131,8 @@ Deno.serve(async (req: Request) => {
         unsubscribeUrl: null,
       }),
     );
-    if (!sent) return jsonResponse({ error: 'EMAIL_FAILED' }, 502);
+    // Still the same answer: a failure here would only happen for a real account.
+    if (!sent) console.error('[send-password-reset] mail was not sent');
 
     return ok;
   } catch (err) {

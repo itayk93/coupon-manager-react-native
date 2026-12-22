@@ -20,6 +20,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { corsHeadersFor, jsonResponse } from '../_shared/cors.ts';
+import { takeIpLimit, takeLimit } from '../_shared/requestLimit.ts';
 import { messageEmailHtml } from '../_shared/emailTemplate.ts';
 import { safeFetch } from '../_shared/ssrf.ts';
 
@@ -95,14 +96,23 @@ Deno.serve(async (req: Request) => {
       { auth: { persistSession: false, autoRefreshToken: false } },
     );
 
+    // The answer does not depend on whether the address is registered.
+    if (!(await takeIpLimit(supabase, req, 'code', 20, 3600)) || !(await takeLimit(supabase, `code:to:${email}`, 6, 3600))) {
+      return jsonResponse({ error: 'RATE_LIMITED' }, 429);
+    }
+
     const firstName = name(body?.firstName);
     const newsletterSubscription = body?.newsletterSubscription === true;
     const marketingConsentAt = newsletterSubscription ? new Date().toISOString() : null;
     let otp: string | undefined;
 
     if (mode === 'signup') {
-      const password = typeof body?.password === 'string' ? body.password : '';
-      if (password.length < 6) return jsonResponse({ error: 'INVALID_PASSWORD' }, 400);
+      // A password in the body is ignored on purpose. Auth keeps the first one
+      // an unconfirmed address was registered with, so accepting it here let a
+      // stranger pre-register someone's address and keep a working password
+      // after the real owner typed the code. The app sets the password through
+      // updateUser() once the code is verified.
+      const password = crypto.randomUUID() + crypto.randomUUID();
 
       // Creates the user unconfirmed and hands back the code. An address that
       // already has a confirmed account is refused here, which is the same
@@ -131,6 +141,14 @@ Deno.serve(async (req: Request) => {
       // Resend has no password to offer, so the code is minted as a magic link
       // instead. Verifying one confirms the address just the same, and the app
       // checks it with type "email" rather than "signup".
+      // Only for a sign-up that is still waiting: for an unknown address a magic
+      // link would create an account nobody asked for.
+      const { data: row } = await supabase.from('users').select('auth_user_id').eq('email', email).maybeSingle();
+      const { data: authRow } = row?.auth_user_id
+        ? await supabase.auth.admin.getUserById(row.auth_user_id)
+        : { data: null };
+      if (!authRow?.user || authRow.user.email_confirmed_at) return jsonResponse({ sent: true });
+
       const { data, error } = await supabase.auth.admin.generateLink({ type: 'magiclink', email });
 
       // Whether the address has an account is not something a stranger gets to

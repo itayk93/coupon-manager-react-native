@@ -23,6 +23,7 @@
 
 import { corsHeadersFor, jsonResponse } from '../_shared/cors.ts';
 import { requireUser } from '../_shared/auth.ts';
+import { takeLimit } from '../_shared/requestLimit.ts';
 import { createServiceClient, sendSilentWalletSyncPush, type PushSubscriptionRow } from '../_shared/push.ts';
 import { deliver, type DeliveryPrefs } from '../_shared/deliver.ts';
 import { money } from '../_shared/notificationTypes.ts';
@@ -181,13 +182,23 @@ Deno.serve(async (req) => {
 
       const { data: recipientRow } = await supabase
         .from('users').select('id').eq('email', email).maybeSingle();
-      // Sharing with someone who has no account yet is allowed by the app —
-      // there is simply nobody to notify until they register.
-      if (!recipientRow) return jsonResponse({ skipped: 'recipient-has-no-account' });
-      if (recipientRow.id === caller.id) return jsonResponse({ skipped: 'self-share' });
-
-      const recipient = await loadRecipient(supabase, recipientRow.id);
-      if (!recipient.user) return jsonResponse({ skipped: 'recipient-has-no-account' });
+      // The invitation row is the proof. Without it any owner of any coupon
+      // could mail any registered address from our sender, and the same answer
+      // for "no account" and "no invitation" keeps this from being a lookup.
+      const recipientId: number | null = recipientRow && recipientRow.id !== caller.id ? recipientRow.id : null;
+      const { data: share } = recipientId
+        ? await supabase.from('coupon_shares').select('id')
+          .eq('coupon_id', coupon.id).eq('shared_by_user_id', caller.id)
+          .eq('shared_with_user_id', recipientId).eq('status', 'pending')
+          .gt('share_expires_at', new Date().toISOString())
+          .order('id', { ascending: false }).limit(1).maybeSingle()
+        : { data: null };
+      const recipient = share && recipientId ? await loadRecipient(supabase, recipientId) : null;
+      if (!share || !recipient?.user) return jsonResponse({ skipped: 'no-pending-share' });
+      // Cancelling and re-inviting makes a new row each time.
+      if (!(await takeLimit(supabase, `share:${caller.id}:${recipientId}`, 10, 24 * 60 * 60))) {
+        return jsonResponse({ skipped: 'rate-limited' });
+      }
 
       const { data: sender } = await supabase
         .from('users').select('first_name, email').eq('id', caller.id).maybeSingle();
@@ -201,9 +212,8 @@ Deno.serve(async (req) => {
         subscriptions: recipient.subscriptions,
         type: 'share_received',
         payload: { fromName, company: coupon.company },
-        // Per coupon per recipient: re-sharing the same coupon after revoking
-        // it should not ring twice.
-        dedupeKey: null,
+        // One invitation rings once, however many times it is reported.
+        dedupeKey: `share-${share.id}`,
         respectQuietHours: false,
         ctaLabel: 'לראות את הקופון',
       });

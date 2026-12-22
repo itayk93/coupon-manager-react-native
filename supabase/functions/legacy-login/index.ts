@@ -14,6 +14,8 @@ import { sha256, sha512 } from 'https://esm.sh/@noble/hashes@1.5.0/sha2';
 import { utf8ToBytes } from 'https://esm.sh/@noble/hashes@1.5.0/utils';
 import { corsHeadersFor, jsonResponse } from '../_shared/cors.ts';
 import { adminClient, issueSessionToken } from '../_shared/session.ts';
+import { extractClientIp } from '../_shared/clientIp.ts';
+import { takeLimit } from '../_shared/requestLimit.ts';
 import { isCanaryToken, reportCanaryTrip } from '../_shared/canary.ts';
 
 const supabaseAdmin = adminClient();
@@ -75,30 +77,22 @@ async function checkWerkzeugPasswordHash(storedHash: string, password: string): 
 const INVALID_CREDENTIALS = 'אימייל או סיסמה שגויים.';
 const TOO_MANY_ATTEMPTS = 'יותר מדי ניסיונות התחברות. נסה שוב בעוד 15 דקות.';
 
-/** Failed attempts allowed per email inside the window before it locks. */
-const MAX_FAILED_ATTEMPTS = 8;
-const ATTEMPT_WINDOW_MINUTES = 15;
+const ATTEMPT_WINDOW_SECONDS = 15 * 60;
 
 /**
- * Both helpers fail open: if `auth_login_attempts` is unreachable, login keeps
- * working. A throttle that can lock everybody out on an infrastructure blip is
- * worse than the brute-force risk it removes.
+ * Three limits, because each alone can be turned around. Per address and
+ * network stops guessing; per network stops one password being tried across
+ * many addresses; per address alone is set high, so a stranger cannot lock a
+ * person out cheaply but a spread-out attack still ends.
  */
-async function isLockedOut(email: string): Promise<boolean> {
-  try {
-    const since = new Date(Date.now() - ATTEMPT_WINDOW_MINUTES * 60 * 1000).toISOString();
-    const { count, error } = await supabaseAdmin
-      .from('auth_login_attempts')
-      .select('*', { count: 'exact', head: true })
-      .eq('email', email)
-      .eq('succeeded', false)
-      .gte('attempted_at', since);
-
-    if (error) return false;
-    return (count ?? 0) >= MAX_FAILED_ATTEMPTS;
-  } catch {
-    return false;
-  }
+async function isThrottled(request: Request, email: string): Promise<boolean> {
+  const ip = extractClientIp(request);
+  const allowed = await Promise.all([
+    takeLimit(supabaseAdmin, `login:${email}:${ip}`, 8, ATTEMPT_WINDOW_SECONDS),
+    takeLimit(supabaseAdmin, `login:ip:${ip}`, 40, ATTEMPT_WINDOW_SECONDS),
+    takeLimit(supabaseAdmin, `login:to:${email}`, 60, ATTEMPT_WINDOW_SECONDS),
+  ]);
+  return allowed.includes(false);
 }
 
 async function recordAttempt(email: string, succeeded: boolean): Promise<void> {
@@ -126,7 +120,7 @@ Deno.serve(async (request) => {
       return jsonResponse({ error: INVALID_CREDENTIALS }, 401);
     }
 
-    if (await isLockedOut(email)) {
+    if (await isThrottled(request, email)) {
       return jsonResponse({ error: TOO_MANY_ATTEMPTS }, 429);
     }
 
@@ -144,7 +138,6 @@ Deno.serve(async (request) => {
       await recordAttempt(email, false);
       return jsonResponse({ error: INVALID_CREDENTIALS }, 401);
     }
-    if (user.is_deleted) return jsonResponse({ error: 'המשתמש הזה נמחק או נחסם.' }, 403);
 
     if (!(await checkWerkzeugPasswordHash(user.password, password))) {
       await recordAttempt(email, false);
@@ -152,6 +145,9 @@ Deno.serve(async (request) => {
     }
 
     await recordAttempt(email, true);
+
+    // Account state is told only to someone who knows the password.
+    if (user.is_deleted) return jsonResponse({ error: 'המשתמש הזה נמחק או נחסם.' }, 403);
 
     if (!user.is_confirmed) {
       return jsonResponse({ error: 'עליך לאשר את חשבונך לפני התחברות.' }, 403);

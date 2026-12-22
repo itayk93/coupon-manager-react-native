@@ -148,3 +148,25 @@ verify_jwt = true
 
 [functions.agent-oauth]
 verify_jwt = false
+
+[functions.geocode-address]
+# Paid Google lookups; the function also counts them per user.
+verify_jwt = true
+
+[functions.newsletter-upload]
+verify_jwt = true
+
+[functions.newsletter-preview]
+verify_jwt = true
+
+[functions.newsletter-page]
+# Public by design: a newsletter is meant to be opened from a mail or a link.
+verify_jwt = false
+
+[functions.enrich-ip-geo]
+# Called by pg_cron, which has no JWT. Checked against the x-cron-token in Vault.
+verify_jwt = false
+
+[functions.backfill-coupon-places]
+# Run by hand with LOCATION_BACKFILL_TOKEN, so the gateway check costs nothing.
+verify_jwt = true

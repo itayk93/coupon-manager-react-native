@@ -1,10 +1,10 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { decryptCouponValue } from '../_shared/encryption.ts';
 import { corsHeadersFor, jsonResponseFor } from '../_shared/cors.ts';
+import { publicError } from '../_shared/publicError.ts';
 import { deliver, type DeliveryPrefs } from '../_shared/deliver.ts';
 import { sendSilentWalletSyncPush, type PushSubscriptionRow } from '../_shared/push.ts';
 
-const TOKEN_SHA256 = '1a0a0f98c12e7e45bd4876fbc8c399861ee4fdbb17c3350bd47a45f15d3d1303';
 const GOOGLE_GEOCODE_URL = 'https://maps.googleapis.com/maps/api/geocode/json';
 const GOOGLE_PLACES_TEXT_SEARCH_URL = 'https://places.googleapis.com/v1/places:searchText';
 
@@ -46,7 +46,10 @@ async function requireDailyToken(req: Request) {
     mismatch |= (cronToken.charCodeAt(index) || 0) ^ (expectedCronToken.charCodeAt(index) || 0);
   }
   const cronMatches = cronToken.length > 0 && mismatch === 0;
-  if (!cronMatches && (!token || await sha256(token) !== TOKEN_SHA256)) throw new Error('UNAUTHENTICATED');
+  // Digest of the operator's token for scripts/run-daily-multipass.mjs. A secret
+  // rather than a constant, so it can be replaced without a deployment.
+  const expectedDigest = Deno.env.get('MULTIPASS_DAILY_CODES_TOKEN_SHA256') || '';
+  if (!cronMatches && (!token || !expectedDigest || await sha256(token) !== expectedDigest)) throw new Error('UNAUTHENTICATED');
 }
 
 function normalizeCard(value: unknown) {
@@ -396,7 +399,8 @@ Deno.serve(async (req: Request) => {
 
     return jsonResponseFor(req, { coupons, selected: coupons.length });
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'INTERNAL_ERROR';
+    const message = publicError(error);
+    if (message !== 'UNAUTHENTICATED') console.error('multipass-daily-codes failed:', error);
     const status = message === 'UNAUTHENTICATED' ? 401 : 500;
     return jsonResponseFor(req, { error: message }, status);
   }

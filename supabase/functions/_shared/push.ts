@@ -1,6 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
 import { safeFetch } from '../_shared/ssrf.ts';
+import { isPushEndpoint } from './publicUrl.ts';
 import { rtlText } from './rtlText.ts';
 import { notificationIconUrl, type NotificationIconKey } from './notificationIcons.ts';
 
@@ -118,7 +119,8 @@ async function sendWebPush(
   const staleEndpoints: string[] = [];
 
   for (const row of rows) {
-    if (!row.subscription) {
+    // `subscription.endpoint` is what gets called, not the `endpoint` column.
+    if (!row.subscription || !isPushEndpoint(row.subscription.endpoint)) {
       failed += 1;
       continue;
     }

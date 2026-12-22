@@ -14,6 +14,7 @@ import { rowStart } from "@/lib/rtl";
 import { AppSwitch } from "@/components/ui/AppSwitch";
 import { notify } from "@/lib/notify";
 import { logActivity } from "@/lib/activityLog";
+import { rememberPendingPassword } from "@/lib/pendingPassword";
 import { AppText as Text } from '@/components/AppText';
 
 export function RegisterScreen() {
@@ -65,13 +66,13 @@ export function RegisterScreen() {
       // built-in SMTP, whose quota is a couple of messages an hour for the
       // whole project. The function below creates the same unconfirmed user
       // and sends the six-digit code through Brevo, like the rest of our mail.
+      // The password stays here until the code is verified; see pendingPassword.
       const { data, error: sendError } = await supabase.functions.invoke(
         "send-verification-code",
         {
           body: {
             mode: "signup",
             email: normalizedEmail,
-            password,
             firstName: firstName.trim(),
             lastName: lastName.trim(),
             newsletterSubscription: newsletterOptIn,
@@ -91,6 +92,7 @@ export function RegisterScreen() {
         );
       }
 
+      rememberPendingPassword(normalizedEmail, password);
       logActivity("register_success", { metadata: { needs_verification: true } });
 
       router.replace({

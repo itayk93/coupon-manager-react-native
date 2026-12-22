@@ -10,12 +10,13 @@
 //
 // Deploy: supabase functions deploy parse-coupon
 
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { corsHeadersFor, jsonResponse } from '../_shared/cors.ts';
 import { requireUser } from '../_shared/auth.ts';
 import { safeFetch } from '../_shared/ssrf.ts';
 import { alertOwnerQuotaExhausted } from '../_shared/ownerAlert.ts';
-import { isOverDailyLimit } from '../_shared/aiQuota.ts';
+import { recordAiUsage, takeAiCall } from '../_shared/aiQuota.ts';
+import { assertPublicWebUrl, WebPageError } from '../_shared/publicUrl.ts';
+import { publicError } from '../_shared/publicError.ts';
 import { combineCouponInput } from './input.ts';
 
 const OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions';
@@ -151,46 +152,6 @@ const MAX_WEB_PAGE_BYTES = 3_000_000;
 const MAX_WEB_PAGE_TEXT_CHARS = 16_000;
 const MAX_WEB_REDIRECTS = 3;
 
-function isPrivateIpAddress(address: string): boolean {
-  const value = address.toLowerCase();
-  if (value.includes(':')) {
-    return value === '::1' || value.startsWith('fc') || value.startsWith('fd') ||
-      value.startsWith('fe8') || value.startsWith('fe9') || value.startsWith('fea') ||
-      value.startsWith('feb') || value.startsWith('::ffff:127.') ||
-      value.startsWith('::ffff:10.') || value.startsWith('::ffff:192.168.') ||
-      /^::ffff:172\.(1[6-9]|2\d|3[01])\./.test(value) ||
-      value.startsWith('::ffff:169.254.');
-  }
-  return /^(0\.|10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(value);
-}
-
-async function assertPublicWebUrl(rawUrl: string): Promise<URL> {
-  const url = new URL(rawUrl);
-  if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) {
-    throw new Error('כתובת האתר אינה תקינה');
-  }
-  if (url.port && url.port !== '80' && url.port !== '443') {
-    throw new Error('כתובת האתר משתמשת ביציאה לא נתמכת');
-  }
-  // The Supabase edge runtime has no `Deno.resolveDns`, so the host is screened
-  // by name only: reject localhost, internal suffixes, and any literal private
-  // or link-local IP. A domain that resolves to a private address slips past
-  // this — the same residual risk the shared `safeFetch` accepts — but the
-  // input here is a coupon page the user chose to share, not attacker-driven.
-  const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/g, '');
-  if (
-    hostname === 'localhost' ||
-    hostname.endsWith('.localhost') ||
-    hostname.endsWith('.internal') ||
-    hostname === '0.0.0.0' ||
-    hostname === '169.254.169.254' ||
-    isPrivateIpAddress(hostname)
-  ) {
-    throw new Error('כתובת האתר אינה ציבורית');
-  }
-  return url;
-}
-
 const MAX_EMBEDDED_JSON_CHARS = 8_000;
 
 /** Coupon sites are usually client-rendered: the served HTML is an empty shell
@@ -247,7 +208,7 @@ function htmlToReadableText(html: string): string {
 }
 
 async function readPublicWebPage(rawUrl: string): Promise<string> {
-  let url = await assertPublicWebUrl(rawUrl);
+  let url = assertPublicWebUrl(rawUrl);
   for (let redirect = 0; redirect <= MAX_WEB_REDIRECTS; redirect++) {
     const response = await fetch(url, {
       redirect: 'manual',
@@ -261,24 +222,30 @@ async function readPublicWebPage(rawUrl: string): Promise<string> {
     });
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get('location');
-      if (!location || redirect === MAX_WEB_REDIRECTS) throw new Error('יותר מדי הפניות באתר');
-      url = await assertPublicWebUrl(new URL(location, url).toString());
+      if (!location || redirect === MAX_WEB_REDIRECTS) throw new WebPageError('יותר מדי הפניות באתר');
+      url = assertPublicWebUrl(new URL(location, url).toString());
       continue;
     }
-    if (!response.ok) throw new Error(`האתר החזיר שגיאה ${response.status}`);
+    if (!response.ok) throw new WebPageError(`האתר החזיר שגיאה ${response.status}`);
     const contentType = response.headers.get('content-type')?.toLowerCase() || '';
     if (!contentType.includes('text/html') && !contentType.includes('text/plain')) {
-      throw new Error('הקישור אינו עמוד טקסט');
+      throw new WebPageError('הקישור אינו עמוד טקסט');
     }
     const declaredLength = Number(response.headers.get('content-length') || 0);
-    if (declaredLength > MAX_WEB_PAGE_BYTES) throw new Error('עמוד האתר גדול מדי');
-    const body = await response.text();
-    if (new TextEncoder().encode(body).byteLength > MAX_WEB_PAGE_BYTES) {
-      throw new Error('עמוד האתר גדול מדי');
+    if (declaredLength > MAX_WEB_PAGE_BYTES) throw new WebPageError('עמוד האתר גדול מדי');
+    // Read in pieces: a page that does not declare its size must not be able to
+    // fill the function's memory before it is measured.
+    const decoder = new TextDecoder();
+    let body = '';
+    let received = 0;
+    for await (const chunk of response.body ?? []) {
+      received += chunk.byteLength;
+      if (received > MAX_WEB_PAGE_BYTES) throw new WebPageError('עמוד האתר גדול מדי');
+      body += decoder.decode(chunk, { stream: true });
     }
-    return htmlToReadableText(body);
+    return htmlToReadableText(body + decoder.decode());
   }
-  throw new Error('לא הצלחנו לקרוא את האתר');
+  throw new WebPageError('לא הצלחנו לקרוא את האתר');
 }
 
 Deno.serve(async (req: Request) => {
@@ -320,6 +287,12 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    // Taken before the page is fetched and before the paid call, so attempts
+    // that find nothing count too.
+    if (!(await takeAiCall(caller.id))) {
+      return jsonResponse({ error: 'הגעת למכסת הפענוחים היומית. נסה שוב מחר.' }, 429);
+    }
+
     let inputText = typeof text === 'string' ? text : '';
     if (sourceUrl != null) {
       if (typeof sourceUrl !== 'string' || sourceUrl.length > 2048) {
@@ -335,27 +308,21 @@ Deno.serve(async (req: Request) => {
         // Only a bare URL share with no usable text is a hard error.
         const hasUsableText = typeof text === 'string' && text.trim().length >= 12;
         if (!hasUsableText) {
-          return jsonResponse({ error: `לא הצלחנו לקרוא את עמוד הקופון: ${String(error)}` }, 422);
+          return jsonResponse({ error: error instanceof WebPageError ? error.message : 'לא הצלחנו לקרוא את עמוד הקופון' }, 422);
         }
         inputText = `${text}\n\n(לא הצלחנו לקרוא את העמוד בקישור ${sourceUrl})`;
       }
     }
 
-    // Daily spend cap per user. gpt_usage was already being written after each
-    // call; this is the read side that makes it an actual limit.
-    const overLimit = await isOverDailyLimit(caller.id);
-    if (overLimit) {
-      return jsonResponse(
-        { error: 'הגעת למכסת הפענוחים היומית. נסה שוב מחר.' },
-        429
-      );
-    }
-
     // Guidance so the model prefers an existing company name (matching the
     // mechanism used in the Flask/iOS apps). Client-side matching still snaps the
     // result to the exact stored name afterwards.
-    const companyGuidance = Array.isArray(companyNames) && companyNames.length
-      ? `\n\nאלו הן רשימת החברות הקיימות במאגר שלנו:\n${companyNames.join(', ')}\n\nאנא זהה את החברה מהטקסט:\n- בצע התאמה ללא תלות ברישיות (case-insensitive), לדוגמה WOLT / wolt / וולט הם אותה חברה.\n- אם שם החברה שזיהית דומה מאוד לאחת החברות ברשימה, החזר את שם החברה בדיוק כפי שהוא מופיע ברשימה.\n- אם זיהית צורה מורחבת של שם מותג קיים, החזר את שם המותג הקיים מהרשימה. לדוגמה: אם ברשימה יש "Xtra" ובטקסט מופיע "Xtra Giftcard", החזר "Xtra".\n- אם אין התאמה מספקת, החזר את שם החברה המקורי שזיהית.`
+    const knownCompanies = (Array.isArray(companyNames) ? companyNames : [])
+      .filter((item: unknown): item is string => typeof item === 'string')
+      .slice(0, 500)
+      .map((item: string) => item.slice(0, 80));
+    const companyGuidance = knownCompanies.length
+      ? `\n\nאלו הן רשימת החברות הקיימות במאגר שלנו:\n${knownCompanies.join(', ')}\n\nאנא זהה את החברה מהטקסט:\n- בצע התאמה ללא תלות ברישיות (case-insensitive), לדוגמה WOLT / wolt / וולט הם אותה חברה.\n- אם שם החברה שזיהית דומה מאוד לאחת החברות ברשימה, החזר את שם החברה בדיוק כפי שהוא מופיע ברשימה.\n- אם זיהית צורה מורחבת של שם מותג קיים, החזר את שם המותג הקיים מהרשימה. לדוגמה: אם ברשימה יש "Xtra" ובטקסט מופיע "Xtra Giftcard", החזר "Xtra".\n- אם אין התאמה מספקת, החזר את שם החברה המקורי שזיהית.`
       : '';
 
     const apiKey = Deno.env.get('OPENAI_API_KEY_V2') || Deno.env.get('OPENAI_API_KEY');
@@ -415,13 +382,6 @@ Deno.serve(async (req: Request) => {
     if (!openaiResp.ok) {
       console.error('OpenAI API fallback error', openaiResp.status);
       let message = 'שירות פענוח הקופונים נכשל מול ספק ה-AI. נסה שוב מאוחר יותר.';
-      let providerError: string | null = null;
-      try {
-        const parsedError = JSON.parse(rawText);
-        providerError = parsedError?.error?.message ?? parsedError?.message ?? null;
-      } catch {
-        providerError = rawText?.slice(0, 500) || null;
-      }
       if (openaiResp.status === 401) {
         message = 'שירות פענוח הקופונים אינו מחובר למפתח OpenAI תקין.';
       } else if (openaiResp.status === 429 && /insufficient_quota/.test(rawText ?? '')) {
@@ -433,10 +393,11 @@ Deno.serve(async (req: Request) => {
       } else if (openaiResp.status === 400) {
         message = 'בקשת פענוח הקופון נדחתה על ידי ספק ה-AI. עודכן מסלול גיבוי, נסה שוב.';
       }
-      return jsonResponse({ error: message, provider_status: openaiResp.status, provider_error: providerError }, 502);
+      return jsonResponse({ error: message, provider_status: openaiResp.status }, 502);
     }
 
     const data = JSON.parse(rawText);
+    await recordAiUsage(caller.id, MODEL, data.usage);
     const outputText = data.choices?.[0]?.message?.content;
     // Never log prompts, fetched URLs or model output: they may contain live voucher secrets.
     if (!outputText) return jsonResponse({ error: 'לא התקבל פלט מהמודל' }, 502);
@@ -478,28 +439,9 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: 'לא זוהו פרטי קופון אמיתיים בתמונה או בטקסט' }, 422);
     }
 
-    // Log token usage (best-effort)
-    try {
-      const supabase = createClient(
-        Deno.env.get('SUPABASE_URL')!,
-        Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-      );
-      const usage = data.usage || {};
-      await supabase.from('gpt_usage').insert({
-        user_id: caller.id,
-        created: new Date().toISOString(),
-        model: MODEL,
-        prompt_tokens: usage.prompt_tokens ?? null,
-        completion_tokens: usage.completion_tokens ?? null,
-        total_tokens: usage.total_tokens ?? (usage.prompt_tokens ?? 0) + (usage.completion_tokens ?? 0),
-      });
-    } catch (_) {
-      // ignore logging failures
-    }
-
     // Keep `coupon` temporarily for clients that still expect the old contract.
     return jsonResponse({ coupons, coupon: coupons[0] });
   } catch (err) {
-    return jsonResponse({ error: String(err) }, 500);
+    return jsonResponse({ error: publicError(err) }, 500);
   }
 });

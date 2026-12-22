@@ -14,6 +14,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { corsHeadersFor, jsonResponse } from '../_shared/cors.ts';
+import { publicError } from '../_shared/publicError.ts';
 import { NOTIFICATION_TYPES } from '../_shared/notificationTypes.ts';
 
 /** 'expiry' = coupon reminders, 'marketing' = newsletters, 'all' = both. */
@@ -218,6 +219,7 @@ Deno.serve(async (req: Request) => {
 
     return jsonResponse({ ok: true, ...(await readState()) });
   } catch (error) {
-    return jsonResponse({ error: String(error) }, 500);
+    console.error('manage-unsubscribe failed:', error);
+    return jsonResponse({ error: publicError(error) }, 500);
   }
 });

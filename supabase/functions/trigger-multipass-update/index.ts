@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { corsHeadersFor, jsonResponse } from '../_shared/cors.ts';
+import { publicError } from '../_shared/publicError.ts';
 import { isServiceRoleCall, requireAdmin, requireSameUser } from '../_shared/auth.ts';
 import { decryptCouponCodes } from '../_shared/encryption.ts';
 import { safeFetch } from '../_shared/ssrf.ts';
@@ -397,6 +398,10 @@ Deno.serve(async (req: Request) => {
       logging_error: loggingError,
     });
   } catch (error) {
-    return jsonResponse({ error: String(error) }, 500);
+    const message = publicError(error);
+    if (message === 'UNAUTHENTICATED') return jsonResponse({ error: message }, 401);
+    if (message === 'FORBIDDEN') return jsonResponse({ error: message }, 403);
+    console.error('trigger-multipass-update failed:', error);
+    return jsonResponse({ error: message }, 500);
   }
 });

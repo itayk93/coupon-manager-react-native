@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { fonts, palette, radii } from "@/lib/theme";
 import { notify } from "@/lib/notify";
 import { logActivity } from "@/lib/activityLog";
+import { takePendingPassword } from "@/lib/pendingPassword";
 import { AppText as Text, AppTextInput as TextInput } from '@/components/AppText';
 
 const CODE_LENGTH = 6;
@@ -46,7 +47,17 @@ export function VerifyEmailScreen() {
       if (otpError) throw otpError;
 
       logActivity("login_success", { metadata: { via: "email_code" } });
+      // The address is proven only now, so only now does it get a password.
+      const password = takePendingPassword(address);
+      const { error: passwordError } = password
+        ? await supabase.auth.updateUser({ password })
+        : { error: new Error("no pending password") };
       await refreshUser();
+      if (passwordError) {
+        notify.success("המייל אומת", "נשאר רק לבחור סיסמה לחשבון");
+        router.replace("/(auth)/reset-password");
+        return;
+      }
       router.replace("/(tabs)");
     } catch {
       setError("הקוד שגוי או שפג תוקפו. אפשר לבקש קוד חדש.");

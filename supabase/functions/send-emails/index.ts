@@ -17,7 +17,9 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { corsHeadersFor, jsonResponse } from '../_shared/cors.ts';
-import { requireAdmin, requireSameUser, requireUser, isServiceRoleCall, isAdminIpAllowed } from '../_shared/auth.ts';
+import { publicError } from '../_shared/publicError.ts';
+import { takeIpLimit, takeLimit } from '../_shared/requestLimit.ts';
+import { requireAdminMfa, requireSameUser, requireUser, isServiceRoleCall, isAdminIpAllowed } from '../_shared/auth.ts';
 import { buildUnsubscribeUrl, buildUnsubscribeHeaders } from '../_shared/unsubscribe.ts';
 import { safeFetch } from '../_shared/ssrf.ts';
 import { multipassSummaryEmailHtml, newsletterTeaserEmailHtml, type MultipassSummaryItem } from '../_shared/emailTemplate.ts';
@@ -223,7 +225,7 @@ Deno.serve(async (req: Request) => {
         return jsonResponse({ error: 'הגישה נדחתה מכתובת הרשת הזו' }, 403);
       }
       try {
-        await requireAdmin(req);
+        await requireAdminMfa(req);
       } catch {
         return jsonResponse({ error: 'אין הרשאה' }, 403);
       }
@@ -265,6 +267,14 @@ Deno.serve(async (req: Request) => {
       );
       return ok ? jsonResponse({ ok: true }) : jsonResponse({ error: 'שליחה נכשלה דרך Brevo' }, 502);
     }
+    // The two public forms. The shared cap is what keeps a flood from using up
+    // the mail allowance that sign-up codes and password resets depend on.
+    if (mode === 'issue_report' || mode === 'referral_application') {
+      const db = supa();
+      if (!(await takeIpLimit(db, req, 'form', 5, 3600)) || !(await takeLimit(db, 'form:all', 60, 24 * 3600))) {
+        return jsonResponse({ error: 'נשלחו יותר מדי פניות. נסו שוב מאוחר יותר.' }, 429);
+      }
+    }
     if (mode === 'issue_report') {
       const subject = String(body.subject || '').trim().slice(0, 160);
       const details = String(body.details || '').trim().slice(0, 8000);
@@ -277,7 +287,7 @@ Deno.serve(async (req: Request) => {
         <p><strong>פרטים:</strong></p>
         <p style="white-space:pre-wrap">${escapeHtml(details)}</p>
         <p><strong>אימייל לחזרה:</strong> ${escapeHtml(reporterEmail || 'לא צוין')}</p>
-        <p><strong>עמוד:</strong> ${escapeHtml(String(body.page_url || 'לא צוין'))}</p>
+        <p><strong>עמוד:</strong> ${escapeHtml(String(body.page_url || 'לא צוין').slice(0, 500))}</p>
       </div>`;
       const ok = await sendEmail(
         'itayk93@gmail.com',
@@ -310,6 +320,7 @@ Deno.serve(async (req: Request) => {
     }
     return jsonResponse({ error: 'mode לא חוקי' }, 400);
   } catch (err) {
-    return jsonResponse({ error: String(err) }, 500);
+    console.error('[send-emails] fatal:', err);
+    return jsonResponse({ error: publicError(err) }, 500);
   }
 });

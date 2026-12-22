@@ -33,6 +33,19 @@ export async function requireAdmin(req: Request) {
 }
 
 /**
+ * For admin actions that reach other people's mail or data: also demands that
+ * this session passed the second factor. requireUser has already had Auth
+ * validate the token, so reading its claim here is safe.
+ */
+export async function requireAdminMfa(req: Request) {
+  const user = await requireAdmin(req);
+  const token = req.headers.get('authorization')!.replace(/^Bearer\s+/i, '');
+  const claims = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+  if (claims.aal !== 'aal2') throw new Error('FORBIDDEN');
+  return user;
+}
+
+/**
  * Optional network-level guard for admin endpoints. Reads one env var:
  *   ADMIN_IP_ALLOWLIST=1.2.3.4,10.0.0.0/24
  *

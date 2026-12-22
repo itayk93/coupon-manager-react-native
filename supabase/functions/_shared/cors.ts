@@ -15,7 +15,9 @@ export function corsOriginFor(request: Request): string {
   const origin = request.headers.get('origin');
   if (!origin) return '*';
   if (ALLOWED_ORIGINS.length === 0) return '*';
-  return ALLOWED_ORIGINS.includes(origin) ? origin : '*';
+  // Any fixed allowed origin makes the browser refuse the others. Not 'null':
+  // sandboxed pages really do send that as their origin.
+  return ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
 }
 
 export function corsHeadersFor(request: Request): Record<string, string> {

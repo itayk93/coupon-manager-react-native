@@ -17,7 +17,7 @@
 //   SSRF_ALLOWED_HOSTS must include api.brevo.com and exp.host
 
 import { corsHeadersFor, jsonResponse } from '../_shared/cors.ts';
-import { isServiceRoleCall, requireAdmin } from '../_shared/auth.ts';
+import { isServiceRoleCall, requireAdminMfa } from '../_shared/auth.ts';
 import { safeFetch } from '../_shared/ssrf.ts';
 import { buildUnsubscribeUrl, buildUnsubscribeHeaders } from '../_shared/unsubscribe.ts';
 import { expiryEmailHtml } from '../_shared/emailTemplate.ts';
@@ -192,7 +192,7 @@ Deno.serve(async (req: Request) => {
     // Three ways in: the hourly pg_cron job with its dedicated token, the
     // service role, or an admin triggering a run by hand. The ledger is what
     // keeps a manual run from re-sending, so extra calls are harmless.
-    if (!isCronCall(req) && !isServiceRoleCall(req)) await requireAdmin(req);
+    if (!isCronCall(req) && !isServiceRoleCall(req)) await requireAdminMfa(req);
 
     const supabase = createServiceClient();
     const appBaseUrl = Deno.env.get('APP_BASE_URL') || '';
@@ -504,6 +504,6 @@ Deno.serve(async (req: Request) => {
     if (message === 'UNAUTHENTICATED') return jsonResponse({ error: message }, 401);
     if (message === 'FORBIDDEN') return jsonResponse({ error: message }, 403);
     console.error('[send-expiry-alerts] fatal:', err);
-    return jsonResponse({ error: message }, 500);
+    return jsonResponse({ error: 'INTERNAL_ERROR' }, 500);
   }
 });

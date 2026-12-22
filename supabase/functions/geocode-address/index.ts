@@ -1,5 +1,7 @@
 import { corsHeadersFor, jsonResponseFor } from '../_shared/cors.ts';
 import { requireUser } from '../_shared/auth.ts';
+import { takeLimit } from '../_shared/requestLimit.ts';
+import { publicError } from '../_shared/publicError.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { geocodeConfidence, isCountryLevelResult, placeMatchesQuery } from '../_shared/geocodeQuality.ts';
 
@@ -7,6 +9,7 @@ const GOOGLE_FIND_PLACE_URL = 'https://maps.googleapis.com/maps/api/place/findpl
 const GOOGLE_GEOCODE_URL = 'https://maps.googleapis.com/maps/api/geocode/json';
 const GOOGLE_PLACES_TEXT_SEARCH_URL = 'https://places.googleapis.com/v1/places:searchText';
 const normalize = (value: string) => value.trim().toLocaleLowerCase('he-IL').replace(/["'׳״.,()-]/g, ' ').replace(/\s+/g, ' ');
+const PROVIDER_TIMEOUT_MS = 8000;
 /** Written before results were graded; see the cache read below. */
 const LEGACY_GEOCODING_SOURCE = 'google_geocoding';
 const admin = () => createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -30,6 +33,7 @@ type ResolvedPlace = {
 async function searchPlace(query: string, apiKey: string, diagnostics: string[]): Promise<ResolvedPlace | null> {
   const response = await fetch(GOOGLE_PLACES_TEXT_SEARCH_URL, {
     method: 'POST',
+    signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
     headers: {
       'Content-Type': 'application/json',
       'X-Goog-Api-Key': apiKey,
@@ -76,7 +80,7 @@ async function geocodeAddress(address: string, apiKey: string, diagnostics: stri
   url.searchParams.set('region', 'il');
   url.searchParams.set('language', 'iw');
   url.searchParams.set('key', apiKey);
-  const response = await fetch(url, { redirect: 'error' });
+  const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS) });
   if (!response.ok) {
     diagnostics.push(`geocoding:http_${response.status}`);
     return null;
@@ -110,7 +114,7 @@ async function findPlaceLegacy(input: string, apiKey: string, diagnostics: strin
   url.searchParams.set('locationbias', 'circle:50000@31.8,34.9');
   url.searchParams.set('key', apiKey);
 
-  const response = await fetch(url, { redirect: 'error' });
+  const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS) });
   if (!response.ok) throw new Error(`Google Places request failed: ${response.status}`);
   const data = await response.json();
   diagnostics.push(`places_legacy:${data?.status || 'UNKNOWN'}`);
@@ -134,7 +138,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeadersFor(req) });
 
   try {
-    await requireUser(req);
+    const caller = await requireUser(req);
     const body = await req.json().catch(() => ({}));
     const query = String(body?.query || '').trim().slice(0, 200);
     if (query.length < 3) return jsonResponseFor(req, { result: null });
@@ -161,6 +165,11 @@ Deno.serve(async (req: Request) => {
 
     const apiKey = Deno.env.get('GOOGLE_MAPS_API_KEY');
     if (!apiKey) return jsonResponseFor(req, { error: 'Google Maps is not configured' }, 503);
+    // Cached places are free. From here on every lookup is billed. An import of
+    // a long history can ask for dozens of places at once, hence the headroom.
+    if (!(await takeLimit(db, `geo:user:${caller.id}`, 300, 24 * 60 * 60))) {
+      return jsonResponseFor(req, { error: 'RATE_LIMITED' }, 429);
+    }
 
     const remember = async (place: ResolvedPlace) => {
       await db.from('coupon_places').upsert({
@@ -247,7 +256,7 @@ Deno.serve(async (req: Request) => {
     }
     return jsonResponseFor(req, { result: null, errorCode: 'PLACE_NOT_FOUND', diagnostics });
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Geocoding failed';
+    const message = publicError(error);
     const status = message === 'UNAUTHENTICATED' || message === 'FORBIDDEN' ? 401 : 500;
     return jsonResponseFor(req, { error: message }, status);
   }

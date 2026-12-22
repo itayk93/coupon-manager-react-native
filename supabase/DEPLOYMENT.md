@@ -35,6 +35,9 @@ supabase secrets set SCRAPER_SERVICE_TOKEN=...
 # בטבלה יכול להתאים בחזרה למכשיר.
 supabase secrets set REFERRAL_INSTALL_PEPPER=$(openssl rand -hex 32)
 
+# טביעת SHA-256 של הטוקן ל-scripts/run-daily-multipass.mjs (הטוקן עצמו ב-.env.multipass.local)
+supabase secrets set MULTIPASS_DAILY_CODES_TOKEN_SHA256=...
+
 # Multipass / XGiftCard דרך GitHub Actions + Supabase Edge Function
 supabase secrets set GITHUB_TOKEN=...
 supabase secrets set MULTIPASS_GH_OWNER=itayk93

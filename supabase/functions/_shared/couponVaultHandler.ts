@@ -1,5 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { extractClientIp, requireUser } from './auth.ts';
+import { publicError } from './publicError.ts';
+import { takeLimit } from './requestLimit.ts';
 import { corsHeadersFor, jsonResponseFor } from './cors.ts';
 import { decryptCouponValue, encryptCouponValue } from './encryption.ts';
 import { sendSilentWalletSyncPush } from './push.ts';
@@ -206,6 +208,8 @@ export async function handleCouponVault(req: Request, readActor?: Awaited<Return
       let isSharedWithMe = false;
       if (readActor && data.user_id !== user.id) throw new Error('NOT_FOUND');
       if (data.user_id !== user.id) {
+        // In the owner's trash means gone for everyone it was shared with.
+        if (data.deleted_at) throw new Error('NOT_FOUND');
         const { data: grant } = await db.from('coupon_shares').select('id')
           .eq('coupon_id', data.id).eq('shared_with_user_id', user.id)
           .eq('share_type', 'shared').eq('status', 'accepted')
@@ -453,6 +457,9 @@ export async function handleCouponVault(req: Request, readActor?: Awaited<Return
       if (!/^\S+@\S+\.\S+$/.test(email) || !shareType) throw new Error('INVALID_INPUT');
       const { data: coupon } = await db.from('coupon').select('id').eq('id', couponId).eq('user_id', user.id).maybeSingle();
       if (!coupon) throw new Error('NOT_FOUND');
+      // The answer says whether an address is registered, which the person
+      // sharing needs to know, so the number of questions is what is limited.
+      if (!(await takeLimit(db, `share-lookup:${user.id}`, 40, 24 * 60 * 60))) throw new Error('RATE_LIMITED');
       const { data: target } = await db.from('users').select('id').eq('email', email).maybeSingle();
       if (!target || target.id === user.id) throw new Error('RECIPIENT_NOT_FOUND');
       const { data: existing } = await db.from('coupon_shares').select('id')
@@ -608,7 +615,7 @@ export async function handleCouponVault(req: Request, readActor?: Awaited<Return
     }
     if (body.action === 'revoke_share') {
       const id = assertId(body.id);
-      const { data, error } = await db.from('coupon_shares').update({ status: 'revoked', revoked_at: new Date().toISOString() }).eq('id', id).eq('shared_by_user_id', user.id).select('id').maybeSingle();
+      const { data, error } = await db.from('coupon_shares').update({ status: 'revoked', revoked_at: new Date().toISOString() }).eq('id', id).eq('shared_by_user_id', user.id).in('status', ['pending', 'accepted']).select('id').maybeSingle();
       if (error) throw error;
       if (!data) throw new Error('NOT_FOUND');
       const { data: revokedShare } = await db.from('coupon_shares').select('sale_id,coupon_id,shared_with_user_id').eq('id', id).maybeSingle();
@@ -624,9 +631,9 @@ export async function handleCouponVault(req: Request, readActor?: Awaited<Return
     }
     throw new Error('INVALID_ACTION');
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'INTERNAL_ERROR';
-    const status = message === 'UNAUTHENTICATED' ? 401 : message === 'FORBIDDEN' ? 403 : message === 'NOT_FOUND' ? 404 : message === 'SHARE_ALREADY_EXISTS' || message === 'SHARE_ALREADY_CLAIMED' ? 409 : message === 'SHARE_LINK_INVALID' ? 410 : message === 'CANNOT_CLAIM_OWN_SHARE' ? 400 : message.startsWith('INVALID_') || message === 'RECIPIENT_NOT_FOUND' ? 400 : 500;
-    console.error('coupon-vault', message);
+    const message = publicError(error);
+    const status = message === 'UNAUTHENTICATED' ? 401 : message === 'RATE_LIMITED' ? 429 : message === 'FORBIDDEN' ? 403 : message === 'NOT_FOUND' ? 404 : message === 'SHARE_ALREADY_EXISTS' || message === 'SHARE_ALREADY_CLAIMED' ? 409 : message === 'SHARE_LINK_INVALID' ? 410 : message === 'CANNOT_CLAIM_OWN_SHARE' ? 400 : message.startsWith('INVALID_') || message === 'RECIPIENT_NOT_FOUND' ? 400 : 500;
+    console.error('coupon-vault', error instanceof Error ? error.message : message);
     return jsonResponseFor(req, { error: message }, status);
   }
 }

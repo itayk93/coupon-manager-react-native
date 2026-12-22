@@ -30,6 +30,9 @@ const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
 
 const MAX_BYTES = 5 * 1024 * 1024;
+/** A small ZIP can unpack to gigabytes. */
+const MAX_UNZIPPED_BYTES = 25 * 1024 * 1024;
+const MAX_FILES = 200;
 
 function contentTypeFor(path: string): string {
   const ext = path.toLowerCase().split(".").pop() || "";
@@ -54,7 +57,7 @@ Deno.serve(async (req) => {
   if (!isAdmin) return json({ error: "אין הרשאה" }, 403);
 
   const { newsletter_id, filename, content_base64 } = await req.json().catch(() => ({}));
-  if (!newsletter_id || !filename || !content_base64) return json({ error: "missing fields" }, 400);
+  if (!/^\d+$/.test(String(newsletter_id ?? "")) || !filename || !content_base64) return json({ error: "missing fields" }, 400);
 
   const bytes = Uint8Array.from(atob(content_base64), (c) => c.charCodeAt(0));
   if (bytes.byteLength > MAX_BYTES) return json({ error: "הקובץ גדול מ-5MB" }, 413);
@@ -64,6 +67,8 @@ Deno.serve(async (req) => {
   if (name.endsWith(".zip")) {
     const zip = new ZipReader(new BlobReader(new Blob([bytes])));
     const entries = (await zip.getEntries()).filter((e) => !e.directory && e.getData);
+    const unzipped = entries.reduce((total, e) => total + e.uncompressedSize, 0);
+    if (entries.length > MAX_FILES || unzipped > MAX_UNZIPPED_BYTES) return json({ error: "החבילה גדולה מדי" }, 413);
     files = await Promise.all(entries.map(async (e) => ({
       path: e.filename.replace(/^\/+/, "").replace(/\\/g, "/"),
       bytes: await e.getData!(new Uint8ArrayWriter()),

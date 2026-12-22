@@ -2,6 +2,8 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { getOrCreatePushConfig, createServiceClient, sendPushToRows } from '../_shared/push.ts';
 import { corsHeadersFor, jsonResponse } from '../_shared/cors.ts';
 import { requireUser } from '../_shared/auth.ts';
+import { isPushEndpoint } from '../_shared/publicUrl.ts';
+import { publicError } from '../_shared/publicError.ts';
 
 type PushSubscriptionRow = {
   endpoint: string;
@@ -45,6 +47,8 @@ Deno.serve(async (req) => {
       if (!endpoint) {
         return jsonResponse({ error: 'Missing subscription endpoint' }, 400);
       }
+      // The server calls this address later, so it has to be a push service.
+      if (!isPushEndpoint(endpoint)) return jsonResponse({ error: 'INVALID_ENDPOINT' }, 400);
 
       const { error } = await supabase.from('push_subscriptions').upsert({
         endpoint,
@@ -125,6 +129,6 @@ Deno.serve(async (req) => {
     if (message === 'UNAUTHENTICATED') return jsonResponse({ error: message }, 401);
     if (message === 'FORBIDDEN') return jsonResponse({ error: message }, 403);
     console.error('[push-notifications] fatal:', error);
-    return jsonResponse({ error: message }, 500);
+    return jsonResponse({ error: publicError(error) }, 500);
   }
 });
