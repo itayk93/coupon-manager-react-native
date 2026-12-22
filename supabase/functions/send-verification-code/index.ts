@@ -106,6 +106,18 @@ Deno.serve(async (req: Request) => {
     const marketingConsentAt = newsletterSubscription ? new Date().toISOString() : null;
     let otp: string | undefined;
 
+    // Anyone can call Auth's own /signup with this address and a password of
+    // their choosing, and generateLink() keeps it. Replace it before the code
+    // is minted, so confirming the address never activates a stranger's
+    // password. Changing a password voids codes already minted: order matters.
+    const dropWaitingPassword = async (userId: string): Promise<boolean> => {
+      const { error } = await supabase.auth.admin.updateUserById(userId, {
+        password: crypto.randomUUID() + crypto.randomUUID(),
+      });
+      if (error) console.error('[send-verification-code] password reset failed:', error.message);
+      return !error;
+    };
+
     if (mode === 'signup') {
       // A password in the body is ignored on purpose. Auth keeps the first one
       // an unconfirmed address was registered with, so accepting it here let a
@@ -117,7 +129,7 @@ Deno.serve(async (req: Request) => {
       // Creates the user unconfirmed and hands back the code. An address that
       // already has a confirmed account is refused here, which is the same
       // answer signUp() used to give the register screen.
-      const { data, error } = await supabase.auth.admin.generateLink({
+      const mint = () => supabase.auth.admin.generateLink({
         type: 'signup',
         email,
         password,
@@ -130,13 +142,17 @@ Deno.serve(async (req: Request) => {
           },
         },
       });
+      const { data, error } = await mint();
 
       if (error) {
         const already = /already|exists|registered/i.test(error.message || '');
         console.warn('[send-verification-code] signup link failed:', error.message);
         return jsonResponse({ error: already ? 'EMAIL_TAKEN' : 'LINK_FAILED' }, already ? 409 : 502);
       }
-      otp = data?.properties?.email_otp;
+      // The first call finds or creates the user; the second mints the code
+      // that is mailed.
+      if (!data?.user || !(await dropWaitingPassword(data.user.id))) return jsonResponse({ error: 'LINK_FAILED' }, 502);
+      otp = (await mint()).data?.properties?.email_otp;
     } else {
       // Resend has no password to offer, so the code is minted as a magic link
       // instead. Verifying one confirms the address just the same, and the app
@@ -148,6 +164,7 @@ Deno.serve(async (req: Request) => {
         ? await supabase.auth.admin.getUserById(row.auth_user_id)
         : { data: null };
       if (!authRow?.user || authRow.user.email_confirmed_at) return jsonResponse({ sent: true });
+      if (!(await dropWaitingPassword(authRow.user.id))) return jsonResponse({ error: 'LINK_FAILED' }, 502);
 
       const { data, error } = await supabase.auth.admin.generateLink({ type: 'magiclink', email });
 

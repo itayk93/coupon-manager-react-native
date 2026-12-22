@@ -13,19 +13,24 @@ const state = {
   limited: false, share: null as null | { id: number }, aal: 'aal1', admin: true, confirmed: null as string | null,
   linked: '00000000-0000-4000-8000-000000000002' as string | null, events: new Set<string>(),
 };
+let resets: any[] = [], resetFails = false, minted = false;
 let mails: any[] = [], links: any[] = [], usage: any[] = [], pages = 0, models = 0;
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
 globalThis.fetch = async (input: any, init?: any) => {
   const url = decodeURIComponent(String(input instanceof Request ? input.url : input));
   const body = init?.body ? JSON.parse(String(init.body)) : null;
   if (url.includes('/rpc/take_request_limit')) return json(!state.limited);
-  if (url.includes('/auth/v1/admin/generate_link')) { links.push(body); return json({ id: '00000000-0000-4000-8000-000000000002', email: body.email, email_otp: '123456', action_link: 'https://x', hashed_token: 'h' }); }
+  if (url.includes('/auth/v1/admin/generate_link')) { minted = true; links.push(body); return json({ id: '00000000-0000-4000-8000-000000000002', email: body.email, email_otp: '123456', action_link: 'https://x', hashed_token: 'h' }); }
+  if (url.includes('/auth/v1/admin/users/') && init?.method === 'PUT') {
+    // Like Auth: a new password voids every code minted before it.
+    minted = false; resets.push(body); return resetFails ? json({ message: 'down' }, 500) : json({ id: '00000000-0000-4000-8000-000000000002' });
+  }
   if (url.includes('/auth/v1/admin/users/')) return json({ id: '00000000-0000-4000-8000-000000000002', email: 'victim@example.com', email_confirmed_at: state.confirmed });
   if (url.includes('/auth/v1/user')) return json({ id: 'auth-1', email: 'caller@example.com', user_metadata: { coupon_ai_consent: { granted: true, version: 'coupon-openai-v1', provider: 'openai', updatedAt: '2026-01-01' } } });
   if (url.includes('api.openai.com')) { models += 1; return json({ usage: { total_tokens: 5 }, choices: [{ message: { content: '{"coupons":[]}' } }] }); }
   if (url.includes('page.example.com')) { pages += 1; return new Response(url.includes('huge') ? 'x'.repeat(3_100_000) : '<p>hello</p>', { headers: { 'Content-Type': 'text/html' } }); }
   if (url.includes('/rest/v1/gpt_usage')) { usage.push(body); return json(null, 201); }
-  if (url.includes('api.brevo.com')) { mails.push(body); return json({ messageId: '1' }); }
+  if (url.includes('api.brevo.com')) { mails.push({ ...body, minted });  return json({ messageId: '1' }); }
   if (url.includes('/rest/v1/users')) {
     if (url.includes('caller@example.com')) return json({ id: 1, public_id: 'u1', email: 'caller@example.com', is_admin: state.admin, is_deleted: false, first_name: 'א' });
     if (url.includes('nobody@example.com')) return json([]);
@@ -49,7 +54,7 @@ const parse = await load('parse-coupon');
 
 const token = () => `x.${btoa(JSON.stringify({ aal: state.aal }))}.x`;
 const call = async (handler: any, body: unknown, signedIn = false) => {
-  mails = []; links = []; usage = []; pages = 0; models = 0;
+  mails = []; links = []; resets = []; usage = []; pages = 0; models = 0;
   const res = await handler(new Request('https://local.invalid/f', { method: 'POST', body: JSON.stringify(body), headers: signedIn ? { Authorization: `Bearer ${token()}` } : {} }));
   return { status: res.status, body: await res.json() };
 };
@@ -58,8 +63,19 @@ const options = { sanitizeOps: false, sanitizeResources: false };
 
 Deno.test('sign-up never passes on a password chosen before the address is proven', options, async () => {
   const result = await call(verification, { mode: 'signup', email: 'victim@example.com', password: 'attacker-pass-1' });
-  same([result.status, links.length, mails.length], [200, 1, 1], 'code sent');
+  same([result.status, links.length, mails.length], [200, 2, 1], 'code sent');
   if (JSON.stringify(links).includes('attacker-pass-1') || links[0].password.length < 32) throw Error('caller password reached Auth');
+});
+
+Deno.test('a password already waiting on the address is replaced before the code is sent', options, async () => {
+  for (const mode of ['signup', 'resend']) {
+    await call(verification, { mode, email: 'victim@example.com' });
+    same([resets.length, resets[0]?.password.length >= 32, mails.length, mails[0]?.minted], [1, true, 1, true], mode);
+  }
+  resetFails = true;
+  const failed = await call(verification, { mode: 'signup', email: 'victim@example.com' });
+  resetFails = false;
+  same([failed.status, mails.length], [502, 0], 'no code goes out when the old password survives');
 });
 
 Deno.test('resend only serves a sign-up that is waiting', options, async () => {
