@@ -6,6 +6,8 @@
  * a given path lights up, lives here rather than in either of them.
  */
 
+import { REFERRAL_PROGRAM_AVAILABLE } from "@/lib/referralAvailability";
+
 export type NavIconName =
   | "home"
   | "ticket"
@@ -44,16 +46,17 @@ export function buildNavItems({
   isAdmin: boolean;
   roomy?: boolean;
 }): NavItem[] {
+  const partners: NavItem = {
+    label: "שותפים",
+    path: isAdmin ? "/admin?tab=referrals" : "/invite",
+    icon: "handshake",
+    match: isAdmin ? ["/admin"] : ["/invite", "/referral-program"],
+  };
   const items: NavItem[] = [
     { label: "דשבורד", path: "/", icon: "home", match: [] },
     { label: "קופונים", path: "/coupons", icon: "ticket", match: ["/coupons", "/scanner"] },
     { label: "שיתופים", path: "/sharing", icon: "share", match: ["/sharing"], iconNudgeX: 2.5 },
-    {
-      label: "שותפים",
-      path: isAdmin ? "/admin?tab=referrals" : "/invite",
-      icon: "handshake",
-      match: isAdmin ? ["/admin"] : ["/invite", "/referral-program"],
-    },
+    ...(isAdmin || REFERRAL_PROGRAM_AVAILABLE ? [partners] : []),
     { label: "התראות", path: "/notifications", icon: "bell", match: ["/notifications"] },
     {
       label: "חשבון",

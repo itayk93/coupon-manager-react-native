@@ -87,6 +87,10 @@ describe("partner program", () => {
     platform.OS = os as string;
     vi.resetModules();
     expect((await import("./referralAvailability")).REFERRAL_PROGRAM_AVAILABLE).toBe(available);
+    const { buildNavItems } = await import("./navigation");
+    for (const roomy of [false, true]) {
+      expect(buildNavItems({ isAdmin: false, roomy }).some((item) => item.path === "/invite")).toBe(available);
+    }
     platform.OS = "ios";
   });
 
