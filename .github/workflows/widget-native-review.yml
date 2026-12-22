@@ -35,7 +35,7 @@ jobs:
         \ simctl launch \"$DEVICE\" example.synthetic.widgetreview\nCONTAINER=$(xcrun simctl get_app_container \"$DEVICE\" example.synthetic.widgetreview data)\nfor i in $(seq 1 30);\
         \ do\n  if [ -f \"$CONTAINER/Documents/large-purpose.png\" ]; then break; fi\n  sleep 1\ndone\ncp \"$CONTAINER/Documents/\"*.png native-review/\nxcrun simctl io \"$DEVICE\" screenshot\
         \ native-review/simulator-screen.png\ntest \"$(find native-review -name '*.png' | wc -l | tr -d ' ')\" = 13\n"
-    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       if: always()
       with:
         name: synthetic-native-widget-review
@@ -94,7 +94,7 @@ jobs:
         \ \"$GITHUB_WORKSPACE/native-container/ContainerReview.xcresult\" CODE_SIGNING_ALLOWED=NO > native-container/test.log 2>&1 || { tail -100 native-container/test.log; exit 1; }\n\
         xcrun simctl io \"$DEVICE\" screenshot native-container/actual-widget-home-screen.png\nxcrun xcresulttool export attachments --path native-container/ContainerReview.xcresult\
         \ --output-path native-container/attachments || true\n"
-    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       if: always()
       with:
         name: synthetic-widgetkit-container-review
