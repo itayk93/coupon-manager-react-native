@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { Button } from "@/components/ui/button";
-import { fonts, palette, radii } from "@/lib/theme";
+import { fonts, radii } from "@/lib/theme";
 import { notify } from "@/lib/notify";
 import { logActivity } from "@/lib/activityLog";
 import { takePendingPassword } from "@/lib/pendingPassword";

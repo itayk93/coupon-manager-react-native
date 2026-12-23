@@ -23,7 +23,7 @@ import { couponRouteId } from "@/lib/entityId";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { useContentStyle } from "@/hooks/useResponsive";
 import { ResponsiveGrid } from "@/components/layout/ResponsiveGrid";
-import { fonts, radii, shadows } from "@/lib/theme";
+import { fonts, radii } from "@/lib/theme";
 import { notify } from "@/lib/notify";
 import { formatIls } from "@/lib/formatIls";
 import { pickerCoupons } from "@/lib/couponPicker";

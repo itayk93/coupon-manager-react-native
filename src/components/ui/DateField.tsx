@@ -153,16 +153,6 @@ const styles = StyleSheet.create({
     textAlign: "right",
     writingDirection: "ltr",
   },
-  doneBtn: {
-    alignSelf: "flex-start",
-    paddingVertical: 6,
-    paddingHorizontal: 4,
-  },
-  doneText: {
-    fontFamily: fonts.bodyBold,
-    fontSize: 14,
-    fontWeight: "700",
-  },
   errorText: {
     fontSize: 12,
     marginTop: 4,

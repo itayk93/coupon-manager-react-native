@@ -1,10 +1,9 @@
 import React from "react";
 import { StyleSheet, Pressable, View } from 'react-native';
-import { Image } from "expo-image";
 import { usePathname, useRouter } from "expo-router";
 import { useContentStyle } from "@/hooks/useResponsive";
 import { useAppTheme } from "@/contexts/ThemeContext";
-import { fonts, radii } from "@/lib/theme";
+import { fonts } from "@/lib/theme";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { AppText as Text } from '@/components/AppText';
 
@@ -93,33 +92,6 @@ const styles = StyleSheet.create({
 });
 
 export const contentStyles = StyleSheet.create({
-  eyebrow: {
-    alignSelf: "flex-end",
-    borderRadius: radii.pill,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    marginBottom: 16,
-  },
-  eyebrowText: {
-    fontFamily: fonts.bodyBold,
-    fontSize: 13,
-    fontWeight: "700",
-  },
-  h1: {
-    fontFamily: fonts.display,
-    fontSize: 32,
-    fontWeight: "800",
-    letterSpacing: -0.6,
-    textAlign: "right",
-    marginBottom: 16,
-  },
-  lead: {
-    fontFamily: fonts.body,
-    fontSize: 16,
-    lineHeight: 28,
-    textAlign: "right",
-    marginBottom: 32,
-  },
   footer: {
     fontFamily: fonts.body,
     fontSize: 13,

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { useContentStyle } from "@/hooks/useResponsive";
-import { fonts, radii, shadows } from "@/lib/theme";
+import { fonts } from "@/lib/theme";
 import { notify } from "@/lib/notify";
 import { supabase } from "@/integrations/supabase/client";
 import { AppText as Text, AppTextInput as TextInput } from '@/components/AppText';

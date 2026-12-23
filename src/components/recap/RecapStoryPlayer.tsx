@@ -8,7 +8,6 @@ import * as Haptics from "expo-haptics";
 import Animated, {
   Easing,
   FadeIn,
-  FadeInDown,
   FadeInUp,
   ZoomIn,
   interpolate,
@@ -21,7 +20,7 @@ import Animated, {
 import { Award, Coins, Gift, Pause, Receipt, Share2, ShieldAlert, Sparkles, Star, TrendingUp, X } from "lucide-react-native";
 import { Kuponi } from "@/components/ui/Kuponi";
 import { IlsAmount } from "@/components/ui/IlsAmount";
-import type { RecapStory, ScenePalette, StoryScene } from "@/lib/recapStory";
+import type { RecapStory, StoryScene } from "@/lib/recapStory";
 import { sceneDurationMs } from "@/lib/recapStory";
 import { fonts } from "@/lib/theme";
 import { AppText as Text } from '@/components/AppText';
@@ -72,36 +71,6 @@ function hapticSelect() {
 }
 function hapticSuccess() {
   if (Platform.OS !== "web") void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-}
-
-/** Slowly drifting shapes that keep every scene alive between beats. */
-function Ambient({ palette, reducedMotion }: { palette: ScenePalette; reducedMotion: boolean }) {
-  const drift1 = useSharedValue(0);
-  const drift2 = useSharedValue(0);
-  const spin = useSharedValue(0);
-
-  useEffect(() => {
-    if (reducedMotion) return;
-    drift1.value = withRepeat(withTiming(1, { duration: 9000, easing: Easing.inOut(Easing.quad) }), -1, true);
-    drift2.value = withRepeat(withTiming(1, { duration: 11000, easing: Easing.inOut(Easing.quad) }), -1, true);
-    spin.value = withRepeat(withTiming(360, { duration: 40000, easing: Easing.linear }), -1, false);
-  }, [drift1, drift2, reducedMotion, spin]);
-
-  const s1 = useAnimatedStyle(() => ({
-    transform: [{ translateY: drift1.value * -10 }, { translateX: drift1.value * 6 }],
-  }));
-  const s2 = useAnimatedStyle(() => ({
-    transform: [{ translateY: drift2.value * 12 }, { translateX: drift2.value * -8 }],
-  }));
-  const s3 = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.value}deg` }] }));
-
-  return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Animated.View style={[styles.blob, styles.blobTop, { backgroundColor: palette.accent, opacity: 0.08 }, s1]} />
-      <Animated.View style={[styles.blob, styles.blobBottom, { backgroundColor: palette.accent, opacity: 0.06 }, s2]} />
-      <Animated.View style={[styles.ring, { borderColor: palette.accent, opacity: 0.12 }, s3]} />
-    </View>
-  );
 }
 
 /**
@@ -399,29 +368,6 @@ function CoinBurst({ reducedMotion }: { reducedMotion: boolean }) {
       {coins.map((c, i) => (
         <BurstCoin key={i} {...c} />
       ))}
-    </View>
-  );
-}
-
-function CoinRain({ active, reducedMotion }: { active: boolean; reducedMotion: boolean }) {
-  const drops = useMemo(() => Array.from({ length: 9 }, (_, i) => 8 + ((i * 19) % 84)), []);
-  return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      {drops.map((leftPct, i) => {
-        if (reducedMotion || !active) return null;
-        return (
-          <Animated.View
-            key={i}
-            entering={FadeInDown.delay(350 + i * 160).duration(900).withInitialValues({
-              transform: [{ translateY: -60 }],
-              opacity: 0,
-            })}
-            style={[styles.coinDrop, { left: `${leftPct}%` }]}
-          >
-            <Coins size={16 + (i % 3) * 4} color="#fde047" />
-          </Animated.View>
-        );
-      })}
     </View>
   );
 }
@@ -1029,9 +975,4 @@ const styles = StyleSheet.create({
   shareBtnText: { fontFamily: fonts.bodyBold, fontSize: 15, color: "#042f2e" },
   ghostBtn: { backgroundColor: "rgba(255,255,255,0.14)", paddingHorizontal: 18, paddingVertical: 10, borderRadius: 14 },
   ghostBtnText: { fontFamily: fonts.bodyBold, fontSize: 14, color: "#ffffff" },
-  blob: { position: "absolute", width: 210, height: 210, borderRadius: 105 },
-  blobTop: { top: -60, left: -50 },
-  blobBottom: { bottom: -70, right: -60 },
-  ring: { position: "absolute", top: "12%", right: "8%", width: 130, height: 130, borderRadius: 65, borderWidth: 2, borderStyle: "dashed" },
-  coinDrop: { position: "absolute", top: "16%" },
 });

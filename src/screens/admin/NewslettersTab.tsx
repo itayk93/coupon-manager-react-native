@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ActivityIndicator, Image, Linking, StyleSheet, Pressable, View } from 'react-native';
+import { Image, Linking, StyleSheet, Pressable, View } from 'react-native';
 import { FlashList } from "@shopify/flash-list";
 import { ExternalLink, Mail, Pencil, Plus, Trash2, Upload } from "lucide-react-native";
 import { Modal } from "@/components/ui/Modal";
@@ -214,7 +214,6 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
   addBtn: { marginBottom: 12 },
-  empty: { textAlign: "center", marginTop: 32, fontSize: 14 },
   card: {
     flexDirection: "row",
     alignItems: "center",

@@ -59,10 +59,6 @@ export function pickSixSevenCelebration(coupons: DecryptedCoupon[], state: Celeb
 /** Shekel savings worth a scene. */
 export const SAVINGS_STEPS = [1000, 5000, 10_000, 25_000, 50_000, 100_000];
 
-function startOfDay(date: Date): number {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-}
-
 function parseDateOnly(raw: string | null | undefined): Date | null {
   if (!raw) return null;
   const value = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? `${raw}T00:00:00` : raw;

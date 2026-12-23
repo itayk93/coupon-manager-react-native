@@ -1,4 +1,4 @@
-import { Platform, StyleSheet } from "react-native";
+import { Platform } from "react-native";
 
 /**
  * Design tokens from "Coupon Master - Redesign".

@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Header } from "@/components/ui/Header";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { useContentStyle } from "@/hooks/useResponsive";
-import { fonts, radii } from "@/lib/theme";
+import { fonts } from "@/lib/theme";
 import { AppText as Text } from '@/components/AppText';
 
 const SECTIONS = [

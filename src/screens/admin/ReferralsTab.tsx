@@ -10,7 +10,6 @@ import { Modal } from "@/components/ui/Modal";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { useManageUsers } from "@/hooks/useAdminManagement";
 import {
-  ReferralApplication,
   useReferralApplications,
   useReviewApplication,
 } from "@/hooks/useReferralApplication";
@@ -860,7 +859,6 @@ const styles = StyleSheet.create({
   },
   tabBtn: { flex: 1, paddingVertical: 10, alignItems: "center", borderRadius: 0 },
   tabBtnText: { fontFamily: fonts.bodyBold, fontSize: 14 },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
   muted: { fontFamily: fonts.body, fontSize: 14, textAlign: "center" },
 
   card: { borderRadius: radii.card, borderWidth: StyleSheet.hairlineWidth, padding: 16, gap: 6 },

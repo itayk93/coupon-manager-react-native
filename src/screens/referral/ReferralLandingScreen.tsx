@@ -6,7 +6,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { referralCodeFromPath } from "@/lib/referral";
 import { claimPendingReferral, savePendingReferral } from "@/lib/referralClaim";
-import { fonts } from "@/lib/theme";
 import { KuponiLoading } from "@/components/ui/KuponiLoading";
 
 /**
@@ -64,6 +63,4 @@ export function ReferralLandingScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 16, padding: 24 },
-  text: { fontFamily: fonts.body, fontSize: 16, textAlign: "center" },
 });

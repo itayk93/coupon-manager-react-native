@@ -31,7 +31,7 @@ import { getCompanyLogoSource } from "@/lib/companyLogos";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { useContentStyle, useResponsive } from "@/hooks/useResponsive";
-import { fonts, radii, shadows } from "@/lib/theme";
+import { fonts, radii } from "@/lib/theme";
 import { rowStart } from "@/lib/rtl";
 import { notify } from "@/lib/notify";
 import { AppText as Text, AppTextInput as TextInput } from '@/components/AppText';

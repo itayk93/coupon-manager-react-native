@@ -202,30 +202,6 @@ export function WidgetSettingsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  loadingContainer: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 32,
-    paddingBottom: 72,
-  },
-  loadingIcon: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 20,
-  },
-  loadingTitle: {
-    fontFamily: fonts.bodyBold,
-    fontSize: 17,
-    textAlign: "center",
-    marginTop: 16,
-  },
-  loadingDots: { flexDirection: "row", gap: 7, marginTop: 12 },
-  loadingDot: { width: 7, height: 7, borderRadius: 4 },
-  loadingSubtitle: { fontFamily: fonts.body, fontSize: 13, textAlign: "center", marginTop: 12 },
   content: { padding: 16, paddingBottom: 120, gap: 8 },
   intro: {
     flexDirection: "row-reverse",

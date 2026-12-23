@@ -276,7 +276,6 @@ function PreferenceRow({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  loader: { marginTop: 40 },
   centered: { flex: 1, alignItems: "center", justifyContent: "center", padding: 28, gap: 12 },
   content: { padding: 16, gap: 14 },
   intro: {

@@ -123,6 +123,18 @@ test.describe("Coupon Master E2E user flows", () => {
     await expect(unsaved).toBeVisible();
   });
 
+  test("a usage can be reported from the status list in statistics", async ({ page }) => {
+    const backend = await setupCouponBackend(page);
+    await signInViaUi(page);
+    await page.goto("/statistics");
+    await page.getByRole("button", { name: "פעילים", exact: true }).click();
+    await expect(page.getByText("קופונים פעילים")).toBeVisible();
+    await page.getByRole("dialog").getByText("BuyMe").first().click({ delay: 1500 });
+    await page.getByPlaceholder("0.00").fill("7");
+    await page.getByText("רשום שימוש ועדכן יתרה").click();
+    await expect.poll(() => backend.usageCalls.length).toBe(1);
+  });
+
   test("AI consent opt-in, revocation blocks parse-coupon, and failure keeps retry clean", async ({
     page,
   }) => {

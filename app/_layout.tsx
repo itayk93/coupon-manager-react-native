@@ -62,7 +62,7 @@ import {
 import { fonts, DESKTOP_FRAME_WIDTH, DESKTOP_WEB_MIN_WIDTH } from "@/lib/theme";
 import { rowStart } from "@/lib/rtl";
 import { peekSharedImport } from "coupon-widget";
-import { AppText as Text, AppTextInput as TextInput } from '@/components/AppText';
+import { AppText as Text } from '@/components/AppText';
 
 // Hebrew RTL must be enabled before the first layout pass, so this runs at
 // module scope rather than in an effect.

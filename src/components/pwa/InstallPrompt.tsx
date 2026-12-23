@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Image } from "expo-image";
-import { ChevronDown, Download, Share, TriangleAlert, X } from "lucide-react-native";
+import { ChevronDown, Download, Share, X } from "lucide-react-native";
 import { useSegments } from "expo-router";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { useAuth } from "@/contexts/AuthContext";

@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Header } from "@/components/ui/Header";
 import { Kuponi, type KuponiState } from "@/components/ui/Kuponi";
-import { SpeechBubble, SPEECH_TAIL_CLEARANCE, SPEECH_TAIL_DROP } from "@/components/ui/SpeechBubble";
+import { SpeechBubble, SPEECH_TAIL_CLEARANCE } from "@/components/ui/SpeechBubble";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { KuponiLoading } from "@/components/ui/KuponiLoading";
 import { CouponCard } from "@/components/coupons/CouponCard";

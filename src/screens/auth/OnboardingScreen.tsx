@@ -18,7 +18,7 @@ import { setOnboardingCompleted } from "@/lib/onboardingStatus";
 import { useCoupons } from "@/hooks/useCoupons";
 import { estimateAnnualSavings, saveOnboardingPrefs, type OnboardingGoal, type OnboardingVolume } from "@/lib/onboardingPrefs";
 import { CountUp } from "@/components/onboarding/Celebration";
-import { KuponiScene, type KuponiState } from "@/components/ui/Kuponi";
+import { KuponiScene } from "@/components/ui/Kuponi";
 import { SpeechBubble } from "@/components/ui/SpeechBubble";
 
 /** He names himself once, on the first screen, and never again. */
@@ -354,5 +354,4 @@ const styles = StyleSheet.create({
   field: { gap: 6 }, fieldLabel: { fontFamily: fonts.bodyBold, fontSize: 14, color: "#263246", textAlign: "right", writingDirection: "rtl" }, fieldInput: { minHeight: 50, borderRadius: 10, borderWidth: 1, borderColor: "#CAD6E8", backgroundColor: "#F9FBFD", paddingHorizontal: 14, color: "#172033", textAlign: "right", writingDirection: "rtl", fontFamily: fonts.body, fontSize: 15 },
   primaryButton: { minHeight: 54, borderRadius: 12, backgroundColor: palette.primary, flexDirection: "row-reverse", gap: 8, alignItems: "center", justifyContent: "center" }, primaryButtonDisabled: { opacity: 0.42 }, primaryButtonText: { fontFamily: fonts.bodyBold, color: "#fff", fontSize: 16 }, pressed: { opacity: 0.82 },
   couponSummary: { minHeight: 76, padding: 14, borderRadius: 10, backgroundColor: "#F5F8FF", flexDirection: "row-reverse", gap: 12, alignItems: "center", borderWidth: 1, borderColor: "#DCE7FA" }, check: { width: 34, height: 34, borderRadius: 17, backgroundColor: "#28A071", alignItems: "center", justifyContent: "center" }, summaryCopy: { flex: 1 }, company: { fontFamily: fonts.bodyBold, fontSize: 17, color: "#172033", textAlign: "right", writingDirection: "rtl" }, details: { fontFamily: fonts.body, fontSize: 13, lineHeight: 20, color: "#5F6B7C", textAlign: "right", writingDirection: "rtl", marginTop: 2 }, missingText: { fontFamily: fonts.bodyBold, color: "#B54708", textAlign: "right", writingDirection: "rtl" },
-  characterScene: { width: "100%", height: "100%", position: "relative", overflow: "hidden" }, sceneBase: { position: "absolute", width: "68%", height: "90%", left: "16%", top: "5%" }, sceneCharacter: { position: "absolute", width: "32%", height: "58%", bottom: "1%" }, sceneBlue: { left: "0%" }, sceneMint: { right: "0%" },
 });

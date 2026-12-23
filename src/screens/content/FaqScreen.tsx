@@ -1,12 +1,11 @@
 import React, { useState } from "react";
 import { View, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
-import { ChevronDown, ChevronUp, HelpCircle } from "lucide-react-native";
+import { ChevronDown, ChevronUp } from "lucide-react-native";
 import { ContentHeader, contentStyles } from "@/components/layout/ContentHeader";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { useContentStyle } from "@/hooks/useResponsive";
-import { fonts, radii, shadows } from "@/lib/theme";
+import { fonts, shadows } from "@/lib/theme";
 import { AppText as Text } from '@/components/AppText';
 
 const FAQ_ITEMS = [
@@ -29,7 +28,6 @@ const FAQ_ITEMS = [
 ];
 
 export function FaqScreen() {
-  const router = useRouter();
   const { theme } = useAppTheme();
   const contentStyle = useContentStyle("reading");
   const [expandedIdx, setExpandedIdx] = useState<number | null>(0);

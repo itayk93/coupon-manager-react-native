@@ -5,7 +5,6 @@ import * as Location from "expo-location";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import {
-  User,
   Shield,
   Bell,
   HelpCircle,
@@ -13,7 +12,6 @@ import {
   AlertCircle,
   LogOut,
   ChevronLeft,
-  Settings as SettingsIcon,
   Lock,
   Share2,
   ShieldCheck,
@@ -34,7 +32,7 @@ import { useBiometricAuth } from "@/hooks/useBiometricAuth";
 import { useExportAccount, useDeleteAccount } from "@/hooks/useConsent";
 import { useMyReferralStatus } from "@/hooks/useReferral";
 import { REFERRAL_PROGRAM_AVAILABLE } from "@/lib/referralAvailability";
-import { fonts, radii, shadows } from "@/lib/theme";
+import { fonts, radii } from "@/lib/theme";
 import { rowEnd, rowStart } from "@/lib/rtl";
 import { AppSwitch } from "@/components/ui/AppSwitch";
 import { notify } from "@/lib/notify";
@@ -618,21 +616,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bodyBold,
     fontSize: 11,
     fontWeight: "700",
-  },
-  avatarCircle: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarLetter: {
-    fontFamily: fonts.display,
-    fontSize: 22,
-    fontWeight: "700",
-  },
-  avatarLetterOnBrand: {
-    color: "#ffffff",
   },
   section: {
     marginBottom: 20,

@@ -466,7 +466,6 @@ export function NotificationSettingsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  loader: { marginTop: 40 },
   content: { padding: 16, paddingBottom: 120, gap: 12 },
   group: {
     borderRadius: radii.cardLg,
@@ -587,11 +586,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  check: {
-    color: "#ffffff",
-    fontSize: 14,
-    fontWeight: "800",
-  },
   windowText: {
     fontFamily: fonts.body,
     fontSize: 14,
@@ -649,10 +643,6 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     textAlign: "right",
     writingDirection: "rtl",
-  },
-  helpClose: {
-    fontSize: 18,
-    fontWeight: "700",
   },
   helpSample: {
     fontFamily: fonts.body,

@@ -14,7 +14,6 @@ import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { useResponsive } from "@/hooks/useResponsive";
 import { fonts, radii } from "@/lib/theme";
 import { rowStart } from "@/lib/rtl";
-import { notify } from "@/lib/notify";
 import { useHoldAction } from "@/hooks/useHoldAction";
 import { QuickUsageModal } from "@/components/dashboard/QuickUsageModal";
 import { CouponCodeBox } from "@/components/coupons/CouponCodeBox";

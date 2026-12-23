@@ -1,6 +1,5 @@
 import { loadCouponLedgerBalances } from "@/lib/loadCouponLedgerBalances";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Coupon } from "@/integrations/supabase";
 import { matchCompanyName } from "@/lib/companyMatch";
 import { useAuth } from "@/contexts/AuthContext";
 import { notify } from "@/lib/notify";

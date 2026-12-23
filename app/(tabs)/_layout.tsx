@@ -1,4 +1,4 @@
-import { Platform, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Tabs } from "expo-router/js-tabs";
 import { BarChart3, Home, Share2, Ticket, User } from "lucide-react-native";
 import { useAppTheme } from "@/contexts/ThemeContext";

@@ -123,10 +123,21 @@ export function StatusDrilldownModal({
                 router.push(`/coupons/${couponRouteId(coupon)}`);
               }}
               onReportUsage={() => setUsageCoupon(coupon)}
+              onEdit={() => {
+                onClose();
+                router.push({ pathname: "/coupons/edit", params: { couponId: couponRouteId(coupon) } });
+              }}
             />
           ))
         )}
       </View>
+
+      <QuickUsageModal
+        visible={Boolean(usageCoupon)}
+        onClose={() => setUsageCoupon(null)}
+        coupons={coupons}
+        preselectedCoupon={usageCoupon}
+      />
     </Modal>
   );
 }

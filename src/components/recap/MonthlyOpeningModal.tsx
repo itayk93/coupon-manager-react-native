@@ -7,7 +7,7 @@ import { KuponiLoading } from "@/components/ui/KuponiLoading";
 import { useCoupons } from "@/hooks/useCoupons";
 import { useWrappedYear } from "@/hooks/useCouponUsage";
 import { wrappedYearScenes } from "@/lib/wrappedRecap";
-import { buildMonthlyStory, buildYearlyStory } from "@/lib/recapStory";
+import { buildYearlyStory } from "@/lib/recapStory";
 import type { MonthlyRecap } from "@/lib/monthlyRecap";
 import type { YearlyRecap } from "@/lib/yearlyRecap";
 

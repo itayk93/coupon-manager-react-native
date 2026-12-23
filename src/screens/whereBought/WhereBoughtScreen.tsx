@@ -1115,9 +1115,6 @@ const S = StyleSheet.create({
   loading: { padding: 16, fontSize: 13, color: "#8b929d", textAlign: "right" },
   error: { padding: 16, fontSize: 13, color: "#b91c1c", textAlign: "right" },
   errorDetail: { color: "#b91c1c" },
-  empty: { paddingHorizontal: 16, paddingVertical: 24, alignItems: "center" },
-  emptyTitle: { fontSize: 15, fontWeight: "600", color: "#2b3140", marginBottom: 6 },
-  emptyBody: { fontSize: 13, lineHeight: 21, color: "#6d7481", textAlign: "center" },
 
   detail: {
     position: "absolute",

@@ -1,7 +1,7 @@
 import { couponLink } from "@/lib/couponLink";
 import { SavedFeedback } from "@/components/ui/SavedFeedback";
 import { useNativeDriver } from "@/lib/animation";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import { Animated, Easing, View, StyleSheet, ScrollView, Pressable, Image, Linking, Platform } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
@@ -42,7 +42,7 @@ import {
   useUpdateCoupon,
   DecryptedCoupon,
 } from "@/hooks/useCoupons";
-import { useCouponTags, useSetCouponTags } from "@/hooks/useTags";
+import { useCouponTags } from "@/hooks/useTags";
 import { useCouponViewTracking } from "@/hooks/useCouponViewTracking";
 import {
   useCouponUsageHistory,
@@ -70,7 +70,6 @@ import { redemptionCelebration } from "@/lib/celebrationTrigger";
 import { useRecordManualSale } from "@/hooks/useCouponSales";
 import { useCouponMerchantDirectory } from "@/hooks/useCouponMerchantSearch";
 import { useAuth } from "@/contexts/AuthContext";
-import { Kuponi } from "@/components/ui/Kuponi";
 import { MascotAnimation } from "@/components/ui/MascotAnimation";
 import { AppText as Text } from '@/components/AppText';
 
@@ -1120,11 +1119,6 @@ export function CouponDetailScreen({ couponId: pinned, embedded = false, onDismi
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-  },
-  loadingContainer: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
   },
   container: {
     flex: 1,
