@@ -28,11 +28,11 @@ import { AppText as Text } from '@/components/AppText';
 
 /** AI-generated celebration art (ChatGPT, on-model from the approved reference):
  *  the hero scene's centerpiece. Quiet months keep the live mascot loop. */
-const HERO_ART = require("../../../assets/recap/kuponi-coin-celebration.png");
+const HERO_ART = require("../../../assets/recap/kuponi-coin-celebration.webp");
 /** Same session, same character: the trophy lift for winning beats. */
-const TROPHY_ART = require("../../../assets/recap/kuponi-trophy.png");
+const TROPHY_ART = require("../../../assets/recap/kuponi-trophy.webp");
 /** And the confetti wave that closes the story. */
-const CLOSING_ART = require("../../../assets/recap/kuponi-confetti-wave.png");
+const CLOSING_ART = require("../../../assets/recap/kuponi-confetti-wave.webp");
 /** The hero centerpiece as a looping video: generated with Google's Omni
  *  (Flow) from the shipped hero art, mirrored into a seamless 8s boomerang,
  *  compressed to ~1MB. Live text stays on top; reduced motion keeps the
@@ -155,7 +155,7 @@ function BurstCoin({ leftPct, delay, durationMs, size, drift }: { leftPct: numbe
 }
 
 /** Soft sunburst rays, drawn once as a white asset and tinted per scene. */
-const RAYS_ART = require("../../../assets/recap/rays.png");
+const RAYS_ART = require("../../../assets/recap/rays.webp");
 
 /** Edge positions for backdrop ornaments, kept clear of the centered content. */
 const ORNAMENT_SPOTS = [

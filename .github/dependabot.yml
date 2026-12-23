@@ -4,6 +4,9 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    # No routine version PRs: their lockfiles break the build, and native packages
+    # have to move together with Expo. Security alerts and fixes are unaffected.
+    open-pull-requests-limit: 0
     ignore:
       - dependency-name: "react-native"
         versions: [">=0.87.0"]

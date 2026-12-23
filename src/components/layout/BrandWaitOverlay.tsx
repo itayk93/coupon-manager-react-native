@@ -27,12 +27,12 @@ import { useNativeDriver } from "@/lib/animation";
  */
 
 // On web this is the file the launch screen already painted, so it is in the
-// browser's cache and costs nothing; the master it is drawn from is 685KB, and
+// browser's cache and costs nothing; the master it is drawn from is 161KB, and
 // no web page should pay that to say "one moment".
 const WORDMARK =
   Platform.OS === "web"
     ? { uri: "/splash/wordmark.png" }
-    : require("../../../assets/branding/kuponi-wordmark/color-stacked.png");
+    : require("../../../assets/branding/kuponi-wordmark/color-stacked.webp");
 
 const TINT = "#e8f2fd";
 const LOGO = 240; // Points. `app.json` -> expo-splash-screen -> imageWidth.
