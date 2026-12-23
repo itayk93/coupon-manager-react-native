@@ -14,6 +14,7 @@ type Row = Record<string, any>;
 const authId = (id: number | string) => `00000000-0000-4000-8000-00000000000${id}`;
 const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
 const israelDate = (days: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date(Date.now() + days * 86_400_000));
+const PURCHASE = '00000000-0000-4000-8000-000000000001', PURCHASE_2 = '00000000-0000-4000-8000-000000000002';
 const consent = { granted: true, version: 'coupon-openai-v1', provider: 'openai', updatedAt: '2026-01-01' };
 const coupon = (id: number, user_id: number, extra: Row = {}): Row => ({
   id, user_id, public_id: `cpn_${String(id).padStart(20, '0')}`, company: `חברה ${id}`, code: `CODE-${id}`, description: `NOTE-${id}`,
@@ -29,14 +30,14 @@ const fresh = (): Record<string, Row[]> => ({
   coupon_shares: [],
   coupon_usage: [{ id: 1, coupon_id: 11, used_amount: 5, place_name: 'PLACE-1' }, { id: 2, coupon_id: 21, used_amount: 5, place_name: 'PLACE-2' }],
   coupon_transaction: [{ id: 1, coupon_id: 21, usage_amount: 5, location: 'PLACE-2' }],
-  coupon_purchases: [{ id: 'purchase-2', user_id: 2, receipt: { place_name: 'PLACE-2' } }],
+  coupon_purchases: [{ id: PURCHASE_2, user_id: 2, receipt: { place_name: 'PLACE-2' } }],
   coupon_sales: [{ id: 2, seller_user_id: 2, company_snapshot: 'SALE-2', created_at: '2026-01-01' }],
   coupon_tags: [{ coupon_id: 21, tag: { id: 1, name: 'TAG-2' } }],
   notifications: [{ id: 2, user_id: 2, title: 'NOTICE-2', hide_from_view: false, timestamp: '2026-01-01' }],
   notification_preferences: [{ user_id: 2, email: false, push: false, in_app: true, quiet_until: '00:00', timezone: 'Asia/Jerusalem', windows: [77] }],
   referral_codes: [{ user_id: 2, code: 'REFER-2', revoked_at: null }],
   agent_actions: [{ id: 'action-2', user_id: 2, connection_id: 'connection-2', action: 'wallet.create', state: 'pending' }],
-  gpt_usage: [], agent_audit: [], coupon_alerts: [], notification_events: [], push_subscriptions: [],
+  coupon_merchant_search_cache: [], gpt_usage: [], agent_audit: [], coupon_alerts: [], notification_events: [], push_subscriptions: [],
 });
 let tables = fresh();
 let models: Row[] = [];
@@ -119,7 +120,7 @@ test('an agent reads the account it was connected to', async () => {
   assert(JSON.stringify(usage.body).includes('PLACE-1'), 'own usage');
 
   for (const [operation, input] of [
-    ['wallet.get', { id: 21 }], ['usage.history', { couponId: 21 }], ['tags.list', { couponId: 21 }], ['purchases.get', { purchase_id: 'purchase-2' }],
+    ['wallet.get', { id: 21 }], ['usage.history', { couponId: 21 }], ['tags.list', { couponId: 21 }], ['purchases.get', { purchase_id: PURCHASE_2 }],
   ] as const) {
     const other = await agent({ mode: 'read', operation, input });
     assert(other.status === 400 && other.body.error && !JSON.stringify(other.body).includes('-2'), `${operation} ${JSON.stringify(other)}`);
@@ -134,6 +135,44 @@ test('an agent reads the account it was connected to', async () => {
     assert(!/(CODE|NOTE)-21|(PLACE|SALE|TAG|NOTICE|REFER|NAME)-2|\[77\]/.test(text), `${operation} ${text}`);
   }
   assert((await agent({ mode: 'status', action_id: 'action-2' })).status === 400, 'a proposal belongs to its own connection');
+});
+
+test('an agent gets places and shared coupons only as far as it was allowed', async () => {
+  tables.coupon_purchases.push({ id: PURCHASE, user_id: 1, receipt: { total: 5, place_name: 'PLACE-1', items: [{ coupon_id: 11, amount: 5 }] } });
+  tables.coupon_shares = [share(1, 21, 2, 1, 'accepted')];
+  const read = async (operation: string, input: Row = {}) => {
+    const result = await agent({ mode: 'read', operation, input });
+    assert(result.status === 200, `${operation} ${JSON.stringify(result)}`);
+    return JSON.stringify(result.body);
+  };
+  assert((await read('purchases.get', { purchase_id: PURCHASE })).includes('PLACE-1'), 'place with the places permission');
+  const received = await read('sharing.received');
+  assert(received.includes('חברה 21') && !/CODE-21|NOTE-21|user2@/.test(received), received);
+  const all = scopes;
+  scopes = ['wallet.read', 'secrets.read'];
+  try {
+    const usage = await read('usage.history', { couponId: 11 });
+    assert(usage.includes('"used_amount":5') && !usage.includes('PLACE-1'), usage);
+    const purchase = await read('purchases.get', { purchase_id: PURCHASE });
+    assert(purchase.includes('"total":5') && !purchase.includes('PLACE-1'), purchase);
+  } finally { scopes = all; }
+});
+
+test('an invitation is worded without the model', async () => {
+  const { phrase } = await import('../../functions/_shared/notificationVoice.ts');
+  const { createServiceClient } = await import('../../functions/_shared/push.ts');
+  const options = { supabase: createServiceClient(), userId: 1 };
+  const invitation = await phrase('share_received', { fromName: 'NAME-2', company: 'Wolt' }, options);
+  assert(models.length === 0 && JSON.stringify(invitation).includes('NAME-2'), JSON.stringify(invitation));
+  await phrase('idle_money', { amount: 100, count: 1 }, options);
+  assert(models.length === 1, 'other kinds are still worded by the model');
+});
+
+test('merchant search sends the coupon without codes or links', async () => {
+  tables.coupon = [coupon(11, 1, { company: 'Shop AB12CD34', source: 'https://shop.example/v/ZX98YW76', description: null })];
+  await as(1, merchants, { query: 'סופר' });
+  const sent = JSON.stringify(models);
+  assert(models.length === 1 && sent.includes('Shop') && !/AB12CD34|ZX98YW76/.test(sent), sent);
 });
 
 test('simultaneous readings each return to the account that asked', async () => {
@@ -152,6 +191,7 @@ test('simultaneous readings each return to the account that asked', async () => 
     const second = await as(2, handler, input(2));
     release();
     const mine = await first;
+    assert(models.some((sent) => JSON.stringify(sent.messages).includes('<untrusted>\\nTEXT-1\\n</untrusted>')), 'pasted text is marked as data');
     assert(mine.status === 200 && JSON.stringify(mine.body).includes('CODE-1') && !JSON.stringify(mine.body).includes('-2'), JSON.stringify(mine));
     assert(second.status === 200 && JSON.stringify(second.body).includes('CODE-2') && !JSON.stringify(second.body).includes('-1'), JSON.stringify(second));
     assert(tables.gpt_usage.map((row) => row.user_id).sort().join() === '1,2', 'each account is charged for its own reading');

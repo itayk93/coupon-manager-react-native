@@ -87,6 +87,42 @@ test.describe("Coupon Master E2E user flows", () => {
     );
   });
 
+  test("saving an edit closes the form, and leaving after a failed save still asks", async ({ page }) => {
+    const backend = await setupCouponBackend(page);
+    await signInViaUi(page);
+    const coupon = backend.coupons.find((c) => c.code === "E2E-SH-2002")!;
+    const unsaved = page.getByText("יש שינויים שלא נשמרו");
+    const openEdit = async () => {
+      await page.goto(`/coupons/${coupon.public_id}`);
+      await expect(page.getByText("E2E-SH-2002").first()).toBeVisible();
+      await page.getByRole("button", { name: "עריכת הקופון" }).click();
+      await expect(page).toHaveURL(/coupons\/edit/);
+    };
+
+    await openEdit();
+    await page.getByPlaceholder("0.00").first().fill("221");
+    await page.getByText("שמור שינויים").click();
+    await expect(page).toHaveURL(new RegExp(`/coupons/${coupon.public_id}`));
+    expect(backend.coupons.find((c) => c.id === coupon.id)?.value).toBe(221);
+    await expect(unsaved).toHaveCount(0);
+
+    await openEdit();
+    await page.getByPlaceholder("0.00").first().fill("222");
+    // The server refuses the save. A dropped connection is different: that edit is kept on the phone.
+    let refused = 0;
+    await page.route("**/functions/v1/coupon-vault", async (route) => {
+      if (route.request().postDataJSON()?.action !== "update") return route.fallback();
+      refused += 1;
+      await route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "INTERNAL_ERROR" }) });
+    });
+    await page.getByText("שמור שינויים").click();
+    await expect.poll(() => refused).toBeGreaterThan(0);
+    await expect(page.getByText("שגיאה בשמירת הקופון").first()).toBeVisible();
+    await expect(page).toHaveURL(/coupons\/edit/);
+    await page.goBack();
+    await expect(unsaved).toBeVisible();
+  });
+
   test("AI consent opt-in, revocation blocks parse-coupon, and failure keeps retry clean", async ({
     page,
   }) => {

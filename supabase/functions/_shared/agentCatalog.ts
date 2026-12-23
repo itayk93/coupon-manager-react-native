@@ -13,7 +13,7 @@ export const AGENT_OPERATIONS: Record<string, Operation> = {
  'wallet.destroy': {scope:'wallet.delete',vault:'hard_delete',required:['ids'],description:'Permanently delete own coupons already in trash.'},
  'sales.list': {scope:'wallet.read',read:true,vault:'list_sales',description:'Own sales.'},
  'sales.record': {scope:'sales.write',vault:'record_manual_sale',required:['couponId','sale'],description:'Record sale using the existing domain validation.'},
- 'sharing.received': {scope:'wallet.read',read:true,vault:'shared_with_me',description:'Shares received by this account; no coupon secrets without permission.'},
+ 'sharing.received': {scope:'wallet.read',read:true,vault:'shared_with_me',description:'Shares received by this account. Codes, descriptions and the sender address stay in the app.'},
  'sharing.sent': {scope:'wallet.read',read:true,vault:'my_shares',description:'Shares sent by this account.'},
  'sharing.create': {scope:'sharing.write',vault:'create_share',required:['couponId','recipientEmail','shareType'],description:'Share an owned coupon with an explicitly selected recipient.'},
  'sharing.link': {scope:'sharing.write',vault:'create_share_link',required:['couponId','shareType'],description:'Create a one-day coupon share link. May disclose a coupon code to its recipient.'},
@@ -29,8 +29,8 @@ export const AGENT_OPERATIONS: Record<string, Operation> = {
  'tags.list': {scope:'wallet.read',read:true,required:['couponId'],description:'Tags attached to an owned coupon.'},
  'tags.set': {scope:'wallet.write',required:['couponId','names'],description:'Replace tags on an owned coupon using existing transactional RPC.'},
  'usage.delete': {scope:'usage.write',required:['couponId','source','recordId'],description:'Delete an owned coupon ledger record and recalculate through the domain RPC.'},
- 'usage.history': {scope:'wallet.read',read:true,required:['couponId'],description:'Owned coupon usage and transaction history, complete paginated ledger.'},
- 'purchases.get': {scope:'wallet.read',read:true,required:['purchase_id'],description:'Own explicit purchase receipt, all included coupons.'},
+ 'usage.history': {scope:'wallet.read',read:true,required:['couponId'],description:'Owned coupon usage and transaction history, complete paginated ledger. Places are included only with locations.read.'},
+ 'purchases.get': {scope:'wallet.read',read:true,required:['purchase_id'],description:'Own explicit purchase receipt, all included coupons. The place is included only with locations.read.'},
  'notifications.list': {scope:'wallet.read',read:true,description:'Most recent 50 visible notifications in the owner account.'},
  'notifications.view': {scope:'notifications.write',required:['id'],description:'Mark one owned notification viewed.'},
  'notifications.hide': {scope:'notifications.write',required:['id'],description:'Hide one owned notification without deleting history.'},
@@ -48,6 +48,13 @@ export const SECRET_FIELDS = new Set(['code','description','cvv','card_exp','buy
 export function redactAgentResult(value: unknown, allowSecrets: boolean): unknown {
  if (Array.isArray(value)) return value.map(v=>redactAgentResult(v,allowSecrets));
  if (value && typeof value==='object') return Object.fromEntries(Object.entries(value).filter(([key])=>allowSecrets||!SECRET_FIELDS.has(key)).map(([key,v])=>[key,redactAgentResult(!allowSecrets&&(key==='shared_with'||key==='shared_by')&&v&&typeof v==='object'?{...v,email:undefined}:v,allowSecrets)]));
+ return value;
+}
+const PLACE_FIELDS=new Set(['place_name','place_address','place_id','latitude','longitude','location']);
+/** Where a purchase was made is its own permission, whichever operation returns it. */
+export function withoutPlaces(value:unknown):unknown{
+ if(Array.isArray(value))return value.map(withoutPlaces);
+ if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).filter(([key])=>!PLACE_FIELDS.has(key)).map(([key,v])=>[key,withoutPlaces(v)]));
  return value;
 }
 export function missingAgentFields(operation:string,input:Record<string,unknown>):string[] {

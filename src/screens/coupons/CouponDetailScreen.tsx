@@ -432,6 +432,8 @@ export function CouponDetailScreen({ couponId: pinned, embedded = false, onDismi
               <Pressable
                 onPress={() => router.push({ pathname: "/coupons/edit", params: { couponId: coupon.public_id } })}
                 style={[styles.headerIconBtn, { backgroundColor: theme.surfaceAlt }]}
+                accessibilityRole="button"
+                accessibilityLabel="עריכת הקופון"
               >
                 <Edit3 size={18} color={theme.text} />
               </Pressable>
@@ -439,6 +441,8 @@ export function CouponDetailScreen({ couponId: pinned, embedded = false, onDismi
               <Pressable
                 onPress={handleDelete}
                 style={[styles.headerIconBtn, { backgroundColor: "rgba(239, 68, 68, 0.15)" }]}
+                accessibilityRole="button"
+                accessibilityLabel="מחיקת הקופון"
               >
                 <Trash2 size={18} color={theme.danger} />
               </Pressable>

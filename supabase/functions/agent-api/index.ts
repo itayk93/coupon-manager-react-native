@@ -2,7 +2,7 @@ import {oauthBase} from '../_shared/agentOAuth.ts';
 import {agentAccessDisabled,pageAgentResult} from '../_shared/agentLimits.ts';
 import {validateAgentInput} from '../_shared/agentInput.ts';
 import { agentDb,executeAgentOperation } from '../_shared/agentDomain.ts';
-import { AGENT_OPERATIONS,missingAgentFields,redactAgentResult } from '../_shared/agentCatalog.ts';
+import { AGENT_OPERATIONS,missingAgentFields,redactAgentResult,withoutPlaces } from '../_shared/agentCatalog.ts';
 import { encryptCouponValue,decryptCouponValue } from '../_shared/encryption.ts';
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST,OPTIONS','Access-Control-Allow-Headers':'authorization,content-type,apikey,mcp-protocol-version','Access-Control-Expose-Headers':'WWW-Authenticate','X-Content-Type-Options':'nosniff',...(status===401?{'WWW-Authenticate':`Bearer resource_metadata="${oauthBase()}/resource", scope="wallet.read"`}:{}),...(status===403?{'WWW-Authenticate':`Bearer error="insufficient_scope", scope="${String(typeof (body as any)?.error==='string'?(body as any).error:(body as any)?.error?.message||'').replace('SCOPE_REQUIRED:','').replace(/[^a-z._ ]/g,'')||'wallet.read'}", resource_metadata="${oauthBase()}/resource"`}:{})}});
 export async function hashAgentToken(token:string){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token)))].map(b=>b.toString(16).padStart(2,'0')).join('');}
@@ -43,9 +43,12 @@ Deno.serve(async req=>{
   if(missing.length)return reply({state:'needs_input',operation:body.operation,missing,questions:missing.map(field=>({field,question:`Please provide ${field}. Do not guess a branch, address, recipient or amount.`})),continuation:{mode:body.mode,operation:body.operation,input,idempotency_key:body.idempotency_key},saved:false});
   validateAgentInput(body.operation,input);
   if(body.mode==='read'&&op.read){
-   const result=await executeAgentOperation(req,body.operation,input,{...owner,ai_consent:false});
+   const found=await executeAgentOperation(req,body.operation,input,{...owner,ai_consent:false});
+   const result=['usage.history','purchases.get'].includes(body.operation)&&!connection.scopes.includes('locations.read')?withoutPlaces(found):found;
+   // A coupon someone else shared was shared with a person, not with their agent.
+   const secrets=connection.scopes.includes('secrets.read')&&body.operation!=='sharing.received';
    await db.from('agent_audit').insert({user_id:owner.id,connection_id:connection.id,operation:body.operation,outcome:'read'});
-   return reply(pageAgentResult(redactAgentResult(result,connection.scopes.includes('secrets.read')),body.limit,body.offset));
+   return reply(pageAgentResult(redactAgentResult(result,secrets),body.limit,body.offset));
   }
   if(body.mode!=='prepare'||op.read)throw Error('INVALID_MODE');
   if(typeof body.idempotency_key!=='string'||body.idempotency_key.length<8||body.idempotency_key.length>128)throw Error('IDEMPOTENCY_KEY_REQUIRED');

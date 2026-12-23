@@ -44,16 +44,16 @@ const SYSTEM_PROMPT = `אתה כותב את ההתראות של "קופון מא
 החזר JSON בלבד: {"title": "...", "body": "..."}`;
 
 /** Kinds sent exactly as the catalogue writes them. */
-const FIXED_WORDING: ReadonlySet<NotificationTypeId> = new Set<NotificationTypeId>(['usage_detected','usage_recorded','purchase_recorded','multipass_summary']);
+const FIXED_WORDING: ReadonlySet<NotificationTypeId> = new Set<NotificationTypeId>(['usage_detected','usage_recorded','purchase_recorded','multipass_summary','share_received']);
 
 /** What the model may say about each kind, in a line it cannot contradict. */
-const INTENT: Record<NotificationTypeId, string> = {
+const INTENT: Partial<Record<NotificationTypeId, string>> = {
   multipass_summary: 'סיכום הבדיקה היומית, ניסוח קבוע ללא AI.',
   purchase_recorded: 'תיעוד רכישה מפורשת אחת, בניסוח קבוע ללא AI.',
   expiry: 'קופון עומד לפוג בקרוב. התזכורת דחופה אבל לא מלחיצה — יש עוד זמן לפעול.',
   monthly_summary: 'סיכום החודש שעבר. גאווה שקטה, בלי חגיגיות מוגזמת.',
   idle_money: 'יש כסף בארנק שלא נגעו בו הרבה זמן. תזכורת עדינה, בלי נזיפה.',
-  share_received: 'מישהו הזמין את המשתמש לאשר שיתוף קופון. אין גישה לקופון לפני האישור.',
+  share_received: 'הזמנה לשיתוף קופון, ניסוח קבוע ללא AI.',
   balance_updated: 'בדקנו יתרה עבור המשתמש והיא השתנתה. ענייני ומועיל — האפליקציה עבדה ברקע.',
   usage_recorded: 'רישום שימוש בקופון, ניסוח קבוע ללא AI.',
   coupon_finished: 'המשתמש סיים לנצל קופון עד הסוף. רגע קטן של סיפוק. אם יש value, paid ו-saved, הסבר את החשבון במשפט אחד: שווי הקופון, כמה שולם, וכמה נחסך.',
@@ -78,7 +78,7 @@ export async function phrase(
 ): Promise<NotificationCopy> {
   const written = copyFor(type, payload);
   // Kinds whose wording was chosen by hand are never rewritten.
-  if (FIXED_WORDING.has(type)) return written;
+  if (FIXED_WORDING.has(type) || !INTENT[type]) return written;
   if (!await backgroundAiAllowed(options.supabase, options.userId)) return written;
   const apiKey = Deno.env.get('OPENAI_API_KEY_V2') || Deno.env.get('OPENAI_API_KEY');
   if (!apiKey) return written;

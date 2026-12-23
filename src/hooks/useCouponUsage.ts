@@ -515,7 +515,7 @@ export function useRecordUsage() {
       }
       logActivity("record_coupon_usage", {
         couponId: variables.couponId,
-        metadata: { amount: variables.usedAmount, fully_used: data.fullyUsed },
+        metadata: { fully_used: data.fullyUsed },
       });
       notifyEvent("usage_recorded", {
         couponId: variables.couponId, importKey: variables.importKey, fullyUsed: data.fullyUsed,

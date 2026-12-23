@@ -32,6 +32,8 @@ export type UseCouponFormArgs = {
   allowEmptyCode?: boolean;
   /** Set while a multi-coupon import still has coupons left to review. */
   onSavedGoToNext?: () => void;
+  /** The coupon is stored and the form is about to close. */
+  onSaved?: () => void;
 };
 
 const NO_TAGS: { name: string }[] = [];
@@ -58,6 +60,7 @@ export function useCouponForm({
   returnAfterSave = false,
   allowEmptyCode = false,
   onSavedGoToNext,
+  onSaved,
 }: UseCouponFormArgs) {
   const router = useRouter();
   const isEditing = existingCoupon !== undefined;
@@ -270,6 +273,7 @@ export function useCouponForm({
         return;
       }
 
+      onSaved?.();
       router.back();
       return;
     }
@@ -310,6 +314,8 @@ export function useCouponForm({
     if (!tagsApplied) {
       notify.error("הקופון נשמר", "התגיות לא נשמרו. אפשר להוסיף אותן בעריכה.");
     }
+
+    onSaved?.();
 
     // A message with several coupons: move on to the next one in the batch.
     if (onSavedGoToNext) {

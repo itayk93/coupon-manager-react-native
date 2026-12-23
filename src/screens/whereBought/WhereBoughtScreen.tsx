@@ -8,6 +8,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ArrowRight, Crosshair, Info, MapPin, Search } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import { useWhereBought, type BoughtPlace } from "@/hooks/useWhereBought";
+import { readCorrections, serializeCorrections, type PlaceCorrection, type PlaceCorrections } from "@/lib/boughtPlaceCorrections";
 import { formatIls } from "@/lib/formatIls";
 import { palette } from "@/lib/theme";
 import { rowStart } from "@/lib/rtl";
@@ -199,7 +200,7 @@ export function WhereBoughtScreen() {
   const [editCity, setEditCity] = useState("");
   const [editLat, setEditLat] = useState("");
   const [editLng, setEditLng] = useState("");
-  const [corrections, setCorrections] = useState<Record<string, Partial<BoughtPlace>>>({});
+  const [corrections, setCorrections] = useState<PlaceCorrections>({});
 
   const scrollRef = useRef<ScrollView>(null);
   const resultsOffset = useRef(0);
@@ -231,9 +232,7 @@ export function WhereBoughtScreen() {
         const height = Math.max(stops[0], Math.min(stops[2], Math.round(viewportHeightRef.current * Number(ratio))));
         sheetHeight.setValue(height);
       }
-      if (saved) {
-        try { setCorrections(JSON.parse(saved) as Record<string, Partial<BoughtPlace>>); } catch { /* ignore bad cache */ }
-      }
+      if (saved) setCorrections(readCorrections(saved));
     })();
   }, [sheetHeight]);
 
@@ -455,15 +454,16 @@ export function WhereBoughtScreen() {
 
   const saveCorrection = () => {
     if (!selected) return;
-    const patch: Partial<BoughtPlace> = {
+    const patch: PlaceCorrection = {
       name: editName.trim() || selected.name,
       address: editCity.trim() ? [editCity.trim()].join(", ") : selected.address,
       latitude: Number(editLat) || selected.latitude,
       longitude: Number(editLng) || selected.longitude,
+      savedAt: Date.now(),
     };
     const next = { ...corrections, [selected.id]: patch };
     setCorrections(next);
-    void AsyncStorage.setItem(CORRECTIONS_KEY, JSON.stringify(next));
+    void AsyncStorage.setItem(CORRECTIONS_KEY, serializeCorrections(next));
     setSelected(derive({ ...selected, ...patch }));
     setCorrectionOpen(false);
   };

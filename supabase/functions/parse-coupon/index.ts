@@ -13,7 +13,7 @@
 import { corsHeadersFor, jsonResponse } from '../_shared/cors.ts';
 import { requireUser } from '../_shared/auth.ts';
 import { safeFetch } from '../_shared/ssrf.ts';
-import { linkAppearsIn } from '../_shared/untrusted.ts';
+import { asUntrusted, linkAppearsIn } from '../_shared/untrusted.ts';
 import { alertOwnerQuotaExhausted } from '../_shared/ownerAlert.ts';
 import { recordAiUsage, takeAiCall } from '../_shared/aiQuota.ts';
 import { assertPublicWebUrl, WebPageError } from '../_shared/publicUrl.ts';
@@ -296,14 +296,14 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: 'הגעת למכסת הפענוחים היומית. נסה שוב מחר.' }, 429);
     }
 
-    let inputText = typeof text === 'string' ? text : '';
+    let inputText = typeof text === 'string' && text ? asUntrusted(text) : '';
     if (sourceUrl != null) {
       if (typeof sourceUrl !== 'string' || sourceUrl.length > 2048) {
         return jsonResponse({ error: 'כתובת האתר אינה תקינה' }, 400);
       }
       try {
         const pageText = await readPublicWebPage(sourceUrl);
-        inputText = combineCouponInput(inputText, sourceUrl, pageText);
+        inputText = combineCouponInput(typeof text === 'string' ? text : '', sourceUrl, pageText);
       } catch (error) {
         console.error('readPublicWebPage failed');
         // The page content is a bonus (store list, balance link). If the caller
@@ -313,7 +313,7 @@ Deno.serve(async (req: Request) => {
         if (!hasUsableText) {
           return jsonResponse({ error: error instanceof WebPageError ? error.message : 'לא הצלחנו לקרוא את עמוד הקופון' }, 422);
         }
-        inputText = `${text}\n\n(לא הצלחנו לקרוא את העמוד בקישור ${sourceUrl})`;
+        inputText = `${asUntrusted(text)}\n\n(לא הצלחנו לקרוא את העמוד בקישור ${sourceUrl})`;
       }
     }
 

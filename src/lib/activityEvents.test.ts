@@ -1,9 +1,12 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   ACTIVITY_ACTIONS,
   isActivityAction,
   sanitizeCouponId,
   sanitizeMetadata,
+  screenPattern,
 } from "../../supabase/functions/_shared/activityEvents";
 
 /**
@@ -38,10 +41,34 @@ describe("sanitizeMetadata drops anything sensitive", () => {
   });
 
   it("keeps the harmless fields alongside the removed ones", () => {
-    expect(sanitizeMetadata({ company: "VANS", code: "SECRET", amount: 50 })).toEqual({
-      company: "VANS",
-      amount: 50,
+    expect(sanitizeMetadata({ source: "primer", code: "SECRET", fully_used: true })).toEqual({
+      source: "primer",
+      fully_used: true,
     });
+  });
+
+  it("keeps the action without what was bought, for how much or with whom", () => {
+    expect(sanitizeMetadata({ company: "VANS", amount: 50, share_id: 7, count: 2 })).toEqual({ count: 2 });
+  });
+});
+
+describe("a screen is recorded, not the item it showed", () => {
+  it("replaces ids, link tokens and invitation codes", () => {
+    expect(sanitizeMetadata({ screen: "/s/AbC-123_x", from: "/r/ITAY93" })).toEqual({ screen: "/s/[token]", from: "/r/[code]" });
+    expect(sanitizeMetadata({ screen: "/s/abcdef" })).toEqual({ screen: "/s/[token]" });
+    expect(screenPattern("/coupons/cpn_e2e_102?highlightUsage=5")).toBe("/coupons/[id]");
+    expect(screenPattern("/purchase/abc")).toBe("/purchase/[id]");
+    expect(screenPattern("/Unknown123/x")).toBe("/[other]/x");
+  });
+
+  it("keeps the address of every screen in the app", () => {
+    const root = path.resolve(process.cwd(), "app");
+    const files = (fs.readdirSync(root, { recursive: true }) as string[]).filter((file) => /^(?!.*(?:_layout|\+)).*\.tsx$/.test(file));
+    expect(files.length).toBeGreaterThan(30);
+    for (const file of files) {
+      const route = "/" + file.replace(/\.tsx$/, "").split(path.sep).filter((part) => !part.startsWith("(") && part !== "index").join("/");
+      expect(screenPattern(route.replace(/\[\w+\]/, "Item_1")), file).toBe(route);
+    }
   });
 });
 
@@ -56,7 +83,7 @@ describe("sanitizeMetadata bounds what it stores", () => {
         list: [1, 2, 3],
         nothing: null,
       })
-    ).toEqual({ screen: "/coupons/42", count: 3, expanded: true });
+    ).toEqual({ screen: "/coupons/[id]", count: 3, expanded: true });
   });
 
   it("truncates a long string rather than storing it whole", () => {

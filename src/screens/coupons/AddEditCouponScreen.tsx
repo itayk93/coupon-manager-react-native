@@ -239,6 +239,10 @@ function CouponForm({
     returnAfterSave,
     allowEmptyCode,
     onSavedGoToNext: onNext,
+    // Set only once the save went through, so leaving after a failed one still asks.
+    onSaved: () => {
+      allowLeaveRef.current = true;
+    },
   });
 
   // A code the user already holds cannot be added again: the form is hidden
@@ -274,11 +278,6 @@ function CouponForm({
     window.addEventListener("beforeunload", handleBeforeUnload);
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [isDirty, isSaving]);
-
-  const handleSavePress = async () => {
-    allowLeaveRef.current = true;
-    await handleSubmit();
-  };
 
   return (
     <SafeAreaView edges={[]} style={[styles.safeArea, { backgroundColor: theme.background }]}>

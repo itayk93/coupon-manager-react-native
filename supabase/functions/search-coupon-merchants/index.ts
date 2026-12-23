@@ -135,9 +135,9 @@ Deno.serve(async (req) => {
 
       const coupon = {
         id: couponRow.id,
-        company: couponRow.company,
+        company: withoutSecrets(couponRow.company),
         description: couponRow.description ? withoutSecrets(await decryptCouponValue(couponRow.description)) : null,
-        source: couponRow.source || null,
+        source: withoutSecrets(couponRow.source) || null,
       };
       const apiKey = Deno.env.get('OPENAI_API_KEY_V2') || Deno.env.get('OPENAI_API_KEY');
       if (!apiKey) throw new Error('OPENAI_NOT_CONFIGURED');
@@ -241,7 +241,7 @@ Deno.serve(async (req) => {
         id: coupon.id,
         company: coupon.company,
         description: coupon.description ? withoutSecrets(await decryptCouponValue(coupon.description)) : null,
-        source: coupon.source || null,
+        source: withoutSecrets(coupon.source) || null,
       })));
 
     const directIds = coupons
@@ -286,7 +286,7 @@ Deno.serve(async (req) => {
 הסתמך על מקור רשמי ועדכני של מנפיק הקופון. אל תנחש. אל תסמן התאמה רק כי המנפיק מוכר קופון נפרד לחנות; צריך להוכיח שהכרטיס המתואר ברשומה עצמה מכבד אותה.
 אם סוג כרטיס מסוים מכבד את החנות, סמן כהתאמה כל קופון ברשימה מאותה חברה/מנפיק — לא רק אחד.
 החזר רק התאמות ברמת ודאות high או medium. אם אין הוכחה, החזר מערך ריק.
-קופונים: ${JSON.stringify(candidates)}`,
+קופונים: ${JSON.stringify(candidates.map((coupon) => ({ ...coupon, company: withoutSecrets(coupon.company) })))}`,
         text: { format: { type: 'json_schema', name: 'coupon_merchant_matches', strict: true, schema } },
         include: ['web_search_call.action.sources'],
       }),

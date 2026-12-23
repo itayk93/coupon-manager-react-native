@@ -278,7 +278,6 @@ export function useAddCoupon() {
       if (created.pending_sync) return;
       logActivity("add_coupon_submit", {
         couponId: (created as any)?.id ?? null,
-        metadata: { company: String((created as any)?.company || "") },
       });
       // The vault returns the stored, decrypted row, so the cache can take it
       // as is — no need to fetch the whole wallet again.

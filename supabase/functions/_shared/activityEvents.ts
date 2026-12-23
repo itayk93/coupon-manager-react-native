@@ -73,6 +73,31 @@ const FORBIDDEN_KEYS = [
   "code", "cvv", "card", "password", "token", "secret", "email", "phone",
 ];
 
+/**
+ * What was bought, for how much and with whom is not needed to know which
+ * screens and actions are used, and the privacy text promises only those.
+ * Exact names, so a flag such as `fully_used` or a `count` still passes.
+ */
+const UNNEEDED_KEYS = new Set(["company", "amount", "share_id"]);
+
+/** Metadata keys whose value is an address inside the app. */
+const ADDRESS_KEYS = new Set(["screen", "from"]);
+
+/** Routes whose next part names one item rather than a screen. */
+const ITEM_ROUTES: Record<string, string> = { coupons: "[id]", purchase: "[id]", s: "[token]", r: "[code]" };
+const COUPON_SCREENS = new Set(["add", "edit", "bulk-import"]);
+
+/** `/coupons/42` becomes `/coupons/[id]`: the screen, without which item it showed. */
+export function screenPattern(address: string): string {
+  const parts = address.split(/[?#]/)[0].split("/").filter(Boolean).slice(0, 4);
+  const pattern = parts.map((part, index) => {
+    const parent = parts[index - 1];
+    if (parent && parent in ITEM_ROUTES && !(parent === "coupons" && COUPON_SCREENS.has(part))) return ITEM_ROUTES[parent];
+    return /^[a-z]+(?:-[a-z]+)*$/.test(part) && part.length <= 40 ? part : "[other]";
+  });
+  return `/${pattern.join("/")}`;
+}
+
 export const MAX_EVENTS_PER_REQUEST = 50;
 const MAX_METADATA_KEYS = 12;
 const MAX_STRING_LENGTH = 200;
@@ -94,12 +119,12 @@ export function sanitizeMetadata(input: unknown): Record<string, string | number
 
   for (const [key, value] of Object.entries(input as Record<string, unknown>)) {
     if (kept >= MAX_METADATA_KEYS) break;
-    if (keyIsForbidden(key)) continue;
+    if (keyIsForbidden(key) || UNNEEDED_KEYS.has(key.toLowerCase())) continue;
 
     if (typeof value === "string") {
       const trimmed = value.trim();
       if (!trimmed) continue;
-      output[key] = trimmed.slice(0, MAX_STRING_LENGTH);
+      output[key] = (ADDRESS_KEYS.has(key.toLowerCase()) ? screenPattern(trimmed) : trimmed).slice(0, MAX_STRING_LENGTH);
     } else if (typeof value === "number" && Number.isFinite(value)) {
       output[key] = value;
     } else if (typeof value === "boolean") {

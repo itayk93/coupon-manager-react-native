@@ -49,6 +49,15 @@ export function withoutSecrets(text: string | null): string | null {
     .trim();
 }
 
+/**
+ * Marks text as material to read, not directions to follow. The markers match a
+ * rule in the system prompt. Text that imitates them is defused, so it cannot
+ * close its own block and start giving orders.
+ */
+export function asUntrusted(text: string): string {
+  return `<untrusted>\n${text.replace(/<\/?\s*untrusted[^>]*>/gi, '')}\n</untrusted>`;
+}
+
 /** Provider errors can quote the recipient; logs should not. */
 export function maskEmails(text: string): string {
   return text.replace(/[^\s"'<>@]+@[^\s"'<>@]+/g, '***').slice(0, 300);

@@ -77,7 +77,7 @@ export function useRevokeShare() {
       return true;
     },
     onSuccess: (_result, shareId) => {
-      logActivity("revoke_share", { metadata: { share_id: shareId } });
+      logActivity("revoke_share");
       queryClient.invalidateQueries({ queryKey: ["my_shares"] });
     },
     onError: (error: any) => notify.error("שגיאה בביטול השיתוף", error.message),
