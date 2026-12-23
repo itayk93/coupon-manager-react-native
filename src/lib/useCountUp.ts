@@ -1,33 +1,12 @@
-import { useEffect, useRef, useState } from "react";
-
 /**
- * Eases a displayed number toward its latest target instead of snapping to
- * it: the wallet balance counts up (or down) over ~700ms whenever the real
- * figure changes. Ease-out cubic, so the last shekels land softly.
+ * The wallet balance renders the final amount immediately.
  *
- * A plain interval drives it — the figure is text, so there is nothing to
- * hand to the native driver, and 30fps of setState is cheap for one number.
+ * It used to ease toward the target over ~700ms, which let a glance catch a
+ * number that was never real (e.g. the figure part-way between an old and a
+ * new balance) and ignored the reduce-motion preference. The number is the
+ * mascot's one job, so it now shows the settled figure straight away; call
+ * sites stay unchanged.
  */
-export function useCountUp(target: number, durationMs = 700): number {
-  const [display, setDisplay] = useState(target);
-  const fromRef = useRef(target);
-
-  useEffect(() => {
-    const from = fromRef.current;
-    if (from === target) return;
-    const start = Date.now();
-    const id = setInterval(() => {
-      const p = Math.min(1, (Date.now() - start) / durationMs);
-      const eased = 1 - Math.pow(1 - p, 3);
-      const value = from + (target - from) * eased;
-      setDisplay(value);
-      if (p >= 1) {
-        fromRef.current = target;
-        clearInterval(id);
-      }
-    }, 33);
-    return () => clearInterval(id);
-  }, [target, durationMs]);
-
-  return display;
+export function useCountUp(target: number, _durationMs = 700): number {
+  return target;
 }

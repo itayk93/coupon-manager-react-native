@@ -62,7 +62,11 @@ export function RecentlyDeletedScreen() {
 
   return (
     <SafeAreaView edges={[]} style={[styles.screen, { backgroundColor: theme.background }]}>
-      <Header title="נמחקו לאחרונה" />
+      <Header
+        title="נמחקו לאחרונה"
+        showBack
+        onBack={() => (router.canGoBack() ? router.back() : router.replace("/settings"))}
+      />
 
       {isLoading ? (
         <KuponiLoading title="טוען קופונים שנמחקו" subtitle="בודק מה עדיין אפשר לשחזר" />

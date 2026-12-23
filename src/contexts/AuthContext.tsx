@@ -14,6 +14,7 @@ import { stopWidgetBackgroundRefresh } from "@/lib/widgetBackgroundTask";
 import { clearOfflineCoupons } from "@/lib/offlineCoupons";
 import { clearPendingOps } from "@/lib/pendingOps";
 import { isNetworkFailure } from "@/lib/connection";
+import { clearCouponListState } from "@/lib/couponListState";
 
 type AuthContextType = {
   session: LegacyUser | null;
@@ -158,6 +159,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         clearOfflineCoupons(),
         userId === undefined ? undefined : clearPendingOps(userId),
       ]);
+      clearCouponListState();
       setSession(null);
       setUser(null);
       setIsAdmin(false);

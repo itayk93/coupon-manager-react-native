@@ -10,7 +10,7 @@ import { rowEnd, rowStart } from "@/lib/rtl";
 import { EXPIRY_PERFORMANCE, expiryLevel } from "@/lib/expiryUrgency";
 import { formatIls } from "@/lib/formatIls";
 import { useCountUp } from "@/lib/useCountUp";
-import { isSpendableCoupon, totalRemainingValue } from "@/lib/couponTotals";
+import { isAvailableCoupon, totalRemainingValue } from "@/lib/couponTotals";
 import { isReceivedCoupon } from "@/lib/couponSavings";
 import type { DecryptedCoupon } from "@/hooks/useCoupons";
 import { homeHeroSummary, type HomeMascotState } from "@/lib/homeHero";
@@ -92,10 +92,9 @@ export function CouponAccessHero({ coupons, isLoading, justSavedCoupon }: Coupon
   const mascotSize = width < 360 ? 104 : isTablet ? 132 : 122;
   const summary = useMemo(() => homeHeroSummary(coupons), [coupons]);
   const remaining = useMemo(() => totalRemainingValue(coupons), [coupons]);
-  // The balance counts up to itself when the wallet loads or changes,
-  // instead of snapping between figures.
+  // The balance shows the settled figure immediately — see useCountUp.
   const animatedRemaining = useCountUp(remaining);
-  const spendableCount = useMemo(() => coupons.filter(isSpendableCoupon).length, [coupons]);
+  const spendableCount = useMemo(() => coupons.filter((c) => isAvailableCoupon(c)).length, [coupons]);
 
   const openSearch = (query: string) => {
     const trimmed = query.trim();
@@ -215,7 +214,7 @@ export function CouponAccessHero({ coupons, isLoading, justSavedCoupon }: Coupon
       >
         <Pressable
           onPress={() => openSearch(text)}
-          hitSlop={8}
+          style={styles.searchIconButton}
           accessibilityRole="button"
           accessibilityLabel="חיפוש קופונים"
         >
@@ -384,6 +383,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     height: 50,
     gap: 12,
+  },
+  searchIconButton: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
   },
   searchInput: {
     flex: 1,

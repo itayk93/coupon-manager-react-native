@@ -13,7 +13,7 @@ import {
 } from "./israelTime";
 import type { DecryptedCoupon } from "@/types/coupon";
 import { prepareWidgetLogos } from "@/lib/widgetLogos";
-import { couponRemainingValue, isSpendableCoupon, totalRemainingValue } from "@/lib/couponTotals";
+import { couponRemainingValue, isAvailableCoupon, totalRemainingValue } from "@/lib/couponTotals";
 import { MAX_WIDGET_COUPONS, widgetSelection } from "@/lib/widgetSelection";
 import {
   setWidgetData,
@@ -48,10 +48,10 @@ function toWidgetCoupon(coupon: DecryptedCoupon): WidgetCouponPayload {
  * know about coupon business rules, encryption, or logo resolution.
  *
  * The counts and balance deliberately use the same predicate as the dashboard
- * (`isSpendableCoupon`) so the widget and the app can never disagree.
+ * (`isAvailableCoupon`) so the widget and the app can never disagree.
  */
 export function buildWidgetPayload(coupons: DecryptedCoupon[]): WidgetPayload {
-  const spendable = coupons.filter(isSpendableCoupon);
+  const spendable = coupons.filter((c) => isAvailableCoupon(c));
 
   const chosen = widgetSelection(spendable).slice(0, MAX_WIDGET_COUPONS);
 

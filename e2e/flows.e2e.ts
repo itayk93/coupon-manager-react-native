@@ -123,6 +123,16 @@ test.describe("Coupon Master E2E user flows", () => {
     await expect(unsaved).toBeVisible();
   });
 
+  test("a coupon on its last day still counts in the company filter", async ({ page }) => {
+    const backend = await setupCouponBackend(page);
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date());
+    for (const coupon of backend.coupons) if (coupon.company === "שופרסל") coupon.expiration = today;
+    await signInViaUi(page);
+    await page.goto("/coupons?initialStatus=active");
+    await page.getByRole("button", { name: /^חברה \(/ }).click();
+    await expect(page.getByRole("dialog").getByText("שופרסל")).toBeVisible();
+  });
+
   test("a usage can be reported from the status list in statistics", async ({ page }) => {
     const backend = await setupCouponBackend(page);
     await signInViaUi(page);

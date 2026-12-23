@@ -37,7 +37,7 @@ import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts, radii } from "@/lib/theme";
 import { couponRouteId } from "@/lib/entityId";
 import { daysUntil } from "@/lib/formatDate";
-import { isCouponExpired, isCouponUsed, couponRemainingValue } from "@/lib/couponTotals";
+import { isAvailableCoupon, isCouponExpired, isCouponUsed, couponRemainingValue } from "@/lib/couponTotals";
 import { notify } from "@/lib/notify";
 import { matchesCouponSearch } from "@/lib/couponSearch";
 import { companyKey } from "@/lib/companyName";
@@ -50,6 +50,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { isMerchantQuery, useCouponMerchantSearch } from "@/hooks/useCouponMerchantSearch";
 import { formatIls } from "@/lib/formatIls";
 import { CouponDetailScreen } from "@/screens/coupons/CouponDetailScreen";
+import { getCouponListState, setCouponListState } from "@/lib/couponListState";
 import { AppText as Text, AppTextInput as TextInput } from '@/components/AppText';
 
 type FilterStatus = "all" | "active" | "expiring" | "used" | "expired";
@@ -230,16 +231,18 @@ export function CouponsListScreen() {
     if (next) setFocusIds(next);
   }, [params.ids]);
 
-  const [search, setSearch] = useState(params.initialSearch || "");
+  const [search, setSearch] = useState(params.initialSearch || getCouponListState().search);
   const [thumbSearchOpen, setThumbSearchOpen] = useState(false);
   const [merchantQuery, setMerchantQuery] = useState("");
   const [selectedTag, setSelectedTag] = useState<string | null>(
-    params.initialFilterTag || null
+    params.initialFilterTag || getCouponListState().selectedTag
   );
   const [statusFilter, setStatusFilter] = useState<FilterStatus>(
-    asFilterStatus(params.initialStatus) || "all"
+    asFilterStatus(params.initialStatus) || asFilterStatus(getCouponListState().statusFilter) || "all"
   );
-  const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
+  const [selectedCompany, setSelectedCompany] = useState<string | null>(
+    getCouponListState().selectedCompany
+  );
   // Status + tag filter rows stay collapsed until the filter button is pressed,
   // unless we arrived here with a tag already applied.
   const [showStatusRow, setShowStatusRow] = useState(
@@ -249,11 +252,19 @@ export function CouponsListScreen() {
   const [usageCoupon, setUsageCoupon] = useState<DecryptedCoupon | null>(null);
   const [isMerchantResultsOpen, setIsMerchantResultsOpen] = useState(false);
 
+  // Persist search and filters so a remount (browser Back on the web export)
+  // restores the list instead of starting empty, matching the in-app Back
+  // button that never unmounts. Cleared on sign-out.
+  useEffect(() => {
+    setCouponListState({ search, selectedTag, statusFilter, selectedCompany });
+  }, [search, selectedTag, statusFilter, selectedCompany]);
+
   // The home screen hands this list a search term, a status or a tag to open
   // on. It is a tab route, so it is usually already mounted and the initial
   // state above never runs again — the params have to be applied here too.
   // They are cleared straight after, so searching for the same word twice in a
-  // row still works.
+  // row still works. Cleared a tick later: opened straight from a link, this
+  // effect runs before the root navigator is ready, and setParams would throw.
   useEffect(() => {
     const nextStatus = asFilterStatus(params.initialStatus);
     const hasSearch = params.initialSearch !== undefined;
@@ -263,11 +274,14 @@ export function CouponsListScreen() {
     if (nextStatus) setStatusFilter(nextStatus);
     if (hasTag) setSelectedTag(params.initialFilterTag || null);
     if (nextStatus || hasTag) setShowStatusRow(true);
-    router.setParams({
-      initialSearch: undefined,
-      initialStatus: undefined,
-      initialFilterTag: undefined,
-    });
+    const clear = setTimeout(() => {
+      router.setParams({
+        initialSearch: undefined,
+        initialStatus: undefined,
+        initialFilterTag: undefined,
+      });
+    }, 0);
+    return () => clearTimeout(clear);
   }, [params.initialFilterTag, params.initialSearch, params.initialStatus, router]);
   const merchantSearch = useCouponMerchantSearch(merchantQuery);
   const merchantResultIds = useMemo(
@@ -299,13 +313,7 @@ export function CouponsListScreen() {
   // Only coupons the user can still walk into a shop and use. A company whose
   // coupons are all spent or expired has no place in the filter row.
   const usableCoupons = useMemo(
-    () =>
-      coupons.filter((coupon) => {
-        const remaining = couponRemainingValue(coupon);
-        if (coupon.status === "נוצל" || remaining <= 0) return false;
-        if (coupon.expiration && new Date(coupon.expiration).getTime() < Date.now()) return false;
-        return true;
-      }),
+    () => coupons.filter((coupon) => isAvailableCoupon(coupon)),
     [coupons]
   );
 
@@ -535,7 +543,8 @@ export function CouponsListScreen() {
           </View>
 
           <View style={[styles.container, contentStyle]}>
-            {offline.usingCache ? (
+            {/* With no connection the app-wide banner already says so. */}
+            {offline.usingCache && online ? (
               <View
                 style={[styles.offlineBanner, { backgroundColor: theme.warningBg, borderColor: theme.warning }]}
                 accessibilityRole="alert"
@@ -1016,7 +1025,7 @@ export function CouponsListScreen() {
                       onPress={() => {
                         Keyboard.dismiss();
                         setThumbSearchOpen(false);
-                        router.push(`/coupons/${c.public_id ?? c.id}`);
+                        showCoupon(c);
                       }}
                       style={{
                         flexDirection: "row-reverse",

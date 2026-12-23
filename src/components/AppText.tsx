@@ -5,6 +5,9 @@ export function AppText({ maxFontSizeMultiplier = 1.35, ...props }: TextProps) {
   return <NativeText maxFontSizeMultiplier={maxFontSizeMultiplier} {...props} />;
 }
 
-export function AppTextInput({ maxFontSizeMultiplier = 1.35, ...props }: TextInputProps) {
-  return <NativeTextInput maxFontSizeMultiplier={maxFontSizeMultiplier} {...props} />;
-}
+export const AppTextInput = React.forwardRef<React.ElementRef<typeof NativeTextInput>, TextInputProps>(
+  ({ maxFontSizeMultiplier = 1.35, ...props }, ref) => (
+    <NativeTextInput ref={ref} maxFontSizeMultiplier={maxFontSizeMultiplier} {...props} />
+  )
+);
+AppTextInput.displayName = "AppTextInput";

@@ -26,12 +26,13 @@ import { StatusDrilldownModal } from "@/components/dashboard/StatusDrilldownModa
 import type { CouponStatusFilter } from "@/components/dashboard/StatusDrilldownModal";
 import type { DecryptedCoupon } from "@/hooks/useCoupons";
 import { couponRouteId } from "@/lib/entityId";
-import { isCouponExpired, isCouponUsed, couponUsedValue } from "@/lib/couponTotals";
+import { isCouponExpired, isCouponUsed, couponUsedValue, totalRemainingValue } from "@/lib/couponTotals";
 import { useCouponSales } from "@/hooks/useCouponSales";
 import { Kuponi } from "@/components/ui/Kuponi";
 import { useSavingsByMonth } from "@/hooks/useCouponUsage";
 import { israelMonthLabel, israelYearMonth, shiftYearMonth } from "@/lib/israelTime";
 import { isReceivedCoupon, totalRealizedSavings } from "@/lib/couponSavings";
+import { formatExpiredCouponCount } from "@/lib/hebrewCount";
 import { AppText as Text } from '@/components/AppText';
 
 /** Space between the four figures at the top, in points. */
@@ -100,7 +101,9 @@ export function StatisticsScreen() {
   const gifts = useMemo(() => coupons.filter(isReceivedCoupon), [coupons]);
   const giftValue = useMemo(() => gifts.reduce((sum, c) => sum + (c.value || 0), 0), [gifts]);
   const { data: savingsMonths = {} } = useSavingsByMonth(coupons);
-  const remainingValue = Math.max(0, totalValue - usedValue);
+  // "יתרה זמינה" is money that can be spent now: used and expired coupons are
+  // excluded, unlike "סך שווי קופונים" which is the face value of everything.
+  const remainingValue = totalRemainingValue(coupons);
   const saleStats = useMemo(() => {
     const completed = sales.filter((sale) => sale.status === "completed");
     return {
@@ -162,7 +165,7 @@ export function StatisticsScreen() {
     if (statusStats.expired > 0) {
       return {
         state: "expired" as const,
-        title: `${statusStats.expired} קופונים פגו`,
+        title: formatExpiredCouponCount(statusStats.expired),
         text: "שווה לבדוק את הקופונים הפעילים לפני התאריך הבא.",
       };
     }

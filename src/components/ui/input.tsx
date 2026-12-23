@@ -60,6 +60,7 @@ export function Input({
 
         <TextInput
           {...rest}
+          accessibilityLabel={rest.accessibilityLabel ?? label}
           maxFontSizeMultiplier={1.35}
           secureTextEntry={isPassword ? !showPassword : secureTextEntry}
           placeholderTextColor={theme.textSubtle}
@@ -87,7 +88,9 @@ export function Input({
             hitSlop={10}
             style={styles.eyeButton}
             accessibilityRole="button"
-            accessibilityLabel={showPassword ? "הסתרת הסיסמה" : "הצגת הסיסמה"}
+            accessibilityLabel={
+              showPassword ? `הסתרת ${label || "הסיסמה"}` : `הצגת ${label || "הסיסמה"}`
+            }
           >
             {showPassword ? (
               <EyeOff size={18} color={theme.textMuted} />

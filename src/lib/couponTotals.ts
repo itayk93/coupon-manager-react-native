@@ -42,11 +42,24 @@ export function isCouponExpired(coupon: DecryptedCoupon, now = new Date()): bool
 }
 
 /**
+ * A coupon that can be spent right now: not used and not yet expired.
+ *
+ * This is the predicate for "available" balances and active counts. It is
+ * deliberately separate from `isSpendableCoupon`, which also counts coupons
+ * that have already expired — those still live in the wallet (shown under the
+ * expired section) but are no longer spendable, so they must not inflate the
+ * money a person can walk into a shop with today.
+ */
+export function isAvailableCoupon(coupon: DecryptedCoupon, now = new Date()): boolean {
+  return !isCouponUsed(coupon) && !isCouponExpired(coupon, now);
+}
+
+/**
  * Total still available to spend. One-time coupons are included: their whole
  * face value is spendable until they are marked used, which is exactly what the
- * wallet balance means to the user.
+ * wallet balance means to the user. Expired coupons are left out.
  */
 export function totalRemainingValue(coupons: DecryptedCoupon[]): number {
-  return coupons.filter(isSpendableCoupon).reduce((sum, c) => sum + couponRemainingValue(c), 0);
+  return coupons.filter((c) => isAvailableCoupon(c)).reduce((sum, c) => sum + couponRemainingValue(c), 0);
 }
 

@@ -38,6 +38,8 @@ test("the wallet opens without a connection, and what is done there is saved whe
   await page.goto("/coupons");
   await page.getByPlaceholder("חיפוש לפי חברה, תיאור או מספר קופון").fill("E2E-OFFLINE-1");
   await expect(page.getByText("E2E-OFFLINE-1").first()).toBeVisible();
+  // One notice about the connection, not one per layer.
+  await expect(page.getByText(/אין חיבור|מצב אופליין|נשמרו בטלפון/)).toHaveCount(1);
   await page.screenshot({ path: ".expo/offline-wallet.png" });
   expect(backend.usageCalls).toHaveLength(0);
 

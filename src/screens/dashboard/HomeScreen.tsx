@@ -26,7 +26,6 @@ import { useCouponTagsMap } from "@/hooks/useTags";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts, radii } from "@/lib/theme";
 import { rowStart } from "@/lib/rtl";
-import { isSpendableCoupon } from "@/lib/couponTotals";
 import { onTabRetap } from "@/lib/tabBarRetap";
 import { companyCards } from "@/lib/companyCards";
 import { companyKey } from "@/lib/companyName";
@@ -50,6 +49,10 @@ import { AppText as Text } from '@/components/AppText';
  */
 const MAX_SECTION_CARDS = 4;
 
+// Monthly savings, weekly quests and badges cards. Hidden until decided.
+const SHOW_GAMIFICATION = false;
+const NO_COUPONS: DecryptedCoupon[] = [];
+
 export function HomeScreen() {
   const router = useRouter();
   const searchParams = useLocalSearchParams<{ saved?: string; savedCouponId?: string }>();
@@ -66,7 +69,7 @@ export function HomeScreen() {
   // The week runs Sunday to Saturday; 0 on Saturday itself.
   const questDaysLeft = 6 - new Date().getDay();
   // The badges and the streak read the same wallet; nothing is stored.
-  const { data: usageRows = [] } = useUsageTimestamps(coupons);
+  const { data: usageRows = [] } = useUsageTimestamps(SHOW_GAMIFICATION ? coupons : NO_COUPONS);
   const badgeList = useMemo(() => walletBadges(coupons, usageRows, savingsMonths), [coupons, usageRows, savingsMonths]);
   const streak = useMemo(() => weeklyStreak(usageRows.map((r) => r.timestamp)), [usageRows]);
   const { data: tagsMap = {} } = useCouponTagsMap();
@@ -208,11 +211,16 @@ export function HomeScreen() {
               one screen and buried on the other. */}
           {/* Monthly level: the same savings the statistics screen totals,
               turned into a rank so the month has a goal. */}
-          <MonthlySavingsCard monthSavings={monthSavings} />
+          {/* Hidden for now, undecided. Flip SHOW_GAMIFICATION to bring back. */}
+          {SHOW_GAMIFICATION ? (
+            <>
+              <MonthlySavingsCard monthSavings={monthSavings} />
 
-          <WeeklyQuestsCard quests={quests} daysLeft={questDaysLeft} />
+              <WeeklyQuestsCard quests={quests} daysLeft={questDaysLeft} />
 
-          <BadgesCard badges={badgeList} streak={streak} />
+              <BadgesCard badges={badgeList} streak={streak} />
+            </>
+          ) : null}
 
           <CompanyCardsSlider
             companyCards={cards}

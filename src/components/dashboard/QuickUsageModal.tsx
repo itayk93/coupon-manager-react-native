@@ -103,6 +103,9 @@ export function QuickUsageModal({
   // One idempotency key per submit intent: a retried or double-tapped submit
   // reuses it, success or closing the modal mints the next one.
   const usageKeyHolder = useRef(createUsageIntentKeyHolder());
+  // Synchronous guard so a rapid double-tap cannot fire a second mutateAsync
+  // before recordUsage.isPending has re-rendered the buttons as disabled.
+  const submitInFlight = useRef(false);
 
   useEffect(() => {
     if (!visible) usageKeyHolder.current.reset();
@@ -236,28 +239,34 @@ export function QuickUsageModal({
   const [expandedDuplicateId, setExpandedDuplicateId] = useState<string | null>(null);
 
   const submitUsage = async (numAmount: number, usageDetails: string) => {
-    await recordUsage.mutateAsync({
-      couponId: selectedCouponId as number,
-      usedAmount: numAmount,
-      details: usageDetails,
-      placeName,
-      placeAddress,
-      latitude: location?.latitude,
-      longitude: location?.longitude,
-      importKey: usageKeyHolder.current.get(),
-    });
-    usageKeyHolder.current.reset();
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    setAmount("");
-    setDetails("");
-    setPlaceName("");
-    setPlaceAddress("");
-    setLocation(null);
-    setError("");
-    setAmountError("");
-    setAiError("");
-    onUsageSaved?.(numAmount);
-    onClose();
+    if (submitInFlight.current) return;
+    submitInFlight.current = true;
+    try {
+      await recordUsage.mutateAsync({
+        couponId: selectedCouponId as number,
+        usedAmount: numAmount,
+        details: usageDetails,
+        placeName,
+        placeAddress,
+        latitude: location?.latitude,
+        longitude: location?.longitude,
+        importKey: usageKeyHolder.current.get(),
+      });
+      usageKeyHolder.current.reset();
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      setAmount("");
+      setDetails("");
+      setPlaceName("");
+      setPlaceAddress("");
+      setLocation(null);
+      setError("");
+      setAmountError("");
+      setAiError("");
+      onUsageSaved?.(numAmount);
+      onClose();
+    } finally {
+      submitInFlight.current = false;
+    }
   };
 
   const handleConfirmFullUse = async () => {
