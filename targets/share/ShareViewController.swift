@@ -51,10 +51,23 @@ private enum Brand {
 
 class ShareViewController: UIViewController {
   private let card = UIView()
+  /// The sheets are stored as WebP data: as catalog images they weighed 3.7MB in
+  /// each share window. Drawn once into a bitmap, so cutting out the 36 frames
+  /// does not decode the whole sheet again for every one of them.
+  private static func decodedAtlas(_ name: String) -> CGImage? {
+    guard let data = NSDataAsset(name: name)?.data, let image = UIImage(data: data) else { return nil }
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    format.preferredRange = .standard
+    return UIGraphicsImageRenderer(size: image.size, format: format).image { _ in
+      image.draw(at: .zero)
+    }.cgImage
+  }
+
   private static let mascotFrames: [Int: [UIImage]] = {
     var result: [Int: [UIImage]] = [:]
     for (row, name) in [(0, "MascotScan"), (2, "MascotSuccess")] {
-      guard let atlas = UIImage(named: name)?.cgImage else { continue }
+      guard let atlas = decodedAtlas(name) else { continue }
       let cell = atlas.width / 6
       result[row] = (0..<36).compactMap { index in
         let rect = CGRect(x: CGFloat((index % 6) * cell), y: CGFloat((index / 6) * cell),

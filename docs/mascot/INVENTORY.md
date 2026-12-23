@@ -115,8 +115,8 @@ C8 (`referral`) במצב זהה: הנייטיב מטפל, JS לא פולט. זה
 | imageset | תוכן | סטטוס |
 |---|---|---|
 | `Mascot.imageset` | תמונה סטטית, `@1x/@2x/@3x` | 🟢 |
-| `MascotScan.imageset/atlas.png` | עותק של `scan-smooth` | 🔵 |
-| `MascotSuccess.imageset/atlas.png` | עותק של `success-smooth` | 🔵 |
+| `MascotScan.dataset/atlas.webp` | עותק של `scan-smooth` | 🔵 |
+| `MascotSuccess.dataset/atlas.webp` | עותק של `success-smooth` | 🔵 |
 | `MascotAtlas.imageset/mascot-atlas.png` | פריימי המפתח | 🔵 |
 
 ---

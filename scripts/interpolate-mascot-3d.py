@@ -153,16 +153,16 @@ for row, name in enumerate(NAMES):
     if name in RIGGED:
         print(f'{name}: rigged, atlas left to scripts/mascot_rig', flush=True)
         continue
-    # Lossless WebP: pixel-identical to PNG, ~40% smaller in the bundle.
-    atlas.save(OUT / f'{name}-smooth.webp', lossless=True, quality=100, method=6, exact=True)
+    # Lossless sheets were 1-1.5MB each; at this quality the difference is not visible.
+    atlas.save(OUT / f'{name}-smooth.webp', quality=86, alpha_quality=100, method=6)
     with Image.open(OUT / f'{name}-smooth.webp') as decoded:
-        if not np.array_equal(np.asarray(decoded.convert('RGBA')), np.asarray(atlas)):
-            raise ValueError(f'{name}: lossless RGBA round-trip failed')
+        if not np.array_equal(np.asarray(decoded.convert('RGBA'))[..., 3], np.asarray(atlas)[..., 3]):
+            raise ValueError(f'{name}: alpha round-trip failed')
     if name in ('scan', 'success'):
         for target in ('share', 'add-share'):
-            folder = ROOT / f'targets/{target}/Assets.xcassets/Mascot{name.title()}.imageset'
+            folder = ROOT / f'targets/{target}/Assets.xcassets/Mascot{name.title()}.dataset'
             folder.mkdir(parents=True, exist_ok=True)
-            atlas.save(folder / 'atlas.png', optimize=True)
+            (folder / 'atlas.webp').write_bytes((OUT / f'{name}-smooth.webp').read_bytes())
     print(f'{name}: {COUNT} frames, {GRID}x{GRID} atlas', flush=True)
 
 preview(all_frames, [12, 24, 24, 16], OUT / 'preview-smooth.webp')

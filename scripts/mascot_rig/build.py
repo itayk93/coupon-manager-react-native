@@ -301,14 +301,15 @@ def build(name: str, preview: Path | None) -> None:
     for i, f in enumerate(frames):
         atlas.alpha_composite(Image.fromarray(f), ((i % GRID) * CELL, (i // GRID) * CELL))
     out = OUT / f"{name}-smooth.webp"
-    atlas.save(out, lossless=True, quality=100, method=6, exact=True)
+    # Lossless sheets were 1-1.5MB each; at this quality the difference is not visible.
+    atlas.save(out, quality=86, alpha_quality=100, method=6)
     with Image.open(out) as decoded:
-        assert np.array_equal(np.asarray(decoded.convert("RGBA")), np.asarray(atlas)), "lossless round-trip"
+        assert np.array_equal(np.asarray(decoded.convert("RGBA"))[..., 3], np.asarray(atlas)[..., 3]), "alpha round-trip"
     if state.native:
         for target in ("share", "add-share"):
-            path = ROOT / f"targets/{target}/Assets.xcassets/{state.native}.imageset/atlas.png"
+            path = ROOT / f"targets/{target}/Assets.xcassets/{state.native}.dataset/atlas.webp"
             path.parent.mkdir(parents=True, exist_ok=True)
-            atlas.save(path, optimize=True)
+            path.write_bytes(out.read_bytes())
     print(f"{name}: {report}", flush=True)
 
     if preview:
