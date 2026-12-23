@@ -1,9 +1,11 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
-import { safeFetch } from '../_shared/ssrf.ts';
+import { dispatchExpoMessages, type PushSendStats } from './expoPush.ts';
 import { isPushEndpoint } from './publicUrl.ts';
 import { rtlText } from './rtlText.ts';
 import { notificationIconUrl, type NotificationIconKey } from './notificationIcons.ts';
+
+export { sendSilentWalletSyncPush, type PushSendStats } from './expoPush.ts';
 
 const DEFAULT_SUBJECT = 'mailto:push@couponmaster.app';
 const DEFAULT_PAYLOAD = {
@@ -30,8 +32,6 @@ export function iconFields(key: NotificationIconKey): { icon?: string; iconKey: 
   return icon ? { icon, iconKey: key } : { iconKey: key };
 }
 
-const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
-
 type PushConfigRow = {
   id: number;
   vapid_public_key: string;
@@ -44,13 +44,6 @@ export type PushSubscriptionRow = {
   subscription: Record<string, unknown> | null;
   kind?: 'web' | 'expo';
   expo_token?: string | null;
-};
-
-export type PushSendStats = {
-  total: number;
-  sent: number;
-  failed: number;
-  removed: number;
 };
 
 export function createServiceClient() {
@@ -145,66 +138,6 @@ async function sendWebPush(
   return { total: rows.length, sent, failed, removed: staleEndpoints.length };
 }
 
-async function dispatchExpoMessages(
-  supabase: ReturnType<typeof createServiceClient>,
-  messages: Array<Record<string, unknown> & { to: string }>,
-  totalRows: number,
-): Promise<PushSendStats> {
-  if (messages.length === 0) {
-    return { total: totalRows, sent: 0, failed: totalRows, removed: 0 };
-  }
-
-  try {
-    const resp = await safeFetch(EXPO_PUSH_URL, {
-      method: 'POST',
-      headers: {
-        accept: 'application/json',
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify(messages),
-      signal: AbortSignal.timeout(4000),
-    });
-
-    if (!resp.ok) {
-      const text = await resp.text().catch(() => '');
-      console.error('[push] expo send error:', resp.status, text);
-      return { total: messages.length, sent: 0, failed: messages.length, removed: 0 };
-    }
-
-    const data = await resp.json();
-    const tickets: Array<{ status?: string; details?: { error?: string } }> =
-      data?.data || [];
-
-    let sent = 0;
-    let failed = 0;
-    const staleEndpoints: string[] = [];
-
-    tickets.forEach((ticket, index) => {
-      if (ticket?.status === 'ok') {
-        sent += 1;
-        return;
-      }
-      failed += 1;
-      const reason = ticket?.details?.error;
-      console.error('[push] expo ticket error:', reason);
-      // Uninstalled app or a token Expo has retired. Web push prunes these on
-      // 404/410; do the same here so the table does not fill with dead rows.
-      if (reason === 'DeviceNotRegistered' && messages[index]?.to) {
-        staleEndpoints.push(`expo:${messages[index].to}`);
-      }
-    });
-
-    if (staleEndpoints.length > 0) {
-      await supabase.from('push_subscriptions').delete().in('endpoint', staleEndpoints);
-    }
-
-    return { total: messages.length, sent, failed, removed: staleEndpoints.length };
-  } catch (error) {
-    console.error('[push] expo dispatch failed:', error);
-    return { total: messages.length, sent: 0, failed: messages.length, removed: 0 };
-  }
-}
-
 async function sendExpoPush(
   supabase: ReturnType<typeof createServiceClient>,
   rows: PushSubscriptionRow[],
@@ -241,58 +174,6 @@ async function sendExpoPush(
   }));
 
   return dispatchExpoMessages(supabase, messages, rows.length);
-}
-
-/**
- * Best-effort silent background push to refresh native home-screen widgets
- * without showing an alert banner to the user.
- */
-export async function sendSilentWalletSyncPush(
-  supabase: ReturnType<typeof createServiceClient>,
-  userIds: number | number[],
-): Promise<PushSendStats> {
-  const ids = Array.from(new Set(Array.isArray(userIds) ? userIds : [userIds])).filter(
-    (id) => Number.isSafeInteger(id) && id > 0,
-  );
-  if (ids.length === 0) {
-    return { total: 0, sent: 0, failed: 0, removed: 0 };
-  }
-
-  try {
-    const { data, error } = await supabase
-      .from('push_subscriptions')
-      .select('expo_token')
-      .in('user_id', ids)
-      .eq('kind', 'expo');
-
-    if (error) {
-      console.error('[push] silent sync subscription lookup failed:', error.message);
-      return { total: 0, sent: 0, failed: 0, removed: 0 };
-    }
-
-    const tokens = Array.from(
-      new Set(
-        (data || [])
-          .map((row: { expo_token?: string | null }) => row.expo_token?.trim())
-          .filter((token): token is string => Boolean(token)),
-      ),
-    );
-    if (tokens.length === 0) {
-      return { total: 0, sent: 0, failed: 0, removed: 0 };
-    }
-
-    const messages = tokens.map((to) => ({
-      to,
-      data: { type: 'wallet-sync' },
-      _contentAvailable: true,
-      priority: 'high',
-    }));
-
-    return await dispatchExpoMessages(supabase, messages, tokens.length);
-  } catch (error) {
-    console.error('[push] silent sync failed:', error);
-    return { total: 0, sent: 0, failed: 0, removed: 0 };
-  }
 }
 
 /**

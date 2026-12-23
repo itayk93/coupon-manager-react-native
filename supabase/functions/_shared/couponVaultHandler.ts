@@ -6,7 +6,7 @@ import { isWebLink } from './untrusted.ts';
 import { takeLimit } from './requestLimit.ts';
 import { corsHeadersFor, jsonResponseFor } from './cors.ts';
 import { decryptCouponValue, encryptCouponValue } from './encryption.ts';
-import { sendSilentWalletSyncPush } from './push.ts';
+import { afterResponse, sendSilentWalletSyncPush } from './expoPush.ts';
 
 const SENSITIVE = ['code', 'description', 'buyme_coupon_url', 'strauss_coupon_url', 'xgiftcard_coupon_url', 'xtra_coupon_url', 'cvv', 'card_exp'] as const;
 const WRITABLE = new Set([
@@ -172,16 +172,18 @@ export async function handleCouponVault(req: Request, readActor?: Awaited<Return
     const db = admin();
 
     if (body.action === 'list') {
-      const { data: owned, error: ownedError } = await db.from('coupon').select('*').eq('user_id', user.id).is('deleted_at', null).neq('status', 'נמכר');
+      // Two independent reads, and the wallet at launch waits for both.
+      const [{ data: owned, error: ownedError }, { data: sharedRows, error: sharedError }] = await Promise.all([
+        db.from('coupon').select('*').eq('user_id', user.id).is('deleted_at', null).neq('status', 'נמכר'),
+        db
+          .from('coupon_shares')
+          .select('coupon:coupon_id(*)')
+          .eq('shared_with_user_id', user.id)
+          .eq('share_type', 'shared')
+          .eq('status', 'accepted')
+          .gt('share_expires_at', new Date().toISOString()),
+      ]);
       if (ownedError) throw ownedError;
-
-      const { data: sharedRows, error: sharedError } = await db
-        .from('coupon_shares')
-        .select('coupon:coupon_id(*)')
-        .eq('shared_with_user_id', user.id)
-        .eq('share_type', 'shared')
-        .eq('status', 'accepted')
-        .gt('share_expires_at', new Date().toISOString());
       if (sharedError) throw sharedError;
 
       const byId = new Map<number, Record<string, unknown>>();
@@ -227,7 +229,7 @@ export async function handleCouponVault(req: Request, readActor?: Awaited<Return
       if (typeof input.company !== 'string' || !input.company.trim() || typeof input.code !== 'string' || !input.code) throw new Error('INVALID_INPUT');
       const { data, error } = await db.from('coupon').insert({ auto_update: false, ...input, user_id: user.id }).select('*').single();
       if (error) throw error;
-      await sendSilentWalletSyncPush(db, user.id);
+      await afterResponse(sendSilentWalletSyncPush(db, user.id));
       return jsonResponseFor(req, { data: await decryptCoupon(data) }, 201);
     }
     if (body.action === 'update') {
@@ -237,7 +239,7 @@ export async function handleCouponVault(req: Request, readActor?: Awaited<Return
       const input = await encryptedInput(body.updates);
       const { data, error } = await db.from('coupon').update(input).eq('id', id).eq('user_id', user.id).select('*').single();
       if (error) throw error;
-      await syncCouponStakeholders(db, user.id, [id]);
+      await afterResponse(syncCouponStakeholders(db, user.id, [id]));
       return jsonResponseFor(req, { data: await decryptCoupon(data) });
     }
     // Soft delete: move coupons to the "recently deleted" holding area. The
@@ -250,7 +252,7 @@ export async function handleCouponVault(req: Request, readActor?: Awaited<Return
         .select('id');
       if (error) throw error;
       const changedIds = (data || []).map((r) => r.id);
-      if (changedIds.length) await syncCouponStakeholders(db, user.id, changedIds);
+      if (changedIds.length) await afterResponse(syncCouponStakeholders(db, user.id, changedIds));
       return jsonResponseFor(req, { data: { ids: changedIds } });
     }
     if (body.action === 'restore') {
@@ -261,7 +263,7 @@ export async function handleCouponVault(req: Request, readActor?: Awaited<Return
         .select('id');
       if (error) throw error;
       const changedIds = (data || []).map((r) => r.id);
-      if (changedIds.length) await syncCouponStakeholders(db, user.id, changedIds);
+      if (changedIds.length) await afterResponse(syncCouponStakeholders(db, user.id, changedIds));
       return jsonResponseFor(req, { data: { ids: changedIds } });
     }
     // Hard delete, only from the trash — a coupon still in the wallet cannot be
@@ -274,7 +276,7 @@ export async function handleCouponVault(req: Request, readActor?: Awaited<Return
         .select('id');
       if (error) throw error;
       const changedIds = (data || []).map((r) => r.id);
-      if (changedIds.length) await syncCouponStakeholders(db, user.id, changedIds);
+      if (changedIds.length) await afterResponse(syncCouponStakeholders(db, user.id, changedIds));
       return jsonResponseFor(req, { data: { ids: changedIds } });
     }
     if (body.action === 'list_deleted') {
@@ -297,7 +299,7 @@ export async function handleCouponVault(req: Request, readActor?: Awaited<Return
         p_buyer_name: sale.buyerName, p_buyer_phone: sale.buyerPhone, p_buyer_email: sale.buyerEmail,
       });
       if (error) throw error;
-      await syncCouponStakeholders(db, user.id, [couponId]);
+      await afterResponse(syncCouponStakeholders(db, user.id, [couponId]));
       return jsonResponseFor(req, { data: { id: data } }, 201);
     }
     if (body.action === 'list_sales') {
@@ -596,7 +598,7 @@ export async function handleCouponVault(req: Request, readActor?: Awaited<Return
         await db.from('coupon_shares').update({ shared_with_user_id: null }).eq('id', share.id).eq('status', 'pending');
         throw error;
       }
-      await sendSilentWalletSyncPush(db, [user.id, share.shared_by_user_id]);
+      await afterResponse(sendSilentWalletSyncPush(db, [user.id, share.shared_by_user_id]));
       return jsonResponseFor(req, { data: { status: data?.[0]?.new_status || 'accepted', couponId: share.coupon_id } });
     }
 
@@ -611,10 +613,10 @@ export async function handleCouponVault(req: Request, readActor?: Awaited<Return
       if (error) throw error;
       if (body.accept) {
         const { data: shareRow } = await db.from('coupon_shares').select('shared_by_user_id,shared_with_user_id').eq('id', id).maybeSingle();
-        await sendSilentWalletSyncPush(
+        await afterResponse(sendSilentWalletSyncPush(
           db,
           [user.id, shareRow?.shared_by_user_id, shareRow?.shared_with_user_id].filter((v): v is number => typeof v === 'number'),
-        );
+        ));
       }
       return jsonResponseFor(req, { data: data?.[0] || null });
     }
@@ -628,10 +630,10 @@ export async function handleCouponVault(req: Request, readActor?: Awaited<Return
         await db.from('coupon_sales').update({ status: 'cancelled', updated_at: new Date().toISOString() }).eq('id', revokedShare.sale_id).eq('seller_user_id', user.id);
         await db.from('coupon').update({ sale_id: null }).eq('id', revokedShare.coupon_id).eq('user_id', user.id);
       }
-      await sendSilentWalletSyncPush(
+      await afterResponse(sendSilentWalletSyncPush(
         db,
         [user.id, revokedShare?.shared_with_user_id].filter((v): v is number => typeof v === 'number'),
-      );
+      ));
       return jsonResponseFor(req, { data });
     }
     throw new Error('INVALID_ACTION');

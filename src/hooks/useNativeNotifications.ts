@@ -40,7 +40,7 @@ export function useNativeNotifications() {
       // Healing, not asking: a device that already said yes re-registers its
       // push token with the server on every launch, so a rotated token or a
       // missing row repairs itself without the user touching the switch.
-      if (user) void syncNativePushRegistration();
+      if (user) void syncNativePushRegistration(user.id);
     } finally {
       setIsLoading(false);
     }

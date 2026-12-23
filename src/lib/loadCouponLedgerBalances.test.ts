@@ -19,6 +19,15 @@ describe("batched balance loading", () => {
     mockPages(table => table === "coupon_transaction" ? { data: null, error: new Error("unavailable") } : { data: [], error: null });
     await expect(loadCouponLedgerBalances([coupon])).rejects.toThrow("unavailable");
   });
+  it("asks for both tables before either has answered", async () => {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    mockPages(() => gate.then(() => ({ data: [], error: null })));
+    const pending = loadCouponLedgerBalances([coupon]);
+    expect(from.mock.calls.map(([table]) => table)).toEqual(["coupon_usage", "coupon_transaction"]);
+    release();
+    await pending;
+  });
   it("does not query an empty wallet", async () => {
     expect(await loadCouponLedgerBalances([])).toEqual([]);
     expect(from).not.toHaveBeenCalled();

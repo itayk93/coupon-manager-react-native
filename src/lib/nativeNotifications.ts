@@ -184,31 +184,48 @@ export async function subscribeToNativePush() {
   return expoToken;
 }
 
+/** The account this process has registered the device for, or is registering. */
+let registration: { userId: number; done: Promise<void> } | null = null;
+
 /**
  * Re-register a device that already granted notification permission, without
  * asking anything again. Expo tokens rotate (reinstall, OS restore, a new
  * build) and the server row is the only thing send-expiry-alerts can aim at,
- * so every app launch re-asserts it; the upsert on the server makes repeat
- * calls free. A user who switched the toggle off stays off. Failures (signed
- * out, offline, a build without the push entitlement) are swallowed — the
- * next launch retries.
+ * so every app launch re-asserts it — once per account, however many components
+ * ask, because each call wakes an Edge Function while the wallet is loading.
+ * A user who switched the toggle off stays off. Failures (signed out, offline,
+ * a build without the push entitlement) are swallowed and leave the account
+ * unmarked, so the next caller tries again.
  */
-export async function syncNativePushRegistration(): Promise<void> {
-  if (!isNativePushSupported()) return;
+export function syncNativePushRegistration(userId: number): Promise<void> {
+  if (registration?.userId === userId) return registration.done;
+  const attempt = { userId, done: Promise.resolve() };
+  registration = attempt;
+  attempt.done = registerGrantedDevice().then((registered) => {
+    if (!registered && registration === attempt) registration = null;
+  });
+  return attempt.done;
+}
+
+/** True once the server holds this device's current token. */
+async function registerGrantedDevice(): Promise<boolean> {
+  if (!isNativePushSupported()) return false;
   try {
-    if ((await AsyncStorage.getItem(PUSH_DISABLED_KEY)) === "true") return;
+    if ((await AsyncStorage.getItem(PUSH_DISABLED_KEY)) === "true") return false;
     const settings = await Notifications.getPermissionsAsync();
-    if (settings.status !== "granted") return;
+    if (settings.status !== "granted") return false;
     const expoToken = await fetchExpoToken();
-    if (!expoToken) return;
+    if (!expoToken) return false;
     await invokePushFunction({
       action: "subscribe-expo",
       expo_token: expoToken,
       platform: Platform.OS,
     });
     await AsyncStorage.setItem(PUSH_REGISTERED_KEY, "true");
+    return true;
   } catch {
-    // Signed out or offline — the next launch tries again.
+    // Signed out or offline — the next caller tries again.
+    return false;
   }
 }
 
