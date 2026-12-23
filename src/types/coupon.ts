@@ -20,6 +20,8 @@ export type DecryptedCoupon = Omit<
   cvv: string | null;
   card_exp: string | null;
   is_shared_with_me?: boolean;
+  /** Kept on the phone and not yet on the server. Never sent. */
+  pending_sync?: boolean;
   /** Read-only derived spending. Never persisted to coupon.used_value. */
   ledger_used_value?: number;
 };

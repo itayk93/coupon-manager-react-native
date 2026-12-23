@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { useOnline } from "@/hooks/useOnline";
 import { useRouter } from "expo-router";
 import { useAddCoupon, useUpdateCoupon, useCoupons, DecryptedCoupon } from "@/hooks/useCoupons";
 import { useCouponTags, useSetCouponTags } from "@/hooks/useTags";
@@ -34,6 +33,8 @@ export type UseCouponFormArgs = {
   /** Set while a multi-coupon import still has coupons left to review. */
   onSavedGoToNext?: () => void;
 };
+
+const NO_TAGS: { name: string }[] = [];
 
 /**
  * All of the add/edit coupon form except its markup: field state, the draft
@@ -76,7 +77,8 @@ export function useCouponForm({
   const updateCoupon = useUpdateCoupon();
   const { data: allCoupons = [] } = useCoupons();
   const setCouponTags = useSetCouponTags();
-  const { data: existingTags = [] } = useCouponTags(existingCoupon?.id);
+  const { data: loadedTags } = useCouponTags(existingCoupon?.id);
+  const existingTags = loadedTags ?? NO_TAGS;
   const { user } = useAuth();
   const showAutoUsageUpdater = user?.id === 1;
 
@@ -221,6 +223,9 @@ export function useCouponForm({
    * the user back to save again, which in add mode means a duplicate coupon.
    */
   const applyTags = async (couponId: number): Promise<boolean> => {
+    // Saving replaces every tag. Without a connection the current ones may be
+    // unknown, and an empty form must not be read as "remove them all".
+    if (isEditing && couponId > 0 && !loadedTags) return tags.length === 0;
     try {
       await setCouponTags.mutateAsync({ couponId, tagNames: tags });
       return true;
@@ -230,21 +235,10 @@ export function useCouponForm({
     }
   };
 
-  const online = useOnline();
   // A ref, not state: a second tap in the same frame still sees the first save in flight.
   const submitting = useRef(false);
   const handleSubmit = async () => {
     if (submitting.current) return;
-    if (!online) {
-      notify.error(
-        "אין חיבור",
-        isEditing
-          ? "השינויים לא נשמרו. אפשר לנסות שוב כשהחיבור יחזור."
-          : "הקופון לא נשמר. הטיוטה נשמרה, אפשר לנסות שוב כשהחיבור יחזור."
-      );
-      if (!isEditing) void persistDraft();
-      return;
-    }
     submitting.current = true;
     try {
       await handleSubmitOnce();

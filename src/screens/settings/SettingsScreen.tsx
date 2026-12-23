@@ -26,6 +26,7 @@ import {
   BadgeDollarSign,
   Bot,
 } from "lucide-react-native";
+import { usePendingOps } from "@/hooks/usePendingOps";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { useContentStyle } from "@/hooks/useResponsive";
@@ -96,10 +97,13 @@ export function SettingsScreen() {
     await biometric.enable(user?.email || "");
   };
 
+  const waiting = usePendingOps().length;
   const handleSignOut = () => {
     notify.confirm(
       "התנתקות מהחשבון",
-      "האם אתה בטוח שברצונך להתנתק מהאפליקציה?",
+      waiting
+        ? `יש ${waiting === 1 ? "פעולה אחת שנשמרה" : `${waiting} פעולות שנשמרו`} בטלפון ועוד לא בחשבון. התנתקות עכשיו תמחק ${waiting === 1 ? "אותה" : "אותן"}. כדאי להתחבר קודם לאינטרנט.`
+        : "האם אתה בטוח שברצונך להתנתק מהאפליקציה?",
       async () => {
         await signOut();
       },

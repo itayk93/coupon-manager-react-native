@@ -12,6 +12,8 @@ import { clearLocalPrivateData } from "@/lib/localPrivateData";
 import { clearLocalExpiryAlerts } from "@/lib/localExpiryAlerts";
 import { stopWidgetBackgroundRefresh } from "@/lib/widgetBackgroundTask";
 import { clearOfflineCoupons } from "@/lib/offlineCoupons";
+import { clearPendingOps } from "@/lib/pendingOps";
+import { isNetworkFailure } from "@/lib/connection";
 
 type AuthContextType = {
   session: LegacyUser | null;
@@ -38,11 +40,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setSession(storedUser);
         setUser(storedUser);
         setIsAdmin(Boolean(storedUser.is_admin));
+        // Who is signed in is already known, so the wallet can open now. With
+        // an expired token and no signal the check below takes about 25 s.
+        setIsLoading(false);
       }
 
       const {
         data: { session: supabaseSession },
+        error: sessionError,
       } = await supabase.auth.getSession();
+
+      // A refresh that could not reach the server is not a sign-out: the
+      // session is still in storage and renews itself once there is a network.
+      if (!supabaseSession && storedUser && isNetworkFailure(sessionError)) return;
 
       if (!supabaseSession) {
         if (storedUser) {
@@ -123,6 +133,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = async (options: { forgetDeviceData?: boolean } = {}) => {
     const identity = user?.email || session?.email;
+    const userId = user?.id ?? session?.id;
     await stopWidgetBackgroundRefresh().catch(() => {});
     try {
       // Logged and flushed before the session is torn down: the log endpoint
@@ -145,6 +156,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         resetReferralClaim(),
         clearLocalPrivateData(identity, { forgetInstall: options.forgetDeviceData }),
         clearOfflineCoupons(),
+        userId === undefined ? undefined : clearPendingOps(userId),
       ]);
       setSession(null);
       setUser(null);

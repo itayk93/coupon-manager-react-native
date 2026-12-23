@@ -4,6 +4,8 @@ import { Tag } from "@/integrations/supabase";
 import { useAuth } from "@/contexts/AuthContext";
 import { notify } from "@/lib/notify";
 import { TAG_COLUMNS } from "@/lib/tableColumns";
+import { sendOrKeep } from "@/lib/pendingSync";
+import { makeUsageImportKey } from "@/lib/usageImportKey";
 
 // All tags in the system
 export function useTags() {
@@ -52,9 +54,12 @@ export function useCouponTags(couponId: number | undefined) {
 
 export function useSetCouponTags() {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
 
   return useMutation({
+    networkMode: "always",
     mutationFn: async ({ couponId, tagNames }: { couponId: number; tagNames: string[] }) => {
+      if (!user) throw new Error("Not authenticated");
       const names = Array.from(new Set(tagNames.map((n) => n.trim()).filter(Boolean)));
 
       // One transaction on the server. The old client-side version did a
@@ -62,12 +67,7 @@ export function useSetCouponTags() {
       // missed and both inserted) and a read-modify-write on tag.count, which
       // drifted whenever two links landed at once. count is now recomputed
       // from coupon_tags rather than incremented.
-      const { error } = await supabase.rpc("set_coupon_tags", {
-        p_coupon_id: couponId,
-        p_names: names,
-      });
-      if (error) throw error;
-
+      await sendOrKeep(user.id, { kind: "tags", key: makeUsageImportKey("tags"), couponId, company: "", names });
       return true;
     },
     onSuccess: (_data, variables) => {

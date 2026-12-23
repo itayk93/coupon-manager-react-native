@@ -50,6 +50,7 @@ import { hideWebBootSplash, paintWebBackground } from "@/lib/webBootSplash";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { rememberPendingRoute, takePendingRoute } from "@/lib/pendingRoute";
 import { useWidgetSync } from "@/hooks/useWidgetSync";
+import { useOfflineSync } from "@/hooks/useOfflineSync";
 import { useLocalExpiryAlerts } from "@/hooks/useLocalExpiryAlerts";
 import { useScreenTracking } from "@/hooks/useScreenTracking";
 import { useWebAppUpdate } from "@/hooks/useWebAppUpdate";
@@ -177,6 +178,7 @@ function useAuthGuard() {
 function RootLayoutNav() {
   const { theme } = useAppTheme();
   const { isReady: authReady } = useAuthGuard();
+  useOfflineSync();
   useWidgetSync();
   useLocalExpiryAlerts();
   // Web only: the installed PWA has no expo-updates to lean on.

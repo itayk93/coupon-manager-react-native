@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { isNetworkFailure, NoAnswerError } from '@/lib/connection';
 
 function isUnauthenticated(error: unknown): boolean {
   const status = (error as any)?.context?.status ?? (error as any)?.status;
@@ -16,8 +17,11 @@ export async function couponVault<T>(body: Record<string, unknown>): Promise<T> 
   let { data, error } = await supabase.functions.invoke('coupon-vault', { body });
 
   if (error && isUnauthenticated(error)) {
-    const { data: refreshed } = await supabase.auth.refreshSession();
+    const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession();
     if (!refreshed.session) {
+      // Losing signal in the middle of a refresh is not a sign-out. The
+      // refresh token is still good and works once the connection is back.
+      if (isNetworkFailure(refreshError)) throw new NoAnswerError();
       // The refresh token is gone too, so nothing here can recover: drop the
       // session and let the auth guard send the user to the login screen.
       await supabase.auth.signOut();

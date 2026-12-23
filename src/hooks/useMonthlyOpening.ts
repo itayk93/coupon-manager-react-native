@@ -18,6 +18,7 @@ import {
   setLocalLastSeenYear,
   upsertMonthlySummary,
 } from "@/lib/monthlySummaries";
+import { useOfflineWalletStatus } from "@/hooks/useOfflineWalletStatus";
 
 const DATA_WAIT_TIMEOUT_MS = 3000;
 
@@ -25,6 +26,7 @@ export function useMonthlyOpening(enabled: boolean) {
   const { user } = useAuth();
   const pathname = usePathname();
   const { data: coupons } = useCoupons();
+  const { usingCache } = useOfflineWalletStatus();
   const { data: profile } = useProfile();
   const { data: breakdown } = useMonthlyBreakdown(coupons ?? []);
   const { data: summaries } = useMonthlySummaries();
@@ -48,7 +50,8 @@ export function useMonthlyOpening(enabled: boolean) {
 
   // Freeze completed past months in monthly_summaries when missing or outdated.
   useEffect(() => {
-    if (!user?.id || !coupons || !breakdown || !summaries) return;
+    // A frozen month is permanent, so it is never built from the phone's copy.
+    if (!user?.id || !coupons || !breakdown || !summaries || usingCache) return;
     const currentYm = israelYearMonth();
     const byMonth = new Map(summaries.map((s) => [s.month, s]));
     const pastMonths = Object.keys(breakdown).filter((m) => m < currentYm);
@@ -60,7 +63,7 @@ export function useMonthlyOpening(enabled: boolean) {
         void upsertMonthlySummary(user.id, recap).then(() => invalidateSummaries());
       }
     }
-  }, [user?.id, coupons, breakdown, summaries, invalidateSummaries]);
+  }, [user?.id, coupons, breakdown, summaries, invalidateSummaries, usingCache]);
 
   const evaluate = useCallback(async () => {
     if (!enabled || !user || !coupons || !breakdown || timedOut) return;

@@ -14,7 +14,9 @@ import {
   ledgerAmountFromUsage,
   missingUsageFromLedger,
 } from "@/lib/couponLedger";
-import { DecryptedCoupon, invalidateCouponDetail } from "./useCoupons";
+import { DecryptedCoupon, invalidateCouponDetail, recordSentOp } from "./useCoupons";
+import { getPendingOps, projectWallet, type PendingOp } from "@/lib/pendingOps";
+import { sendOrKeep } from "@/lib/pendingSync";
 import { logActivity } from "@/lib/activityLog";
 import { notifyEvent } from "@/lib/notifyEvent";
 import { redemptionCelebration } from "@/lib/celebrationTrigger";
@@ -458,6 +460,7 @@ export function useRecordUsage() {
   const { user } = useAuth();
 
   const singleMutation = useMutation({
+    networkMode: "always",
     mutationFn: async ({
       couponId,
         usedAmount,
@@ -489,26 +492,27 @@ export function useRecordUsage() {
       // row inserted, and used_value written from the locked read. Doing it as
       // three calls from here let two concurrent usages both start from the
       // same balance, so the second write silently dropped the first.
-      const { data, error } = await supabase.rpc("record_coupon_usage", {
-        p_coupon_id: couponId,
-        p_used_amount: usedAmount,
-        p_details: details ?? null,
-        p_place_name: placeName ?? null,
-        p_place_address: placeAddress ?? null,
-        p_latitude: latitude ?? null,
-        p_longitude: longitude ?? null,
-        p_timestamp: timestamp ?? null,
-        p_import_key: importKey,
-      });
-      if (error) throw error;
-
-      const row = Array.isArray(data) ? data[0] : data;
-      const newUsed = Number(row?.new_used ?? 0);
-      const fullyUsed = Boolean(row?.fully_used);
-
-      return { newUsed, fullyUsed };
+      // The same key goes with it if it has to wait for a connection.
+      const known = () => projectWallet(
+        queryClient.getQueryData<DecryptedCoupon[]>(["coupons", user.id]) ?? [], getPendingOps(),
+      ).find((coupon) => coupon.id === couponId);
+      const op = {
+        kind: "usage" as const, key: importKey, couponId, company: known()?.company ?? "", amount: usedAmount,
+        usage: { details, placeName, placeAddress, latitude, longitude, timestamp },
+      };
+      const sent = await sendOrKeep(user.id, op);
+      if (sent?.usage) {
+        recordSentOp(queryClient, user.id, op as unknown as PendingOp, sent);
+        return { ...sent.usage, kept: false };
+      }
+      const coupon = known();
+      return { newUsed: coupon ? couponUsedValue(coupon) : usedAmount, fullyUsed: coupon?.status === "נוצל", kept: true };
     },
     onSuccess: async (data, variables) => {
+      if (data.kept) {
+        if (data.fullyUsed) await celebrateRedemption(queryClient, variables.couponId, variables.usedAmount);
+        return;
+      }
       logActivity("record_coupon_usage", {
         couponId: variables.couponId,
         metadata: { amount: variables.usedAmount, fully_used: data.fullyUsed },

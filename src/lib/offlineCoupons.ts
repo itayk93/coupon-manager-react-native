@@ -67,6 +67,12 @@ function fitToBudget(snapshot: Snapshot): string {
   return payload;
 }
 
+let epoch = 0;
+/** Changes at sign-out, so a slow answer cannot write the old wallet back. */
+export function offlineEpoch(): number {
+  return epoch;
+}
+
 /**
  * Mirrors the wallet to disk so it survives a cold start with no connection.
  *
@@ -108,6 +114,7 @@ export async function loadOfflineCoupons(
  * they have no business outliving the session that fetched them.
  */
 export async function clearOfflineCoupons(): Promise<void> {
+  epoch += 1;
   try {
     await AsyncStorage.removeItem(KEY);
     setOfflineStatus({ usingCache: false, savedAt: null });

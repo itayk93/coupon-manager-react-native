@@ -7,6 +7,13 @@ import { notify } from "@/lib/notify";
 import { couponVault } from "@/lib/couponVault";
 import { logActivity } from "@/lib/activityLog";
 import { loadOfflineCoupons, saveOfflineCoupons } from "@/lib/offlineCoupons";
+import { loadWallet } from "@/lib/loadWallet";
+import { isNetworkFailure } from "@/lib/connection";
+import { applyOp, cancelPendingDeletes, currentCouponId, getPendingOps, projectWallet, temporaryCouponId, temporaryPublicId, type PendingOp } from "@/lib/pendingOps";
+import { sendOrKeep, type OpResult } from "@/lib/pendingSync";
+import { makeUsageImportKey } from "@/lib/usageImportKey";
+import { usePendingOps } from "@/hooks/usePendingOps";
+import { useCallback } from "react";
 import { mergeCouponIntoWallet } from "@/lib/walletCache";
 import type { DecryptedCoupon } from "@/types/coupon";
 
@@ -48,34 +55,78 @@ function writeCouponToCache(
   );
 }
 
+/**
+ * Puts an action the server accepted into the cached wallet and its copy on the
+ * phone, so both are right even if the connection drops before the refetch.
+ */
+export function recordSentOp(
+  queryClient: ReturnType<typeof useQueryClient>,
+  userId: number,
+  op: PendingOp,
+  result: OpResult,
+) {
+  if (result.coupon) {
+    writeCouponToCache(queryClient, userId, op.kind === "create" ? { ...result.coupon, is_shared_with_me: false } : result.coupon);
+    return;
+  }
+  const wallet = queryClient.setQueryData<DecryptedCoupon[]>(["coupons", userId], (current) =>
+    current ? applyOp(current, op) : current
+  );
+  if (wallet) void saveOfflineCoupons(userId, wallet);
+}
+
+/** The coupon as the person sees it, including what has not been sent yet. */
+function knownCoupon(queryClient: ReturnType<typeof useQueryClient>, userId: number, id: number) {
+  const wallet = queryClient.getQueryData<DecryptedCoupon[]>(["coupons", userId]) ?? [];
+  return projectWallet(wallet, getPendingOps()).find((coupon) => coupon.id === id);
+}
+
 export function useCoupons() {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const pending = usePendingOps();
 
   return useQuery({
     queryKey: ["coupons", user?.id],
     queryFn: async () => {
       if (!user) throw new Error("Not authenticated");
-
-      try {
-        const coupons = await loadCouponLedgerBalances(await couponVault<DecryptedCoupon[]>({ action: "list" }));
-        void saveOfflineCoupons(user.id, coupons);
-        return coupons;
-      } catch (error) {
-        // No connection is the common case here, and a wallet the user cannot
-        // open in a shop is worse than a slightly stale one. Fall back to the
-        // last mirrored list; if there is none, the error stands.
-        const cached = await loadOfflineCoupons(user.id);
-        if (cached) return cached;
-        throw error;
-      }
+      const key = ["coupons", user.id];
+      const updates = () => queryClient.getQueryState(key)?.dataUpdateCount ?? 0;
+      const before = updates();
+      return loadWallet(
+        user.id,
+        async () => loadCouponLedgerBalances(await couponVault<DecryptedCoupon[]>({ action: "list" })),
+        (late) => {
+          // Only over the copy from the phone, never over a later edit.
+          if (updates() > before + 1) return false;
+          queryClient.setQueryData(key, late);
+          return true;
+        },
+      );
     },
+    // The copy on the phone answers when there is no connection, so the query
+    // must run then too instead of waiting for one.
+    networkMode: "always",
+    select: useCallback((wallet: DecryptedCoupon[]) => projectWallet(wallet, pending), [pending]),
     enabled: !!user,
     staleTime: COUPONS_STALE_TIME,
   });
 }
 
-export function useCoupon(couponIdentifier: string | number | undefined) {
+/** The real id once a coupon added offline has been saved, else the route's own. */
+function savedIdentifier(identifier: string | number | undefined) {
+  const temporary = typeof identifier === "string" && identifier.startsWith("cpn_pending_")
+    ? -Number(identifier.slice("cpn_pending_".length))
+    : Number(identifier);
+  const real = currentCouponId(temporary);
+  return temporary < 0 && real > 0 ? real : identifier;
+}
+
+export function useCoupon(routeIdentifier: string | number | undefined) {
   const { user } = useAuth();
+  // Read first: a finished sync re-renders this screen under the real id.
+  const pending = usePendingOps();
+  const couponIdentifier = savedIdentifier(routeIdentifier);
   const publicId = typeof couponIdentifier === "string" && couponIdentifier.startsWith("cpn_")
     ? couponIdentifier
     : undefined;
@@ -83,9 +134,13 @@ export function useCoupon(couponIdentifier: string | number | undefined) {
     ? Number(couponIdentifier)
     : undefined;
   const hasValidIdentifier = publicId !== undefined
-    || (Number.isSafeInteger(legacyId) && (legacyId as number) > 0);
+    || (Number.isSafeInteger(legacyId) && legacyId !== 0);
 
   const queryClient = useQueryClient();
+  const matches = (c: DecryptedCoupon) => (publicId !== undefined ? c.public_id === publicId : c.id === legacyId);
+  // Added without a connection: it exists only on this phone.
+  const isNew = pending.some((op) => op.kind === "create"
+    && (publicId !== undefined ? temporaryPublicId(op.couponId) === publicId : op.couponId === legacyId));
 
   // The wallet list holds the same decrypted row the vault's "get" returns, so
   // a coupon opened from the list starts from it instead of asking the vault
@@ -94,7 +149,7 @@ export function useCoupon(couponIdentifier: string | number | undefined) {
   const fromWallet = () => {
     if (!user || !hasValidIdentifier) return undefined;
     const coupons = queryClient.getQueryData<DecryptedCoupon[]>(["coupons", user.id]);
-    return coupons?.find((c) => (publicId !== undefined ? c.public_id === publicId : c.id === legacyId));
+    return (isNew ? projectWallet([], pending) : coupons)?.find(matches);
   };
 
   return useQuery({
@@ -102,10 +157,23 @@ export function useCoupon(couponIdentifier: string | number | undefined) {
     queryFn: async () => {
       if (!user || !hasValidIdentifier) throw new Error("Invalid request");
 
-      const coupon = await couponVault<DecryptedCoupon>({ action: "get", id: legacyId, publicId });
-      return (await loadCouponLedgerBalances([coupon]))[0];
+      try {
+        const coupon = await couponVault<DecryptedCoupon>({ action: "get", id: legacyId, publicId });
+        return (await loadCouponLedgerBalances([coupon]))[0];
+      } catch (error) {
+        const saved = isNetworkFailure(error)
+          ? fromWallet() ?? (await loadOfflineCoupons(user.id))?.find(matches)
+          : undefined;
+        if (saved) return saved;
+        throw error;
+      }
     },
-    enabled: !!user && hasValidIdentifier,
+    networkMode: "always",
+    select: useCallback(
+      (coupon: DecryptedCoupon) => projectWallet([coupon], pending.filter((op) => op.kind !== "create" && op.kind !== "delete"))[0],
+      [pending]
+    ),
+    enabled: !!user && hasValidIdentifier && !isNew && !(legacyId !== undefined && legacyId < 0) && !publicId?.startsWith("cpn_pending_"),
     initialData: fromWallet,
     initialDataUpdatedAt: () =>
       user ? queryClient.getQueryState(["coupons", user.id])?.dataUpdatedAt : undefined,
@@ -175,6 +243,7 @@ export function useAddCoupon() {
   const { user } = useAuth();
 
   return useMutation({
+    networkMode: "always",
     mutationFn: async (newCoupon: Partial<DecryptedCoupon>) => {
       if (!user) throw new Error("Not authenticated");
 
@@ -198,9 +267,15 @@ export function useAddCoupon() {
       };
 
       delete (couponToInsert as Partial<DecryptedCoupon>).ledger_used_value;
-      return couponVault<DecryptedCoupon>({ action: "create", coupon: couponToInsert });
+      const id = temporaryCouponId();
+      const sent = await sendOrKeep(user.id, {
+        kind: "create", key: makeUsageImportKey("create"), couponId: id, company: String(couponToInsert.company ?? ""), coupon: couponToInsert,
+      });
+      if (sent?.coupon) return sent.coupon;
+      return { ...couponToInsert, id, public_id: temporaryPublicId(id), pending_sync: true } as DecryptedCoupon;
     },
     onSuccess: (created) => {
+      if (created.pending_sync) return;
       logActivity("add_coupon_submit", {
         couponId: (created as any)?.id ?? null,
         metadata: { company: String((created as any)?.company || "") },
@@ -227,6 +302,7 @@ export function useUpdateCoupon() {
   const { user } = useAuth();
 
   return useMutation({
+    networkMode: "always",
     mutationFn: async ({ id, updates }: { id: number; updates: Partial<DecryptedCoupon> }) => {
       if (!user) throw new Error("Not authenticated");
 
@@ -242,7 +318,12 @@ export function useUpdateCoupon() {
           : null;
       }
 
-      return couponVault<DecryptedCoupon>({ action: "update", id, updates: normalizedUpdates });
+      const known = knownCoupon(queryClient, user.id, id);
+      const sent = await sendOrKeep(user.id, {
+        kind: "update", key: makeUsageImportKey("update"), couponId: id, company: known?.company ?? "", updates: normalizedUpdates,
+      });
+      if (sent?.coupon) return sent.coupon;
+      return { ...known, ...normalizedUpdates, id, pending_sync: true } as DecryptedCoupon;
     },
     onMutate: async ({ id, updates }) => {
       // The detail is keyed by whichever identifier the route carried (usually
@@ -283,6 +364,7 @@ export function useUpdateCoupon() {
       notify.error("שגיאה בעדכון הקופון", error.message);
     },
     onSuccess: (updated, { id, updates }) => {
+      if (updated.pending_sync) return;
       // Replace the optimistic copy with what the vault actually stored.
       writeCouponToCache(queryClient, user?.id, updated);
       // Refresh read-only ledger metadata after the write, without making a
@@ -326,9 +408,12 @@ export function useDeleteCoupon() {
   const { user } = useAuth();
 
   return useMutation({
+    networkMode: "always",
     mutationFn: async (id: number) => {
       if (!user) throw new Error("Not authenticated");
-      await couponVault({ action: "soft_delete", ids: [id] });
+      await sendOrKeep(user.id, {
+        kind: "delete", key: makeUsageImportKey("delete"), couponId: id, company: knownCoupon(queryClient, user.id, id)?.company ?? "",
+      });
       return true;
     },
     // The coupon leaves the wallet at once; a failure puts it back.
@@ -364,11 +449,16 @@ export function useRestoreCoupons() {
   const { user } = useAuth();
 
   return useMutation({
+    networkMode: "always",
     mutationFn: async (ids: number[]) => {
       if (!user) throw new Error("Not authenticated");
       if (!ids.length) return 0;
-      const result = await couponVault<{ ids: number[] }>({ action: "restore", ids });
-      return result.ids.length;
+      // Undoing a delete that never left the phone only takes it off the queue.
+      const undone = await cancelPendingDeletes(user.id, ids);
+      const deleted = ids.filter((id) => !undone.includes(id)).map(currentCouponId);
+      if (!deleted.length) return undone.length;
+      const result = await couponVault<{ ids: number[] }>({ action: "restore", ids: deleted });
+      return result.ids.length + undone.length;
     },
     onSuccess: (count) => {
       logActivity("restore_coupon", { metadata: { count } });

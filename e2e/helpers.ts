@@ -68,6 +68,24 @@ export interface MockCouponBackendState {
   passwordResetCalls: Array<Record<string, any>>;
   signupCalls: Array<Record<string, any>>;
   externalRequests: string[];
+  /** Every Supabase request fails, as it does without a connection. */
+  offline: boolean;
+  usageCalls: Array<Record<string, any>>;
+}
+
+/**
+ * Takes the page off the network and back. Playwright's own offline switch
+ * would also cut off the local server the app is loaded from, so a cold start
+ * without a connection could not be tested with it.
+ */
+export async function setConnection(page: Page, state: MockCouponBackendState, online: boolean): Promise<void> {
+  state.offline = !online;
+  await page.evaluate((isOnline) => {
+    if (isOnline) sessionStorage.removeItem("e2e-offline");
+    else sessionStorage.setItem("e2e-offline", "1");
+    window.dispatchEvent(new Event(isOnline ? "online" : "offline"));
+    (navigator as any).connection?.dispatchEvent?.(new Event("change"));
+  }, online);
 }
 
 export async function setupCouponBackend(
@@ -98,12 +116,20 @@ export async function setupCouponBackend(
     passwordResetCalls: [],
     signupCalls: [],
     externalRequests: [],
+    offline: false,
+    usageCalls: [],
   };
 
   let nextCouponId = 200;
   let nextUsageId = 800;
 
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, "onLine", {
+      configurable: true,
+      get: () => sessionStorage.getItem("e2e-offline") === null,
+    });
+  });
 
   await page.route("**/*", async (route) => {
     const req = route.request();
@@ -128,6 +154,11 @@ export async function setupCouponBackend(
     if (!url.hostname.endsWith("supabase.co")) {
       state.externalRequests.push(urlStr);
       await route.abort("blockedbyclient");
+      return;
+    }
+
+    if (state.offline) {
+      await route.abort("internetdisconnected");
       return;
     }
 
@@ -477,6 +508,7 @@ export async function setupCouponBackend(
     if (pathname === "/rest/v1/rpc/record_coupon_usage") {
       const couponId = Number(body.p_coupon_id);
       const usedAmount = Number(body.p_used_amount || 0);
+      state.usageCalls.push(body);
       const target = state.coupons.find((c) => c.id === couponId);
       if (target) {
         target.used_value = (target.used_value || 0) + usedAmount;
