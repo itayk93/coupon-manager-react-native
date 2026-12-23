@@ -225,6 +225,7 @@ Deno.serve(async (req) => {
     const [{ data: coupons }, { data: subscriptions }] = await Promise.all([
       supabase.from('coupon')
         .select('id, public_id, user_id, company, value, cost, used_value, status, expiration, date_added, last_detail_view, last_code_view')
+        .is('deleted_at', null)
         .in('user_id', userIds),
       supabase.from('push_subscriptions')
         .select('endpoint, subscription, kind, expo_token, user_id')

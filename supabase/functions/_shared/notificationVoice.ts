@@ -93,6 +93,7 @@ export async function phrase(
       headers: { Authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
       body: JSON.stringify({
         model: MODEL,
+        store: false,
         max_completion_tokens: 300,
         messages: [
           { role: 'system', content: SYSTEM_PROMPT },

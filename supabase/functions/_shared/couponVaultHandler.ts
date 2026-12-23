@@ -438,9 +438,11 @@ export async function handleCouponVault(req: Request, readActor?: Awaited<Return
     }
 
     if (body.action === 'shared_with_me') {
-      const { data, error } = await db.from('coupon_shares').select('*, coupon:coupon_id(id,public_id,company,description,value,used_value,code,expiration), shared_by:shared_by_user_id(email,first_name,last_name)').eq('shared_with_user_id', user.id).in('status', ['pending', 'accepted']).gt('share_expires_at', new Date().toISOString()).order('created_at', { ascending: false });
+      const { data, error } = await db.from('coupon_shares').select('*, coupon:coupon_id(id,public_id,company,description,value,used_value,code,expiration,deleted_at), shared_by:shared_by_user_id(email,first_name,last_name)').eq('shared_with_user_id', user.id).in('status', ['pending', 'accepted']).gt('share_expires_at', new Date().toISOString()).order('created_at', { ascending: false });
       if (error) throw error;
-      const hydrated = await Promise.all((data || []).map(async (share) => {
+      // In the owner's trash means gone here too, as in the wallet list.
+      const live = (data || []).filter((share) => !share.coupon?.deleted_at);
+      const hydrated = await Promise.all(live.map(async (share) => {
         const coupon = share.coupon ? await decryptCoupon(share.coupon) : null;
         // Invitation reveals its subject, not its secret. Code becomes visible
         // only after the recipient explicitly accepts.
@@ -450,9 +452,16 @@ export async function handleCouponVault(req: Request, readActor?: Awaited<Return
       return jsonResponseFor(req, { data: hydrated });
     }
     if (body.action === 'my_shares') {
-      const { data, error } = await db.from('coupon_shares').select('*, coupon:coupon_id(id,company,description,value,used_value,expiration), shared_with:shared_with_user_id(email,first_name,last_name)').eq('shared_by_user_id', user.id).neq('status', 'revoked').order('created_at', { ascending: false });
+      const { data, error } = await db.from('coupon_shares').select('*, coupon:coupon_id(id,user_id,company,description,value,used_value,expiration), shared_with:shared_with_user_id(email,first_name,last_name)').eq('shared_by_user_id', user.id).neq('status', 'revoked').order('created_at', { ascending: false });
       if (error) throw error;
-      const hydrated = await Promise.all((data || []).map(async (share) => ({ ...share, coupon: share.coupon ? await decryptCoupon(share.coupon) : null })));
+      const hydrated = await Promise.all((data || []).map(async (share) => {
+        if (!share.coupon) return { ...share, coupon: null };
+        const { user_id: holder, ...coupon } = share.coupon;
+        // After a transfer the list keeps what was sent and to whom; the
+        // balance and notes are the new owner's.
+        if (holder !== user.id) return { ...share, coupon: { id: coupon.id, company: coupon.company } };
+        return { ...share, coupon: await decryptCoupon(coupon) };
+      }));
       return jsonResponseFor(req, { data: hydrated });
     }
     if (body.action === 'create_share') {

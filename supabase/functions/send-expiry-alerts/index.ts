@@ -254,6 +254,7 @@ Deno.serve(async (req: Request) => {
       supabase.from('coupon')
         .select('id, public_id, user_id, company, value, used_value, expiration')
         .eq('status', ACTIVE_STATUS)
+        .is('deleted_at', null)
         .in('user_id', dueUserIds)
         .in('expiration', [...allTargetDates]),
       supabase.from('push_subscriptions')
