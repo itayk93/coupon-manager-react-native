@@ -812,7 +812,7 @@ export function CouponDetailScreen({ couponId: pinned, embedded = false, onDismi
                   >
                     {/* RTL: the row reads from the right, so its action sits at
                         the end of the line — the left edge. */}
-                    {isEditingHistory && canDelete ? (
+                    {isEditingHistory && canDelete && typeof h.id === "number" ? (
                       <Pressable
                         onPress={() =>
                           setPendingDeleteId(isPendingDelete ? null : String(h.id))
