@@ -594,7 +594,10 @@ export function useDeleteTransactionRecord() {
       sourceTable: "coupon_usage" | "coupon_transaction" | "sum_row";
       couponId: number;
     }) => {
-      if (typeof recordId === "string") return { couponId };
+      // A synthetic row (unrecorded prior usage) has no ledger record to delete. It
+      // used to return success, so the screen said "the record was deleted" and the
+      // balance stayed as it was.
+      if (typeof recordId === "string") throw new Error("לא ניתן למחוק רשומה זו");
 
       // One call: the database deletes the row and recomputes the balance in
       // the same transaction, by the same rules as couponLedger.ts. Doing it
