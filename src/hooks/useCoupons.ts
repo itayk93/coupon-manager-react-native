@@ -104,7 +104,7 @@ export function useCoupons() {
 
   return useQuery({
     queryKey: ["coupons", user?.id],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (!user) throw new Error("Not authenticated");
       const key = ["coupons", user.id];
       const updates = () => queryClient.getQueryState(key)?.dataUpdateCount ?? 0;
@@ -113,6 +113,9 @@ export function useCoupons() {
         user.id,
         async () => loadCouponLedgerBalances(await couponVault<DecryptedCoupon[]>({ action: "list" })),
         (late) => {
+          // An edit cancels this query and writes its own copy; the phone copy that
+          // arrives afterwards must not land on top of that edit.
+          if (signal.aborted) return false;
           // Only over the copy from the phone, never over a later edit.
           if (updates() > before + 1) return false;
           queryClient.setQueryData(key, late);
