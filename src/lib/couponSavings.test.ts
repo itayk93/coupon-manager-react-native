@@ -118,3 +118,18 @@ describe("monthlySavingsBreakdown", () => {
     expect(nov.topCompany).toBe("רמי לוי");
   });
 });
+
+describe("monthlySavingsBreakdown top coupon", () => {
+  it("reports one coupon, not a company's total, when a company has several", () => {
+    const first = { id: 11, company: "רמי לוי", value: 100, cost: 80, used_value: 50, date_added: "2026-05-01T10:00:00" };
+    const second = { id: 12, company: "רמי לוי", value: 200, cost: 100, used_value: 200, date_added: "2026-05-01T10:00:00" };
+    const usage = [
+      { coupon_id: 11, timestamp: "2026-05-05T10:00:00", used_amount: 50, details: "x", action: null },
+      { coupon_id: 12, timestamp: "2026-05-06T10:00:00", used_amount: 200, details: "x", action: null },
+    ];
+    const may = monthlySavingsBreakdown([first, second], usage, [])["2026-05"];
+    expect(may.saved).toBe(110);
+    expect(may.topCouponSaved).toBe(100);
+    expect(may.topCouponName).toBe("רמי לוי");
+  });
+});
