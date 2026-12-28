@@ -213,7 +213,8 @@ export function monthlySavingsBreakdown(
   const txById = groupBy(transactions);
   const byMonth: Record<string, MonthlyBreakdown> = {};
   const companySavedByMonth = new Map<string, Map<string, number>>();
-  const couponSavedByMonth = new Map<string, Map<string, number>>();
+  const couponSavedByMonth = new Map<string, Map<number, number>>();
+  const couponNameById = new Map<number, string>();
   const missingSeen = new Map<string, Set<number>>();
   const rescuedSeen = new Map<string, Set<number>>();
 
@@ -226,6 +227,7 @@ export function monthlySavingsBreakdown(
     const cUsage = usageById.get(coupon.id) ?? [];
     const cTx = txById.get(coupon.id) ?? [];
     const company = (coupon.company || "").trim() || "קופון";
+    couponNameById.set(coupon.id, company);
 
     if (coupon.is_one_time) {
       if (coupon.status === "נוצל") {
@@ -266,7 +268,9 @@ export function monthlySavingsBreakdown(
           coupMap = new Map();
           couponSavedByMonth.set(key, coupMap);
         }
-        coupMap.set(company, (coupMap.get(company) ?? 0) + eventSaved);
+        // Keyed by coupon, not by company: "top coupon" must be one coupon, or a
+        // company with several coupons reports its total as if it were one of them.
+        coupMap.set(coupon.id, (coupMap.get(coupon.id) ?? 0) + eventSaved);
       } else if (gift) {
         bucket.giftsUsed += event.amount;
       } else if (missingCost) {
@@ -311,10 +315,10 @@ export function monthlySavingsBreakdown(
     }
     const coupMap = couponSavedByMonth.get(key);
     if (coupMap) {
-      for (const [name, val] of coupMap.entries()) {
+      for (const [id, val] of coupMap.entries()) {
         if (val > bucket.topCouponSaved) {
           bucket.topCouponSaved = val;
-          bucket.topCouponName = name;
+          bucket.topCouponName = couponNameById.get(id) ?? "קופון";
         }
       }
     }
