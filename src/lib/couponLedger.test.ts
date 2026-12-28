@@ -93,3 +93,15 @@ describe("isHiddenLedgerRow", () => {
     expect(usedValueFromLedger(100, amounts)).toBeCloseTo(88.7, 2);
   });
 });
+
+describe("usedValueFromLedger with a partial positive row", () => {
+  it("does not treat one small credit as a complete ledger", () => {
+    const amounts = [ledgerAmountFromTransaction(20, 0), ledgerAmountFromUsage(100)];
+    expect(usedValueFromLedger(500, amounts)).toBe(100);
+  });
+
+  it("still uses the balance when the loadings add up to the value", () => {
+    const amounts = [ledgerAmountFromTransaction(250, 0), ledgerAmountFromTransaction(250, 0), ledgerAmountFromUsage(100)];
+    expect(usedValueFromLedger(500, amounts)).toBe(100);
+  });
+});

@@ -60,7 +60,10 @@ export function ledgerAmountFromTransaction(
 export function usedValueFromLedger(value: number, amounts: number[]): number {
   const credits = amounts.reduce((sum, a) => (a > 0 ? sum + a : sum), 0);
   const debits = amounts.reduce((sum, a) => (a < 0 ? sum - a : sum), 0);
-  const used = credits > 0 ? value - (credits - debits) : debits;
+  // Only loadings that add up to the coupon's value make the ledger complete. One
+  // stray positive row - a partial top-up, an imported refund - used to be enough to
+  // switch to "value minus balance", which can claim the whole coupon was spent.
+  const used = credits >= value - 0.005 ? value - (credits - debits) : debits;
   return Math.min(value, Math.max(0, used));
 }
 
