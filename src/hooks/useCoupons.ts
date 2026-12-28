@@ -487,6 +487,11 @@ export function usePermanentDeleteCoupons() {
   const { user } = useAuth();
 
   return useMutation({
+    // A hard delete is irreversible, so it must not sit paused while the phone has no
+    // connection: the rows would already be gone from the screen and the delete would
+    // either be lost or fire much later. Attempting it offline fails at once, the rows
+    // come back, and the user is told why.
+    networkMode: "always",
     mutationFn: async (ids: number[]) => {
       if (!user) throw new Error("Not authenticated");
       if (!ids.length) return 0;
@@ -510,6 +515,10 @@ export function usePermanentDeleteCoupons() {
     onError: (error: any, _ids, context) => {
       if (context?.previousDeleted) {
         queryClient.setQueryData(["coupons", "deleted", user?.id], context.previousDeleted);
+      }
+      if (isNetworkFailure(error)) {
+        notify.error("המחיקה לא בוצעה", "אין חיבור לאינטרנט. נסו שוב כשהחיבור חוזר.");
+        return;
       }
       notify.error("שגיאה במחיקה לצמיתות", error.message);
     },
