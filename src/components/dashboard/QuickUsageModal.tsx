@@ -103,12 +103,19 @@ export function QuickUsageModal({
   // One idempotency key per submit intent: a retried or double-tapped submit
   // reuses it, success or closing the modal mints the next one.
   const usageKeyHolder = useRef(createUsageIntentKeyHolder());
+  // Which batch the current intent key belongs to. A retry of the same batch keeps
+  // the key so the server sees a replay; a changed batch must get a fresh one, or the
+  // server would treat the edited amounts as the batch it already recorded.
+  const batchSignatureRef = useRef<string | null>(null);
   // Synchronous guard so a rapid double-tap cannot fire a second mutateAsync
   // before recordUsage.isPending has re-rendered the buttons as disabled.
   const submitInFlight = useRef(false);
 
   useEffect(() => {
-    if (!visible) usageKeyHolder.current.reset();
+    if (!visible) {
+      usageKeyHolder.current.reset();
+      batchSignatureRef.current = null;
+    }
   }, [visible]);
 
   useEffect(() => {
@@ -481,14 +488,23 @@ export function QuickUsageModal({
     setSavingDetected(true);
     setError("");
     setAmountError("");
+    const signature = JSON.stringify([selectedCouponId, valid.map((item) => [item.amount, item.usedAt ?? null, item.placeName ?? "", item.placeAddress ?? ""])]);
+    if (batchSignatureRef.current !== signature) {
+      usageKeyHolder.current.reset();
+      batchSignatureRef.current = signature;
+    }
     try {
-      const result = await recordUsage.mutateBatchAsync({ couponId: selectedCouponId, usages: valid, importId: importId || undefined });
+      // A key per submit intent: a lost response or a second tap reaches the server as
+      // a replay instead of recording the whole batch twice.
+      const result = await recordUsage.mutateBatchAsync({ couponId: selectedCouponId, usages: valid, importId: importId || usageKeyHolder.current.get() });
       if (result.insertedCount === 0) {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
         setError("כל השימושים האלה כבר דווחו לפי סכום ומועד.");
         return;
       }
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      usageKeyHolder.current.reset();
+      batchSignatureRef.current = null;
       const savedCoupon = coupons.find((c) => c.id === selectedCouponId);
       setDetectedUsages([]);
       setUsedAtDrafts({});
