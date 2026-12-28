@@ -58,6 +58,8 @@ const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 const NONE: PendingOp[] = [];
 let owner: number | null = null;
+/** The user whose queue could not be read, so nothing may be written over it. */
+let unreadableFor: number | null = null;
 let ops: PendingOp[] = NONE;
 let loading: Promise<void> = Promise.resolve();
 let writes: Promise<unknown> = Promise.resolve();
@@ -92,14 +94,25 @@ export function openPendingOps(userId: number | null): Promise<void> {
   if (userId === null) return (loading = Promise.resolve());
   loading = (async () => {
     let stored: PendingOp[] = [];
+    let unreadable = false;
     try {
       const raw = await AsyncStorage.getItem(storageKey(userId));
       const parsed = raw ? JSON.parse(raw) : [];
       if (Array.isArray(parsed)) stored = parsed;
     } catch {
-      // Unreadable storage is the same as an empty queue.
+      unreadable = true;
     }
     if (owner !== userId) return;
+    if (unreadable) {
+      // An unreadable queue is NOT an empty one: writing over it would erase every
+      // action the person took while offline. The queue stays closed, so nothing can
+      // be written, and the next open tries to read it again.
+      unreadableFor = userId;
+      owner = null;
+      publish(NONE);
+      return;
+    }
+    unreadableFor = null;
     publish(stored.map((op) =>
       !op.failed && Date.now() - Date.parse(op.at) > MAX_AGE_MS ? { ...op, failed: "EXPIRED" } : op));
   })();
@@ -110,6 +123,7 @@ export function openPendingOps(userId: number | null): Promise<void> {
 function change(userId: number, edit: (current: PendingOp[]) => PendingOp[], beforeShow?: () => void): Promise<void> {
   const run = writes.catch(() => {}).then(async () => {
     await loading;
+    if (unreadableFor === userId) throw new Error("לא ניתן לקרוא את הפעולות השמורות במכשיר. נסו שוב.");
     // A sync that outlived a sign-out must not write into the next account.
     if (owner !== userId) throw new Error("החשבון השתנה");
     const next = edit(ops);
