@@ -14,7 +14,24 @@ import { makeUsageImportKey } from "@/lib/usageImportKey";
 import { usePendingOps } from "@/hooks/usePendingOps";
 import { useCallback } from "react";
 import { mergeCouponIntoWallet } from "@/lib/walletCache";
+import { israelDateKey } from "@/lib/israelTime";
 import type { DecryptedCoupon } from "@/types/coupon";
+
+/**
+ * The calendar day a coupon expires on.
+ *
+ * A date-only value ("2026-12-31") is already the day the user picked. A full
+ * timestamp is an instant, and its UTC date is a day early in Israel: midnight on
+ * 31.12 in Jerusalem is 22:00 on 30.12 UTC, so cutting the string at the T saved
+ * the wrong day.
+ */
+function expirationDay(value: string): string {
+  const text = value.trim();
+  if (!text.includes("T")) return text.slice(0, 10);
+  const stamp = Date.parse(text);
+  if (!Number.isFinite(stamp)) return text.slice(0, 10);
+  return israelDateKey(new Date(stamp));
+}
 
 export type { DecryptedCoupon };
 
@@ -246,9 +263,7 @@ export function useAddCoupon() {
     mutationFn: async (newCoupon: Partial<DecryptedCoupon>) => {
       if (!user) throw new Error("Not authenticated");
 
-      const expiration = newCoupon.expiration
-        ? (newCoupon.expiration.includes("T") ? newCoupon.expiration.split("T")[0] : newCoupon.expiration).slice(0, 10)
-        : null;
+      const expiration = newCoupon.expiration ? expirationDay(newCoupon.expiration) : null;
 
       const couponToInsert = {
         ...(newCoupon as any),
@@ -311,9 +326,7 @@ export function useUpdateCoupon() {
         normalizedUpdates.company = canonicalCompany(updates.company, queryClient);
       }
       if (updates.expiration !== undefined) {
-        normalizedUpdates.expiration = updates.expiration
-          ? (updates.expiration.includes("T") ? updates.expiration.split("T")[0] : updates.expiration).slice(0, 10)
-          : null;
+        normalizedUpdates.expiration = updates.expiration ? expirationDay(updates.expiration) : null;
       }
 
       const known = knownCoupon(queryClient, user.id, id);

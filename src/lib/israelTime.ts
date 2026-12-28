@@ -39,6 +39,13 @@ export function israelParts(now: Date = new Date()): IsraelDateParts | null {
   }
 }
 
+/** Calendar date key ("YYYY-MM-DD") in Asia/Jerusalem for an instant. */
+export function israelDateKey(value: Date): string {
+  const parts = israelParts(value);
+  if (parts) return `${parts.y}-${String(parts.m).padStart(2, "0")}-${String(parts.d).padStart(2, "0")}`;
+  return value.toISOString().slice(0, 10);
+}
+
 export function formatYearMonth(year: number, month1Based: number): string {
   return `${year}-${String(month1Based).padStart(2, "0")}`;
 }
