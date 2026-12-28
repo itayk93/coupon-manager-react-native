@@ -37,6 +37,13 @@ function isAuthFailure(error: unknown): boolean {
   return code === "28000" || code.startsWith("PGRST30") || statusOf(error) === 401;
 }
 
+/** The server is up but busy or briefly unavailable: a retry can still work, so it
+ *  must not spend the retry budget that exists for genuinely broken sends. */
+function isTransient(error: unknown): boolean {
+  const status = statusOf(error);
+  return status === 429 || (status !== undefined && status >= 500 && status < 600);
+}
+
 /** Refused for what it is, so sending it again cannot help. */
 function isRefusal(error: unknown): boolean {
   const code = String((error as any)?.code ?? "");
@@ -150,7 +157,14 @@ async function run(userId: number, email: string, onSent: (op: PendingOp, result
     } catch (error) {
       if (isNetworkFailure(error) || isAuthFailure(error)) return changed;
       const attempts = (op.attempts ?? 0) + 1;
-      if (isRefusal(error) || attempts >= MAX_ATTEMPTS) {
+      if (isRefusal(error)) {
+        await fail(userId, op, error);
+        changed = true;
+      } else if (isTransient(error)) {
+        // A busy or briefly unavailable server must not use up the attempts that
+        // exist for a send that is actually broken.
+        blocked.add(op.couponId);
+      } else if (attempts >= MAX_ATTEMPTS) {
         await fail(userId, op, error);
         changed = true;
       } else {
