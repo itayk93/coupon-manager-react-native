@@ -41,19 +41,22 @@ async function celebrateRedemption(
   couponId: number,
   rescuedAmount: number
 ): Promise<void> {
-  const coupon = queryClient
-    .getQueriesData<DecryptedCoupon[]>({ queryKey: ["coupons"] })
-    .flatMap(([, list]) => (Array.isArray(list) ? list : []))
-    .find((item) => item?.id === couponId);
-  // Not in the list cache (e.g. opened from a deep link): still celebrate, just
-  // without the company name or rescue framing.
-  const scene = redemptionCelebration(coupon ?? ({ id: couponId } as DecryptedCoupon), rescuedAmount);
-  pushRedemptionCelebration(scene);
-  if (!coupon) return;
+  // Nothing here may throw: it runs inside the mutation's onSuccess, and a throw
+  // would send a usage the server already recorded down the error path, telling the
+  // user it failed and inviting a second one.
   try {
+    const coupon = queryClient
+      .getQueriesData<DecryptedCoupon[]>({ queryKey: ["coupons"] })
+      .flatMap(([, list]) => (Array.isArray(list) ? list : []))
+      .find((item) => item?.id === couponId);
+    // Not in the list cache (e.g. opened from a deep link): still celebrate, just
+    // without the company name or rescue framing.
+    const scene = redemptionCelebration(coupon ?? ({ id: couponId } as DecryptedCoupon), rescuedAmount);
+    pushRedemptionCelebration(scene);
+    if (!coupon) return;
     await rememberRedemption(scene.kind, scene.text, scene.until);
   } catch (error) {
-    console.warn("[widget] failed to record redemption scene", error);
+    console.warn("[widget] failed to celebrate a redemption", error);
   }
 }
 
