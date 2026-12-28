@@ -2,12 +2,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DecryptedCoupon } from "@/types/coupon";
 
 const store = vi.hoisted(() => new Map<string, string>());
+const disk = vi.hoisted(() => ({ failReads: false }));
 const net = vi.hoisted(() => ({ online: true }));
 const server = vi.hoisted(() => ({ vault: vi.fn(), rpc: vi.fn(), session: { email: "a@example.com" } as { email: string } | null, sessionError: null as unknown }));
 
 vi.mock("@react-native-async-storage/async-storage", () => ({
   default: {
-    getItem: async (key: string) => store.get(key) ?? null,
+    getItem: async (key: string) => {
+      if (disk.failReads) throw new Error("disk unavailable");
+      return store.get(key) ?? null;
+    },
     setItem: async (key: string, value: string) => { store.set(key, value); },
     removeItem: async (key: string) => { store.delete(key); },
   },
@@ -44,6 +48,7 @@ async function restart() {
 
 beforeEach(async () => {
   store.clear();
+  disk.failReads = false;
   net.online = true;
   server.session = { email: EMAIL };
   server.sessionError = null;
@@ -206,5 +211,19 @@ describe("the queue itself", () => {
     await ops.clearPendingOps(USER);
     expect(store.size).toBe(0);
     expect(ops.getPendingOps()).toEqual([]);
+  });
+});
+
+describe("an unreadable queue", () => {
+  it("is never overwritten by a new action", async () => {
+    store.set(`offline:pending:v1:${USER}`, JSON.stringify([usage("kept-1")]));
+    disk.failReads = true;
+    await restart();
+    await expect(ops.addPendingOp(USER, usage("new-1"))).rejects.toThrow();
+    expect(JSON.parse(store.get(`offline:pending:v1:${USER}`) as string).map((op: { key: string }) => op.key)).toEqual(["kept-1"]);
+    // The next open reads it again, and the queued action is still there.
+    disk.failReads = false;
+    await restart();
+    expect(ops.getPendingOps().map((op) => op.key)).toEqual(["kept-1"]);
   });
 });
