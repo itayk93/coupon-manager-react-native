@@ -288,11 +288,14 @@ export function useAddCoupon() {
       if (sent?.coupon) return sent.coupon;
       return { ...couponToInsert, id, public_id: temporaryPublicId(id), pending_sync: true } as DecryptedCoupon;
     },
-    onSuccess: (created) => {
+    onSuccess: async (created) => {
       if (created.pending_sync) return;
       logActivity("add_coupon_submit", {
         couponId: (created as any)?.id ?? null,
       });
+      // A wallet fetch that started before this insert can land after it and put the
+      // old list back without the new coupon, which reads as if the save was lost.
+      await queryClient.cancelQueries({ queryKey: ["coupons", user?.id], exact: true });
       // The vault returns the stored, decrypted row, so the cache can take it
       // as is — no need to fetch the whole wallet again.
       const coupon = { ...created, is_shared_with_me: false };
