@@ -17,8 +17,11 @@ export type OpResult = { usage?: UsageResult; coupon?: DecryptedCoupon };
 
 /** A database refusal, or a request that never arrived, in one shape. */
 async function rpc(name: string, args: Record<string, unknown>): Promise<unknown> {
-  const { data, error } = await (supabase.rpc as any)(name, args);
+  const { data, error, status } = await (supabase.rpc as any)(name, args);
   if (!error) return data;
+  // supabase-js keeps the HTTP status on the response rather than on the error, so a
+  // refusal used to look exactly like a retryable failure and was retried ten times.
+  if (status && (error as any).status === undefined) (error as any).status = status;
   if (isAuthFailure(error)) {
     // Without a connection the client could not renew the session and asked
     // anonymously. That is a missing network, not a signed-out person.
@@ -41,7 +44,9 @@ function isAuthFailure(error: unknown): boolean {
 function isRefusal(error: unknown): boolean {
   const code = String((error as any)?.code ?? "");
   const status = statusOf(error);
-  return code === "22023" || code === "42501" || code.startsWith("23") || (status !== undefined && [400, 403, 404, 409, 410].includes(status));
+  // P0001 is a plpgsql RAISE EXCEPTION, which is how the RPCs say "insufficient
+  // balance" or "not yours"; 22xxx is a data exception. Neither improves on a retry.
+  return code === "P0001" || code.startsWith("22") || code === "42501" || code.startsWith("23") || (status !== undefined && [400, 403, 404, 409, 410].includes(status));
 }
 
 /** The vault cannot recognise a repeated "create", so look before repeating. */
