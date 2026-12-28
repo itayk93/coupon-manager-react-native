@@ -133,3 +133,19 @@ describe("monthlySavingsBreakdown top coupon", () => {
     expect(may.topCouponName).toBe("רמי לוי");
   });
 });
+
+describe("monthlySavingsBreakdown one-time coupons", () => {
+  it("dates a used one-time coupon by when it was used, not when it was added", () => {
+    const oneTime = { id: 21, company: "רמי לוי", value: 100, cost: 90, used_value: 100, date_added: "2026-01-10T10:00:00", is_one_time: true, status: "נוצל" };
+    const usage = [{ coupon_id: 21, timestamp: "2026-03-05T10:00:00", used_amount: 100, details: "x", action: null }];
+    const months = monthlySavingsBreakdown([oneTime], usage, []);
+    expect(months["2026-03"]?.oneTimeCount).toBe(1);
+    expect(months["2026-01"]).toBeUndefined();
+  });
+
+  it("still falls back to the add date when no usage was recorded", () => {
+    const oneTime = { id: 22, company: "רמי לוי", value: 100, cost: 90, used_value: 100, date_added: "2026-01-10T10:00:00", is_one_time: true, status: "נוצל" };
+    const months = monthlySavingsBreakdown([oneTime], [], []);
+    expect(months["2026-01"]?.oneTimeCount).toBe(1);
+  });
+});

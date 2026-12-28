@@ -231,7 +231,13 @@ export function monthlySavingsBreakdown(
 
     if (coupon.is_one_time) {
       if (coupon.status === "נוצל") {
-        const stamp = coupon.date_added ? Date.parse(coupon.date_added) : NaN;
+        // A used one-time coupon was counted in the month it was added, which can be
+        // months before it was used. Its own usage and transaction rows say when the
+        // money was actually spent, so they win over the add date.
+        const used = [...cUsage.map((row) => Date.parse(String(row.timestamp ?? ""))), ...cTx.map((row) => Date.parse(String(row.transaction_date ?? "")))]
+          .filter((stamp) => Number.isFinite(stamp))
+          .sort((a, b) => b - a)[0];
+        const stamp = used ?? (coupon.date_added ? Date.parse(coupon.date_added) : NaN);
         if (Number.isFinite(stamp)) {
           const key = israelYearMonth(new Date(stamp));
           const bucket = ensure(key);
