@@ -82,6 +82,7 @@ describe("parseTransactionRow", () => {
     expect(runExitCode({ rejectedCount: parsed.filter((row) => !row.ok).length })).toBe(1);
     expect(runExitCode({})).toBe(0);
     expect(runExitCode({ emailFailed: true })).toBe(1);
+    expect(runExitCode({ aborted: true })).toBe(1);
   });
 });
 
@@ -118,5 +119,19 @@ describe("run-daily-multipass transaction insert", () => {
   it("reports rejected rows in the summary instead of dropping them", () => {
     expect(script).toMatch(/rejected_count/);
     expect(script).toMatch(/rejected\.push\(/);
+  });
+
+  it("never reads a previous run's scraper output", () => {
+    expect(script).toMatch(/fs\.unlinkSync\(stalePath\)/);
+    expect(script).toMatch(/scraper produced no output/);
+  });
+
+  it("still writes a summary when the run throws", () => {
+    expect(script).toMatch(/run aborted:/);
+    expect(script).toMatch(/aborted,/);
+  });
+
+  it("refuses a MULTIPASS_COUPON_ID that is not a whole number", () => {
+    expect(script).toMatch(/Invalid MULTIPASS_COUPON_ID/);
   });
 });
