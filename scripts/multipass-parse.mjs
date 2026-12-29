@@ -115,9 +115,9 @@ export function parseTransactionRow(tx) {
   }
 }
 
-/** Exit code for the run: anything rejected or an unsent email fails the run. */
-export function runExitCode({ emailFailed = false, rejectedCount = 0 } = {}) {
-  return emailFailed || rejectedCount > 0 ? 1 : 0;
+/** Exit code for the run: anything rejected, an aborted run or an unsent email fails it. */
+export function runExitCode({ emailFailed = false, rejectedCount = 0, aborted = false } = {}) {
+  return emailFailed || rejectedCount > 0 || aborted ? 1 : 0;
 }
 
 /** Sort key for a transaction time; a row that cannot be read sorts last. */
