@@ -194,23 +194,32 @@ async function syncLocalExpiryAlertsNow(
   const planned = planExpiryAlerts(coupons, prefs);
   const remainingById = new Map(coupons.map((c) => [c.id, couponRemainingValue(c)]));
 
+  // The sentence is part of the plan: a partial use changes the remaining balance in
+  // the text without changing any time, and an unchanged fingerprint would leave the
+  // old sentence scheduled until something else moved.
+  const rendered = planned.map((alert) => ({ alert, text: body(alert.coupons, remainingById) }));
   const fingerprint = JSON.stringify(
-    planned.map((alert) => [alert.at, alert.coupons.map((c) => [c.couponId, c.daysLeft])]),
+    rendered.map(({ alert, text }) => [alert.at, alert.coupons.map((c) => [c.couponId, c.daysLeft]), text]),
   );
   if ((await AsyncStorage.getItem(PLAN_KEY).catch(() => null)) === fingerprint) return;
 
   await ensureAndroidChannel();
+  // The stored plan must not outlive the notifications it describes: if scheduling
+  // fails below, a later sync would otherwise skip a plan whose alerts are gone.
+  await AsyncStorage.removeItem(PLAN_KEY).catch(() => {});
   await cancelOurs();
 
-  for (const alert of planned) {
+  let allScheduled = true;
+  for (const { alert, text } of rendered) {
     const single = alert.coupons.length === 1 ? alert.coupons[0] : null;
     // The soonest deadline leads the sentence, so it picks the face too.
-    const attachments = await expiryFaceAttachment(alert.coupons[0].daysLeft);
-    await Notifications.scheduleNotificationAsync({
+    try {
+      const attachments = await expiryFaceAttachment(alert.coupons[0].daysLeft);
+      await Notifications.scheduleNotificationAsync({
       content: {
         ...(attachments ? { attachments } : {}),
         title: rtlText(single ? "קופון עומד לפוג" : "קופונים עומדים לפוג"),
-        body: rtlText(body(alert.coupons, remainingById)),
+        body: rtlText(text),
         // A digest has no single coupon to open, so it lands on the list.
         data: single
           ? { kind: KIND, couponId: single.couponId }
@@ -220,11 +229,18 @@ async function syncLocalExpiryAlertsNow(
         type: Notifications.SchedulableTriggerInputTypes.DATE,
         date: new Date(alert.at),
         channelId: ANDROID_CHANNEL_ID,
-      },
-    });
+        },
+      });
+    } catch {
+      // One alert that cannot be scheduled (a missing face, a refused permission) must
+      // not take the rest of the plan with it.
+      allScheduled = false;
+    }
   }
 
-  await AsyncStorage.setItem(PLAN_KEY, fingerprint).catch(() => {});
+  // Only a plan that went in whole may be remembered, or a later sync would skip the
+  // alerts that never got scheduled.
+  if (allScheduled) await AsyncStorage.setItem(PLAN_KEY, fingerprint).catch(() => {});
 }
 
 /** Clears every reminder this module owns. Called on sign-out. */
