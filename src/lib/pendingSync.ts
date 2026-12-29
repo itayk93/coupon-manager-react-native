@@ -93,7 +93,9 @@ export async function sendOp(op: OpDraft & { at?: string }): Promise<OpResult> {
       return {};
     case "create": {
       const existing = op.maybeSent ? await findCreated(op) : undefined;
-      return { coupon: existing ?? await couponVault<DecryptedCoupon>({ action: "create", coupon: op.coupon }) };
+      // The op key travels with the create, so a retry after a lost answer gets the
+      // coupon the server already made instead of a second one.
+      return { coupon: existing ?? await couponVault<DecryptedCoupon>({ action: "create", coupon: op.coupon, idempotencyKey: op.key }) };
     }
   }
 }
