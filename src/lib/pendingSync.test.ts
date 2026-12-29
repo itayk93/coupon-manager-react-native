@@ -63,6 +63,21 @@ describe("actions without a connection", () => {
     expect(ops.getPendingOps()).toEqual([]);
   });
 
+  it("keeps an action the gateway answered with a 502, and replays it under the same key", async () => {
+    server.rpc.mockRejectedValueOnce(Object.assign(new Error("bad gateway"), { status: 502 }));
+    expect(await sync.sendOrKeep(USER, usage("usage-key-502"))).toBeNull();
+    expect(ops.getPendingOps()).toMatchObject([{ key: "usage-key-502", maybeSent: true }]);
+
+    expect(await flush()).toBe(true);
+    expect(server.rpc.mock.calls[1][1].p_import_key).toBe("usage-key-502");
+  });
+
+  it("does not keep a refusal, and gives it back at once", async () => {
+    server.rpc.mockRejectedValueOnce(Object.assign(new Error("nope"), { code: "P0001" }));
+    await expect(sync.sendOrKeep(USER, usage("usage-key-refused"))).rejects.toThrow("nope");
+    expect(ops.getPendingOps()).toEqual([]);
+  });
+
   it("keeps the action, survives a restart, and sends it once with its own key and time", async () => {
     net.online = false;
     expect(await sync.sendOrKeep(USER, usage("usage-key-1"))).toBeNull();
@@ -128,12 +143,17 @@ describe("a coupon added without a connection", () => {
     expect(ops.currentCouponId(id)).toBe(50);
   });
 
-  it("is not added twice when the first answer was lost", async () => {
+  it("is not added twice when the first answer was lost: the retry carries the same key", async () => {
     server.vault.mockRejectedValueOnce(dropped());
     expect(await sync.sendOrKeep(USER, create(ops.temporaryCouponId()))).toBeNull();
-    server.vault.mockResolvedValueOnce([{ id: 99, company: "BuyMe", code: "NEW", value: 100, date_added: "2026-12-23T08:00:00" }]);
     await flush();
-    expect(server.vault.mock.calls.map(([body]) => body.action)).toEqual(["create", "list"]);
+    // The server keeps the key unique per user and answers with the coupon it
+    // already made. The retry used to list the wallet and compare the fields
+    // instead, which adopted a different coupon that happened to match.
+    const creates = server.vault.mock.calls.map(([body]) => body).filter((body) => body.action === "create");
+    expect(creates).toHaveLength(2);
+    expect(creates[0].idempotencyKey).toBe("create-key");
+    expect(creates[1].idempotencyKey).toBe("create-key");
   });
 
   it("checks for it after the app died in the middle of sending", async () => {
@@ -144,6 +164,17 @@ describe("a coupon added without a connection", () => {
     await flush();
     await restart();
     expect(ops.getPendingOps()[0].maybeSent).toBe(true);
+  });
+});
+
+describe("an action whose coupon was never created", () => {
+  it("is reported instead of being sent with a temporary id", async () => {
+    net.online = false;
+    await sync.sendOrKeep(USER, usage("usage-key-orphan", 10, -5));
+    net.online = true;
+    await flush();
+    expect(server.rpc).not.toHaveBeenCalled();
+    expect(ops.getPendingOps()[0].failed).toBe("COUPON_NEVER_CREATED");
   });
 });
 
