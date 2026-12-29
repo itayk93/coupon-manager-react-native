@@ -19,7 +19,11 @@ export function couponUsedValue(coupon: { used_value?: number | null; ledger_use
 }
 
 export function couponRemainingValue(coupon: DecryptedCoupon): number {
-  return (coupon.value ?? 0) - couponUsedValue(coupon);
+  const left = (coupon.value ?? 0) - couponUsedValue(coupon);
+  // Agorot, not floats: a face value built from 0.1 + 0.2 minus 0.3 spent leaves a
+  // residue that reads as "not used" and keeps a spent coupon active at ₪0.00.
+  // A negative balance is left alone on purpose (see couponLedgerBalances.test.ts).
+  return Math.round(left * 100) / 100;
 }
 
 /**
@@ -62,4 +66,3 @@ export function isAvailableCoupon(coupon: DecryptedCoupon, now = new Date()): bo
 export function totalRemainingValue(coupons: DecryptedCoupon[]): number {
   return coupons.filter((c) => isAvailableCoupon(c)).reduce((sum, c) => sum + couponRemainingValue(c), 0);
 }
-
