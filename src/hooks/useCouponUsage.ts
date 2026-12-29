@@ -540,13 +540,15 @@ export function useRecordUsage() {
     mutationFn: async ({ couponId, usages, importId }: {
       couponId: number;
       usages: Array<{ amount: number; details: string; placeName: string; placeAddress: string; latitude: number | null; longitude: number | null; usedAt: string | null }>;
-      importId?: string;
+      // One key per submit intent, minted and held by the caller
+      // (createUsageIntentKeyHolder): a retried or double-tapped batch reuses
+      // it, and the server recognises the replay.
+      importId: string;
     }) => {
       if (!user) throw new Error("Not authenticated");
-      const importKey = importId || `manual-${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const { data, error } = await supabase.rpc("record_coupon_usage_batch", {
         p_coupon_id: couponId,
-        p_import_key: importKey,
+        p_import_key: importId,
         p_usages: usages.map((item) => ({
           amount: item.amount, details: item.details, place_name: item.placeName,
           place_address: item.placeAddress, latitude: item.latitude,
@@ -555,7 +557,7 @@ export function useRecordUsage() {
       });
       if (error) throw error;
       const row = Array.isArray(data) ? data[0] : data;
-      return { newUsed: Number(row?.new_used || 0), fullyUsed: Boolean(row?.fully_used), insertedCount: Number(row?.inserted_count || 0), importKey };
+      return { newUsed: Number(row?.new_used || 0), fullyUsed: Boolean(row?.fully_used), insertedCount: Number(row?.inserted_count || 0), importId };
     },
     onSuccess: async (data, variables) => {
       logActivity("record_coupon_usage", { couponId: variables.couponId, metadata: { batch: true, count: data.insertedCount } });
