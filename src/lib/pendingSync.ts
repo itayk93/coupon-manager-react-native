@@ -52,10 +52,16 @@ function isAuthFailure(error: unknown): boolean {
 }
 
 /** The server is up but busy or briefly unavailable: a retry can still work, so it
- *  must not spend the retry budget that exists for genuinely broken sends. */
+ *  must not spend the retry budget that exists for genuinely broken sends.
+ *
+ *  Only the statuses a gateway uses while the request is in doubt belong here. A
+ *  500 from the function itself is a broken send: it has to use up attempts, or one
+ *  poisoned action blocks everything behind it on that coupon for 30 days. */
+const RETRYABLE_STATUS = [429, 502, 503, 504];
+
 function isTransient(error: unknown): boolean {
   const status = statusOf(error);
-  return status === 429 || (status !== undefined && status >= 500 && status < 600);
+  return status !== undefined && RETRYABLE_STATUS.includes(status);
 }
 
 /** Refused for what it is, so sending it again cannot help. */
@@ -65,19 +71,6 @@ function isRefusal(error: unknown): boolean {
   // P0001 is a plpgsql RAISE EXCEPTION, which is how the RPCs say "insufficient
   // balance" or "not yours"; 22xxx is a data exception. Neither improves on a retry.
   return code === "P0001" || code.startsWith("22") || code === "42501" || code.startsWith("23") || (status !== undefined && [400, 403, 404, 409, 410].includes(status));
-}
-
-/** The vault cannot recognise a repeated "create", so look before repeating. */
-async function findCreated(op: OpDraft & { kind: "create" }): Promise<DecryptedCoupon | undefined> {
-  // Without a code there is nothing to recognise it by: the match below would take
-  // any coupon of the same company, value and day, and the new coupon's purchases
-  // would land on that older one.
-  if (!String(op.coupon.code ?? "").trim()) return undefined;
-  const wallet = await couponVault<DecryptedCoupon[]>({ action: "list" });
-  const day = (value: unknown) => String(value ?? "").slice(0, 10);
-  return wallet.find((coupon) =>
-    !coupon.is_shared_with_me && coupon.code === op.coupon.code && coupon.company === op.coupon.company
-    && Number(coupon.value) === Number(op.coupon.value) && day(coupon.date_added) === day(op.coupon.date_added));
 }
 
 export async function sendOp(op: OpDraft & { at?: string }): Promise<OpResult> {
@@ -106,12 +99,13 @@ export async function sendOp(op: OpDraft & { at?: string }): Promise<OpResult> {
     case "tags":
       await rpc("set_coupon_tags", { p_coupon_id: op.couponId, p_names: op.names });
       return {};
-    case "create": {
-      const existing = op.maybeSent ? await findCreated(op) : undefined;
-      // The op key travels with the create, so a retry after a lost answer gets the
-      // coupon the server already made instead of a second one.
-      return { coupon: existing ?? await couponVault<DecryptedCoupon>({ action: "create", coupon: op.coupon, idempotencyKey: op.key }) };
-    }
+    case "create":
+      // The op key travels with the create and the server keeps it unique per user,
+      // so a retry after a lost answer gets the coupon it already made. Looking the
+      // coupon up by its fields instead used to adopt a different coupon that
+      // happened to share them (the same code added twice on purpose), and the
+      // queued usages were then charged to that one.
+      return { coupon: await couponVault<DecryptedCoupon>({ action: "create", coupon: op.coupon, idempotencyKey: op.key }) };
   }
 }
 
@@ -159,19 +153,35 @@ export function sendOrKeep(userId: number, draft: OpDraft): Promise<OpResult | n
 }
 
 let running: Promise<boolean> | null = null;
+let runningFor: number | null = null;
 
 /**
  * Sends everything that is waiting, oldest first. True when something changed.
  *
  * `email` guards against sending one person's actions with another's session.
+ * A run belongs to one account: a second account that asks while another run is
+ * in flight gets its own run after it, never the other account's promise.
  */
 export function syncPendingOps(
   userId: number,
   email: string,
   onSent: (op: PendingOp, result: OpResult) => void,
 ): Promise<boolean> {
-  running ??= run(userId, email, onSent).finally(() => { running = null; });
-  return running;
+  if (running && runningFor === userId) return running;
+  const previous = running;
+  const promise = (previous ? previous.catch(() => false) : Promise.resolve(false))
+    .then(() => {
+      runningFor = userId;
+      return run(userId, email, onSent);
+    })
+    .finally(() => {
+      if (running === promise) {
+        running = null;
+        runningFor = null;
+      }
+    });
+  running = promise;
+  return promise;
 }
 
 async function run(userId: number, email: string, onSent: (op: PendingOp, result: OpResult) => void): Promise<boolean> {
@@ -184,6 +194,16 @@ async function run(userId: number, email: string, onSent: (op: PendingOp, result
   let changed = false;
   const blocked = new Set<number>();
   for (let op = next(blocked); op; op = next(blocked)) {
+    // A coupon that was never created cannot be used or edited. The create can be
+    // gone because it expired out of the queue, or because the app died between
+    // failing it and failing what depended on it.
+    const orphan = op.kind !== "create" && op.couponId < 0
+      && !getPendingOps().some((item) => item.kind === "create" && item.couponId === op.couponId && !item.failed);
+    if (orphan) {
+      await fail(userId, op, new Error("COUPON_NEVER_CREATED"));
+      changed = true;
+      continue;
+    }
     try {
       // Checked here too, not only when the queue opens: an app left running for a
       // month never opens it again.
