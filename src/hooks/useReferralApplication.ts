@@ -21,8 +21,12 @@ export function useMyApplication() {
   return useQuery({
     queryKey: ["my_referral_application", session?.id],
     queryFn: async (): Promise<ReferralApplication | null> => {
+      // Own row only. Without the filter the query leaned on RLS, and an admin can
+      // read every row: the apply screen then showed a stranger's application and
+      // could block a new one because someone else's was pending.
       const { data, error } = await (supabase.from as any)("referral_applications")
         .select("*")
+        .eq("user_id", session!.id)
         .order("created_at", { ascending: false })
         .limit(1);
       if (error) throw error;

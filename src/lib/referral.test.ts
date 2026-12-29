@@ -37,6 +37,9 @@ describe("referral codes", () => {
     expect(referralCodeFromPath("couponmaster:///r/d7k4qw")).toBe("D7K4QW");
     expect(referralCodeFromPath(`${BASE}/r/ELIOR?utm_source=whatsapp`)).toBe("ELIOR");
     expect(referralCodeFromPath("ELIOR")).toBe("ELIOR");
+    // A half-encoded link used to throw a URIError out of the deep-link handler.
+    expect(referralCodeFromPath("/r/%")).toBeNull();
+    expect(referralCodeFromPath("/r/%E0")).toBeNull();
     expect(referralCodeFromPath(`${BASE}/coupons`)).toBeNull();
     expect(referralCodeFromPath(null)).toBeNull();
   });
