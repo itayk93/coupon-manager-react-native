@@ -66,3 +66,4 @@ export function isAvailableCoupon(coupon: DecryptedCoupon, now = new Date()): bo
 export function totalRemainingValue(coupons: DecryptedCoupon[]): number {
   return coupons.filter((c) => isAvailableCoupon(c)).reduce((sum, c) => sum + couponRemainingValue(c), 0);
 }
+
