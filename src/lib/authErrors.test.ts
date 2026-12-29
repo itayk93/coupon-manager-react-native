@@ -50,8 +50,14 @@ describe("loginErrorMessage", () => {
     expect(loginErrorMessage(error)).toBe(CONNECTION_INTERRUPTED);
   });
 
-  it("passes through any other message it is given", () => {
+  it("passes through a message written for a person", () => {
     expect(loginErrorMessage(new Error("יותר מדי נסיונות"))).toBe("יותר מדי נסיונות");
+  });
+
+  it("does not put an English library string on the screen", () => {
+    expect(loginErrorMessage(new Error("Edge Function returned a non-2xx status code"))).toBe(
+      GENERIC_LOGIN_FAILURE
+    );
   });
 
   it("falls back when there is nothing to show", () => {
