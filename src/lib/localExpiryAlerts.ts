@@ -194,15 +194,19 @@ async function syncLocalExpiryAlertsNow(
   const planned = planExpiryAlerts(coupons, prefs);
   const remainingById = new Map(coupons.map((c) => [c.id, couponRemainingValue(c)]));
 
+  // The sentence is part of the plan: a partial use changes the remaining balance in
+  // the text without changing any time, and an unchanged fingerprint would leave the
+  // old sentence scheduled until something else moved.
+  const rendered = planned.map((alert) => ({ alert, text: body(alert.coupons, remainingById) }));
   const fingerprint = JSON.stringify(
-    planned.map((alert) => [alert.at, alert.coupons.map((c) => [c.couponId, c.daysLeft])]),
+    rendered.map(({ alert, text }) => [alert.at, alert.coupons.map((c) => [c.couponId, c.daysLeft]), text]),
   );
   if ((await AsyncStorage.getItem(PLAN_KEY).catch(() => null)) === fingerprint) return;
 
   await ensureAndroidChannel();
   await cancelOurs();
 
-  for (const alert of planned) {
+  for (const { alert, text } of rendered) {
     const single = alert.coupons.length === 1 ? alert.coupons[0] : null;
     // The soonest deadline leads the sentence, so it picks the face too.
     const attachments = await expiryFaceAttachment(alert.coupons[0].daysLeft);
@@ -210,7 +214,7 @@ async function syncLocalExpiryAlertsNow(
       content: {
         ...(attachments ? { attachments } : {}),
         title: rtlText(single ? "קופון עומד לפוג" : "קופונים עומדים לפוג"),
-        body: rtlText(body(alert.coupons, remainingById)),
+        body: rtlText(text),
         // A digest has no single coupon to open, so it lands on the list.
         data: single
           ? { kind: KIND, couponId: single.couponId }
