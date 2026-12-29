@@ -14,6 +14,54 @@ export type PushState = {
 
 const IOS_REGEX = /iphone|ipad|ipod/i;
 
+/**
+ * iPadOS 13 and later send a Mac user agent, so the user agent alone says "Mac" on
+ * an iPad. A Mac has no touch points and an iPad reports several, which is the only
+ * difference the browser exposes.
+ */
+export function isIosDevice(userAgent: string, maxTouchPoints: number): boolean {
+  if (IOS_REGEX.test(userAgent)) return true;
+  return /mac/i.test(userAgent) && maxTouchPoints > 1;
+}
+
+export type PushSupportInput = {
+  isSecureContext: boolean;
+  hasServiceWorker: boolean;
+  hasPushManager: boolean;
+  hasNotification: boolean;
+  isIos: boolean;
+  isStandalone: boolean;
+};
+
+/**
+ * The order matters. An iPhone in a Safari tab has no PushManager at all, so checking
+ * for it first told those users the browser does not support push and never mentioned
+ * that installing the app is what turns it on.
+ */
+export function pushSupportProblem(input: PushSupportInput): { reason: string } | undefined {
+  if (!input.isSecureContext) {
+    return { reason: 'Push דורש חיבור מאובטח (HTTPS).' };
+  }
+
+  if (input.isIos && !input.isStandalone) {
+    return { reason: 'באייפון צריך קודם להתקין את האפליקציה למסך הבית כדי לקבל Push.' };
+  }
+
+  if (!input.hasServiceWorker) {
+    return { reason: 'הדפדפן לא תומך ב-Service Worker.' };
+  }
+
+  if (!input.hasPushManager) {
+    return { reason: 'הדפדפן לא תומך ב-Web Push.' };
+  }
+
+  if (!input.hasNotification) {
+    return { reason: 'הדפדפן לא תומך בהתראות מערכת.' };
+  }
+
+  return undefined;
+}
+
 function toPlatformLabel(): string {
   const ua = navigator.userAgent.toLowerCase();
   if (ua.includes('iphone')) return 'iPhone';
@@ -31,32 +79,20 @@ function isStandaloneMode() {
 }
 
 function assertPushSupport() {
-  const isIos = IOS_REGEX.test(navigator.userAgent);
+  const isIos = isIosDevice(navigator.userAgent, navigator.maxTouchPoints ?? 0);
   const isStandalone = isStandaloneMode();
 
-  if (!window.isSecureContext) {
-    return { supported: false, reason: 'Push דורש חיבור מאובטח (HTTPS).', isIos, isStandalone };
-  }
+  const problem = pushSupportProblem({
+    isSecureContext: window.isSecureContext,
+    hasServiceWorker: 'serviceWorker' in navigator,
+    hasPushManager: 'PushManager' in window,
+    hasNotification: 'Notification' in window,
+    isIos,
+    isStandalone,
+  });
 
-  if (!('serviceWorker' in navigator)) {
-    return { supported: false, reason: 'הדפדפן לא תומך ב-Service Worker.', isIos, isStandalone };
-  }
-
-  if (!('PushManager' in window)) {
-    return { supported: false, reason: 'הדפדפן לא תומך ב-Web Push.', isIos, isStandalone };
-  }
-
-  if (!('Notification' in window)) {
-    return { supported: false, reason: 'הדפדפן לא תומך בהתראות מערכת.', isIos, isStandalone };
-  }
-
-  if (isIos && !isStandalone) {
-    return {
-      supported: false,
-      reason: 'באייפון צריך קודם להתקין את האפליקציה למסך הבית כדי לקבל Push.',
-      isIos,
-      isStandalone,
-    };
+  if (problem) {
+    return { supported: false, reason: problem.reason, isIos, isStandalone };
   }
 
   return { supported: true, isIos, isStandalone };
@@ -158,6 +194,7 @@ export async function subscribeToPushNotifications(userEmail: string) {
   const readyRegistration = await navigator.serviceWorker.ready;
   let subscription = await readyRegistration.pushManager.getSubscription();
 
+  let createdSubscription = false;
   if (!subscription) {
     const data = await invokePushFunction({ action: 'public-key' });
     if (!data?.publicKey) {
@@ -168,14 +205,29 @@ export async function subscribeToPushNotifications(userEmail: string) {
       userVisibleOnly: true,
       applicationServerKey: urlBase64ToUint8Array(data.publicKey),
     });
+    createdSubscription = true;
   }
 
-  await invokePushFunction({
-    action: 'subscribe',
-    subscription: subscription.toJSON(),
-    platform: toPlatformLabel(),
-    user_email: userEmail,
-  });
+  try {
+    await invokePushFunction({
+      action: 'subscribe',
+      subscription: subscription.toJSON(),
+      platform: toPlatformLabel(),
+      user_email: userEmail,
+    });
+  } catch (error) {
+    // The browser is subscribed now but the server has no row for it, so the toggle
+    // would read "on" while nothing is ever delivered and nothing retries. Undo only
+    // what this call created; a subscription that was already there stays.
+    if (createdSubscription) {
+      try {
+        await subscription.unsubscribe();
+      } catch {
+        // Leaving it is the old behaviour, not a worse one: the next enable retries.
+      }
+    }
+    throw error;
+  }
 }
 
 export async function unsubscribeFromPushNotifications() {

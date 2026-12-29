@@ -45,9 +45,14 @@ export function usePwaNotifications() {
     setIsBusy(true);
     try {
       await subscribeToPushNotifications(user.email);
-      await refresh();
     } finally {
-      setIsBusy(false);
+      // Refresh either way: a granted permission or a rolled-back subscription both
+      // change what the toggle should show.
+      try {
+        await refresh();
+      } finally {
+        setIsBusy(false);
+      }
     }
   }, [profile?.id, refresh, user?.email]);
 
@@ -55,9 +60,14 @@ export function usePwaNotifications() {
     setIsBusy(true);
     try {
       await unsubscribeFromPushNotifications();
-      await refresh();
     } finally {
-      setIsBusy(false);
+      // The browser may already be unsubscribed when the server call fails, so the
+      // toggle has to be re-read regardless of how the call ended.
+      try {
+        await refresh();
+      } finally {
+        setIsBusy(false);
+      }
     }
   }, [refresh]);
 
