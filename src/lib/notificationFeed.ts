@@ -36,16 +36,28 @@ export function legacyHebrew(value: string): string {
 /**
  * Merge two feeds (live expiry warnings + stored rows) without repeating the
  * same event. Identity is kind/type + title + message, case-folded.
+ *
+ * The first copy wins: a live warning keeps its urgency and its place instead of
+ * being replaced by the stored row behind it (a Map overwrote the value while
+ * keeping the first position, which is how an urgent warning came out not
+ * urgent). The key is compared after `legacyHebrew`, so a stored row that still
+ * carries its old English wording or a banner's bidi marks matches the live one
+ * instead of showing twice.
+ *
+ * Duplicates inside one feed are still collapsed, which is what the stored feed
+ * needs: the same event written twice is one notification.
  */
 export function mergeNotificationFeeds<T extends NotificationFeedItem>(feeds: T[][]): T[] {
-  return Array.from(
-    new Map(
-      feeds
-        .flat()
-        .map((item) => [
-          `${item.kind || item.type || "system"}:${item.title}:${item.message}`.toLocaleLowerCase("he"),
-          item,
-        ])
-    ).values()
-  );
+  const out: T[] = [];
+  const seen = new Set<string>();
+  for (const feed of feeds) {
+    for (const item of feed) {
+      const key = `${item.kind || item.type || "system"}:${legacyHebrew(item.title)}:${legacyHebrew(item.message)}`
+        .toLocaleLowerCase("he");
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(item);
+    }
+  }
+  return out;
 }

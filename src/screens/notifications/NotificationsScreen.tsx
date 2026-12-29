@@ -22,6 +22,7 @@ import { rowStart } from "@/lib/rtl";
 import { formatIls } from "@/lib/formatIls";
 import { notify } from "@/lib/notify";
 import { legacyHebrew, mergeNotificationFeeds } from "@/lib/notificationFeed";
+import { dayLabel, daysUntilExpiry, remainingPhrase } from "@/lib/expiryDays";
 import { AppText as Text } from '@/components/AppText';
 
 type FeedItem = {
@@ -50,32 +51,27 @@ export function NotificationsScreen() {
   const { theme } = useAppTheme();
   const contentStyle = useContentStyle("reading");
   const { data: coupons = [], refetch, isRefetching } = useCoupons();
-  const { data: inAppRows = [] } = useInAppNotifications();
+  const { data: inAppRows = [], refetch: refetchInApp, isRefetching: isRefetchingInApp } = useInAppNotifications();
   const markViewed = useMarkNotificationViewed();
   const markAllViewed = useMarkAllNotificationsViewed();
   const hideNotification = useHideNotification();
 
   const expiringItems: FeedItem[] = coupons
-    .filter((c) => {
-      if (!c.expiration) return false;
-      const days = (new Date(c.expiration).getTime() - Date.now()) / (1000 * 60 * 60 * 24);
-      return days >= 0 && days <= 14 && c.status !== "נוצל";
-    })
-    .map((c) => {
-      const days = Math.ceil(
-        (new Date(c.expiration!).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
-      );
-      return {
-        id: `exp-${c.id}`,
-        couponId: c.id,
-        couponPublicId: c.public_id,
-        title: `${c.company} מחכה למימוש`,
-        message: `נשארו ${days} ימים ו־${formatIls(Math.max(0, couponRemainingValue(c)))} לנצל.`,
-        type: "warning",
-        urgent: days <= 3,
-        date: days <= 3 ? "היום" : `בעוד ${days} ימים`,
-      };
-    });
+    .map((c) => ({ coupon: c, days: daysUntilExpiry(c.expiration) }))
+    .filter((entry): entry is { coupon: (typeof coupons)[number]; days: number } =>
+      entry.days !== null && entry.days >= 0 && entry.days <= 14 && entry.coupon.status !== "נוצל")
+    // A coupon expiring tomorrow belongs above one expiring in ten days.
+    .sort((a, b) => a.days - b.days)
+    .map(({ coupon: c, days }) => ({
+      id: `exp-${c.id}`,
+      couponId: c.id,
+      couponPublicId: c.public_id,
+      title: `${c.company} מחכה למימוש`,
+      message: `${remainingPhrase(days)} ו־${formatIls(Math.max(0, couponRemainingValue(c)))} לנצל.`,
+      type: "warning" as const,
+      urgent: days <= 3,
+      date: dayLabel(days),
+    }));
 
   const persistedItems: FeedItem[] = (inAppRows || [])
     // Expiry is generated live from current coupon data below. Old stored rows
@@ -257,8 +253,13 @@ export function NotificationsScreen() {
         renderItem={({ item: section }) => renderSection(section.label, section.items, section.unread)}
         refreshControl={
           <RefreshControl
-            refreshing={isRefetching}
-            onRefresh={refetch}
+            refreshing={isRefetching || isRefetchingInApp}
+            onRefresh={() => {
+              void refetch();
+              // Stored notifications are a second query; pulling to refresh used
+              // to leave them stale, so a share that just arrived never appeared.
+              void refetchInApp();
+            }}
             tintColor={theme.primary}
           />
         }

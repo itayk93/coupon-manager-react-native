@@ -36,6 +36,18 @@ describe("mergeNotificationFeeds", () => {
     expect(mergeNotificationFeeds([[a, b]])).toHaveLength(1);
   });
 
+  it("keeps the live copy, so an urgent warning stays urgent", () => {
+    const live = [{ id: "live", kind: "expiry", title: "תפוגה", message: "נותר יום", urgent: true }];
+    const stored = [{ id: "stored", kind: "expiry", title: "תפוגה", message: "נותר יום" }];
+    expect(mergeNotificationFeeds([live, stored])).toEqual(live);
+  });
+
+  it("matches a stored row that still carries its old English wording", () => {
+    const live = [{ id: "live", kind: "share_received", title: "שיתוף", message: "קיבלת גישה לקופון של וולט" }];
+    const stored = [{ id: "stored", kind: "share_received", title: "שיתוף", message: "You now have access to וולט coupon" }];
+    expect(mergeNotificationFeeds([live, stored])).toHaveLength(1);
+  });
+
   it("keeps two rows that differ only in message", () => {
     const a = { id: "1", kind: "expiry", title: "תפוגה", message: "נותרו 2 ימים" };
     const b = { id: "2", kind: "expiry", title: "תפוגה", message: "נותרו 5 ימים" };
