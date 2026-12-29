@@ -60,6 +60,9 @@ export function badges(
 
   const monthValues = Object.values(savingsByMonth).filter((v) => typeof v === "number" && !Number.isNaN(v));
   const bestMonth = monthValues.length > 0 ? Math.max(...monthValues) : 0;
+  // Sums of shekel amounts land on 99.99999999999999 often enough to matter: the
+  // user sees a round 100 in the app and the badge stays locked. Compare agorot.
+  const bestMonthAgorot = Math.round(bestMonth * 100);
 
   const addedByWeek = new Map<number, number>();
   for (const c of coupons) {
@@ -90,14 +93,14 @@ export function badges(
       title: "חודש של מאה",
       description: "חסכת ₪100 בחודש קלנדרי אחד",
       xp: 50,
-      unlocked: bestMonth >= 100,
+      unlocked: bestMonthAgorot >= 10000,
     },
     {
       key: "gold_month",
       title: "חודש זהב",
       description: "חסכת ₪300 בחודש קלנדרי אחד",
       xp: 80,
-      unlocked: bestMonth >= 300,
+      unlocked: bestMonthAgorot >= 30000,
     },
     {
       key: "organized_10",
