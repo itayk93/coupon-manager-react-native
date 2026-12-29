@@ -8,7 +8,7 @@ import { logActivity } from "@/lib/activityLog";
 import { loadOfflineCoupons, saveOfflineCoupons } from "@/lib/offlineCoupons";
 import { loadWallet } from "@/lib/loadWallet";
 import { isNetworkFailure } from "@/lib/connection";
-import { applyOp, cancelPendingDeletes, currentCouponId, getPendingOps, projectWallet, temporaryCouponId, temporaryPublicId, type PendingOp } from "@/lib/pendingOps";
+import { applyOp, cancelPendingDeletes, currentCouponId, getPendingOps, projectWallet, temporaryCouponId, temporaryPublicId, type OpDraft } from "@/lib/pendingOps";
 import { sendOrKeep, type OpResult } from "@/lib/pendingSync";
 import { makeUsageImportKey } from "@/lib/usageImportKey";
 import { usePendingOps } from "@/hooks/usePendingOps";
@@ -78,16 +78,24 @@ function writeCouponToCache(
 export function recordSentOp(
   queryClient: ReturnType<typeof useQueryClient>,
   userId: number,
-  op: PendingOp,
+  op: OpDraft,
   result: OpResult,
 ) {
   if (result.coupon) {
     writeCouponToCache(queryClient, userId, op.kind === "create" ? { ...result.coupon, is_shared_with_me: false } : result.coupon);
     return;
   }
-  const wallet = queryClient.setQueryData<DecryptedCoupon[]>(["coupons", userId], (current) =>
-    current ? applyOp(current, op) : current
-  );
+  // The server's own total wins when it sent one: a usage the server had already
+  // recorded was in a wallet fetched after it, and adding the amount again showed
+  // the purchase twice and saved that wrong balance to the phone.
+  const server = op.kind === "usage" && result.usage && result.usage.newUsed > 0 ? result.usage : null;
+  const wallet = queryClient.setQueryData<DecryptedCoupon[]>(["coupons", userId], (current) => {
+    if (!current) return current;
+    if (!server) return applyOp(current, op);
+    return current.map((coupon) => (coupon.id === op.couponId
+      ? { ...coupon, used_value: server.newUsed, ledger_used_value: server.newUsed, status: server.fullyUsed ? "נוצל" : coupon.status }
+      : coupon));
+  });
   if (wallet) void saveOfflineCoupons(userId, wallet);
 }
 
