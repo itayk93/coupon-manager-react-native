@@ -37,6 +37,9 @@ export function matchCouponCode(code: string | null, coupons: DecryptedCoupon[])
   if (needle.length < 4) return { kind: "none" };
   const partial = active.filter((coupon) => {
     const candidate = normalizeCouponCode(coupon.code);
+    // A coupon saved without a code matches every needle: endsWith("") is always
+    // true. Only a code long enough to be a real fragment is a candidate.
+    if (candidate.length < 4) return false;
     return candidate.endsWith(needle)
       || needle.endsWith(candidate)
       || isSingleOcrError(candidate, needle);

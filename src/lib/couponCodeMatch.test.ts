@@ -21,3 +21,13 @@ describe("coupon code matching", () => {
     matchCouponCode("937611599259899B", [coupon(1, "9376115992598998"), coupon(2, "9376115992598999")]).kind
   ).toBe("ambiguous"));
 });
+
+describe("a coupon saved without a code", () => {
+  it("never matches a real code", () => {
+    expect(matchCouponCode("12345678", [coupon(1, "")]).kind).toBe("none");
+    expect(matchCouponCode("12345678", [coupon(1, "-"), coupon(2, "12345678")])).toMatchObject({
+      kind: "exact",
+      coupon: { id: 2 },
+    });
+  });
+});

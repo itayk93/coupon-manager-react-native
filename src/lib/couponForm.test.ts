@@ -221,3 +221,20 @@ describe("splitNewCodes", () => {
     expect(r.repeated).toEqual(["x1"]);
   });
 });
+
+describe("a cost that is not a number", () => {
+  it("is refused instead of saved as zero", () => {
+    expect(validateCouponForm(fields({ cost: "₪80" })).cost).toBeDefined();
+    expect(validateCouponForm(fields({ cost: "80 ש״ח" })).cost).toBeDefined();
+    expect(validateCouponForm(fields({ cost: "-50" })).cost).toBeDefined();
+    expect(validateCouponForm(fields({ cost: "" })).cost).toBeUndefined();
+    expect(validateCouponForm(fields({ cost: "80" })).cost).toBeUndefined();
+  });
+});
+
+describe("a code pasted out of a Hebrew message", () => {
+  it("loses its direction marks and keeps the digits", () => {
+    expect(normalizeCouponCode("\u200f9376-1104-0711-1925")).toBe("9376110407111925");
+    expect(findDuplicateCoupons("\u200f9376-1104-0711-1925", [{ code: "9376110407111925" }])).toHaveLength(1);
+  });
+});

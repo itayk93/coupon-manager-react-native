@@ -9,14 +9,14 @@ function searchableText(text: string): string {
 /** Deterministic fields that coupon messages usually label explicitly. */
 export function extractCardExpiry(text: string): string | null {
   const match = searchableText(text).match(
-    /(?:תוקף|תאריך\s+תוקף|expiry|exp(?:iration)?)\s*[:：-]?\s*(0[1-9]|1[0-2])\s*\/\s*(\d{2})\b/i
+    /(?:תוקף|תאריך\s+תוקף|expiry|exp(?:iration)?)(?:\s*(?:ה?כרטיס))?\s*(?:עד)?\s*[:：-]?\s*(0[1-9]|1[0-2])\s*\/\s*(\d{2})(?![\d/])(?!\.\d)/i
   );
   return match ? `${match[1]}/${match[2]}` : null;
 }
 
 export function extractVerificationCode(text: string): string | null {
   const match = searchableText(text).match(
-    /(?:קוד\s*(?:אימות|בטחון|ביטחון)|CVV|CVC)\s*[:：-]?\s*([A-Z0-9]{3,4})\b/i
+    /(?:קוד\s*(?:אימות|בטחון|ביטחון)(?:\s*\((?:CVV|CVC)\))?|CVV|CVC)\s*[:：-]?\s*([A-Z0-9]{3,4})\b/i
   );
   return match?.[1] || null;
 }
@@ -37,7 +37,7 @@ export function extractAllVoucherCodes(text: string): string[] {
 export function extractAllVerificationCodes(text: string): string[] {
   return [
     ...searchableText(text).matchAll(
-      /(?:קוד\s*(?:אימות|בטחון|ביטחון)|CVV|CVC)\s*[:：-]?\s*([A-Z0-9]{3,4})\b/gi
+      /(?:קוד\s*(?:אימות|בטחון|ביטחון)(?:\s*\((?:CVV|CVC)\))?|CVV|CVC)\s*[:：-]?\s*([A-Z0-9]{3,4})\b/gi
     ),
   ].map((m) => m[1]);
 }
@@ -45,7 +45,7 @@ export function extractAllVerificationCodes(text: string): string[] {
 export function extractAllCardExpiries(text: string): string[] {
   return [
     ...searchableText(text).matchAll(
-      /(?:תוקף|תאריך\s+תוקף|expiry|exp(?:iration)?)\s*[:：-]?\s*(0[1-9]|1[0-2])\s*\/\s*(\d{2})\b/gi
+      /(?:תוקף|תאריך\s+תוקף|expiry|exp(?:iration)?)(?:\s*(?:ה?כרטיס))?\s*(?:עד)?\s*[:：-]?\s*(0[1-9]|1[0-2])\s*\/\s*(\d{2})(?![\d/])(?!\.\d)/gi
     ),
   ].map((m) => `${m[1]}/${m[2]}`);
 }
@@ -114,6 +114,9 @@ export function extractRelativeExpiration(text: string, now = new Date()): strin
 
 /** A promotion that requires sending an activation SMS before a redeemable code exists. */
 export function isActivationOffer(text: string): boolean {
+  // A message that already carries a redeemable voucher is a coupon, however it
+  // ends: the removal footer ("להסרה יש לשלוח ... למספר ...") looks the same.
+  if (extractVoucherCode(text)) return false;
   const normalized = searchableText(text);
   return /(?:להסרה\s+יש\s+לשלוח|יש\s+לשלוח)\s+\d{2,6}\s+למספר\s+\d{7,}/.test(normalized) &&
     /(?:מתנה|מבצע|הטבה|יום\s+הולדת)/.test(normalized);
@@ -125,7 +128,7 @@ export function isActivationOffer(text: string): boolean {
  */
 export function extractExpiration(text: string): string | null {
   const match = searchableText(text).match(
-    /(?:בתוקף|תוקף(?:\s+(?:ה?שובר|ה?קופון|ה?מתנה))?)\s*(?:עד|ל)?\s*(?:לתאריך)?\s*[:：-]?\s*(\d{1,2})[./](\d{1,2})[./](\d{2,4})/
+    /(?:בתוקף|תקף|תוקף(?:\s+(?:ה?שובר|ה?קופון|ה?מתנה))?)\s*[:：-]?\s*(?:עד\s*)?(?:ל)?\s*(?:ליום\s*)?(?:לתאריך)?\s*(\d{1,2})[./](\d{1,2})[./](\d{2,4})/
   );
   if (!match) return null;
 
@@ -135,5 +138,16 @@ export function extractExpiration(text: string): string | null {
   const year = rawYear < 100 ? 2000 + rawYear : rawYear;
 
   if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+
+  // 31/02 parses as a number and then a date column refuses it at save time.
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  if (
+    parsed.getUTCFullYear() !== year ||
+    parsed.getUTCMonth() !== month - 1 ||
+    parsed.getUTCDate() !== day
+  ) {
+    return null;
+  }
+
   return `${year}-${`${month}`.padStart(2, "0")}-${`${day}`.padStart(2, "0")}`;
 }
