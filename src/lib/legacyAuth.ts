@@ -93,7 +93,17 @@ export async function signInLegacy(email: string, password: string): Promise<Leg
     password,
   });
   if (passwordData.user) {
-    const user = await getAppUser(passwordData.user.id, normalizedEmail);
+    let user: LegacyUser;
+    try {
+      user = await getAppUser(passwordData.user.id, normalizedEmail);
+    } catch (error) {
+      // The password was right but the account cannot use the app: deleted,
+      // blocked, or no row the client may see. The Supabase session already
+      // exists at this point, and leaving it behind gave a refused account a
+      // live session underneath the error message.
+      await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+      throw error;
+    }
     await storeLegacyUser(user);
     return user;
   }

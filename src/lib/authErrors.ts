@@ -13,6 +13,8 @@
  * "try again", the other is "check what you typed". Say which.
  */
 
+const HEBREW_TEXT = /[\u0590-\u05FF]/;
+
 export const CONNECTION_INTERRUPTED = "החיבור נקטע לפני שההתחברות הושלמה. נסו שוב.";
 export const GENERIC_LOGIN_FAILURE = "ההתחברות נכשלה. נסה שוב.";
 
@@ -38,5 +40,9 @@ export function loginErrorMessage(error: unknown, serverMessage?: string | null)
   if (server) return server;
   if (isTransportError(error)) return CONNECTION_INTERRUPTED;
   const message = (error as { message?: unknown } | null)?.message;
-  return typeof message === "string" && message.trim() ? message : GENERIC_LOGIN_FAILURE;
+  // Only a message written for a person gets through. Anything else here is a
+  // library string in English ("Edge Function returned a non-2xx status code"),
+  // which reads like a broken password in an app that is otherwise all Hebrew.
+  if (typeof message === "string" && HEBREW_TEXT.test(message)) return message.trim();
+  return GENERIC_LOGIN_FAILURE;
 }

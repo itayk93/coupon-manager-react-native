@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import {
   clearLegacyUser,
   getStoredLegacyUser,
@@ -33,10 +33,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<LegacyUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
+  // Every load marks the session it belongs to. A load that started before a
+  // sign-out must not write the old user back when its query finally answers.
+  const loadGeneration = useRef(0);
 
   const loadUser = async () => {
+    const generation = loadGeneration.current + 1;
+    loadGeneration.current = generation;
     try {
       const storedUser = await getStoredLegacyUser();
+      if (generation !== loadGeneration.current) return;
       if (storedUser) {
         setSession(storedUser);
         setUser(storedUser);
@@ -50,6 +56,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         data: { session: supabaseSession },
         error: sessionError,
       } = await supabase.auth.getSession();
+      if (generation !== loadGeneration.current) return;
 
       // A refresh that could not reach the server is not a sign-out: the
       // session is still in storage and renews itself once there is a network.
@@ -67,13 +74,42 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (supabaseSession.user?.email) {
-        const { data: legacyUser } = await supabase
+        // Same order as the sign-in path: the linked identity wins, and the email
+        // is only the fallback for rows not linked yet. Looking up by email alone
+        // left a user with a changed email on the login screen holding a valid
+        // session.
+        const { data: linkedUser } = await supabase
           .from("users")
           .select("id,public_id,email,first_name,last_name,gender,is_admin,is_confirmed,is_deleted")
-          .eq("email", supabaseSession.user.email.toLowerCase())
+          .eq("auth_user_id", supabaseSession.user.id)
           .maybeSingle();
+        if (generation !== loadGeneration.current) return;
 
-        if (legacyUser && !legacyUser.is_deleted) {
+        const emailUser = linkedUser
+          ? null
+          : (
+              await supabase
+                .from("users")
+                .select("id,public_id,email,first_name,last_name,gender,is_admin,is_confirmed,is_deleted")
+                .eq("email", supabaseSession.user.email.toLowerCase())
+                .maybeSingle()
+            ).data;
+        if (generation !== loadGeneration.current) return;
+
+        const legacyUser = linkedUser ?? emailUser;
+
+        if (legacyUser?.is_deleted) {
+          // A deleted or blocked account keeps neither the session nor the cached
+          // user: before this it stayed signed in and opened the wallet.
+          await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+          await clearLegacyUser();
+          setSession(null);
+          setUser(null);
+          setIsAdmin(false);
+          return;
+        }
+
+        if (legacyUser) {
           const normalizedUser: LegacyUser = {
             id: legacyUser.id,
             public_id: legacyUser.public_id,
@@ -135,35 +171,42 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = async (options: { forgetDeviceData?: boolean } = {}) => {
     const identity = user?.email || session?.email;
     const userId = user?.id ?? session?.id;
+    // Anything already loading belongs to the session being ended.
+    loadGeneration.current += 1;
     await stopWidgetBackgroundRefresh().catch(() => {});
+
     try {
       // Logged and flushed before the session is torn down: the log endpoint
       // authenticates with the JWT, so anything still queued afterwards has
-      // nowhere to go.
+      // nowhere to go. Its own try, because a flush that fails offline used to
+      // throw past the sign-out call and leave the session in place.
       logActivity("logout_success");
       await flushActivityLog();
+    } catch (error) {
+      console.error("Activity log flush before sign-out failed:", error);
+    }
+
+    try {
       await supabase.auth.signOut({ scope: "local" });
     } catch (error) {
       console.error("SignOut error:", error);
-    } finally {
-      // Remote logout can fail after account deletion or while offline. Local
-      // coupon codes, drafts, location targets and profile identifiers must
-      // still be removed.
-      await Promise.allSettled([
-        clearLocalExpiryAlerts(),
-      ]);
-      await Promise.allSettled([
-        clearLegacyUser(),
-        resetReferralClaim(),
-        clearLocalPrivateData(identity, { forgetInstall: options.forgetDeviceData }),
-        clearOfflineCoupons(),
-        userId === undefined ? undefined : clearPendingOps(userId),
-      ]);
-      clearCouponListState();
-      setSession(null);
-      setUser(null);
-      setIsAdmin(false);
     }
+
+    // Remote logout can fail after account deletion or while offline. Local
+    // coupon codes, drafts, location targets and profile identifiers must
+    // still be removed.
+    await Promise.allSettled([clearLocalExpiryAlerts()]);
+    await Promise.allSettled([
+      clearLegacyUser(),
+      resetReferralClaim(),
+      clearLocalPrivateData(identity, { forgetInstall: options.forgetDeviceData }),
+      clearOfflineCoupons(),
+      userId === undefined ? undefined : clearPendingOps(userId),
+    ]);
+    clearCouponListState();
+    setSession(null);
+    setUser(null);
+    setIsAdmin(false);
   };
 
   return (

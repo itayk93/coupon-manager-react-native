@@ -78,5 +78,11 @@ export const sessionStorage = Platform.OS === "web"
   : {
       getItem: secureGetWithMigration,
       setItem: secureSet,
-      removeItem: secureRemove,
+      removeItem: async (name: string) => {
+        await secureRemove(name);
+        // A copy can still sit in AsyncStorage when the migration write was
+        // refused. Removing only the keychain copy let that old session come
+        // back through the fallback in secureGetWithMigration after a sign-out.
+        await AsyncStorage.removeItem(name);
+      },
     };
