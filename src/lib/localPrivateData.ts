@@ -18,6 +18,9 @@ const ACCOUNT_KEYS = [
   "widget_debug_state",
   "widget_celebrations:v1",
   "monthly_recap_last_seen:v1",
+  // The yearly marker was missing here, so the next account on the same device
+  // was told it had already seen a recap it had never opened.
+  "yearly_recap_last_seen:v1",
 ] as const;
 
 const IDENTITY_PREFIXES = [

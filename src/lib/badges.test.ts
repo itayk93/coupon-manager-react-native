@@ -55,6 +55,13 @@ describe("badges", () => {
     expect(get(badges([], usage.slice(0, 9), {}), "ten_uses").unlocked).toBe(false);
   });
 
+  it("a month that adds up to 99.99999999999999 still counts as a hundred", () => {
+    const floaty = { "2026-10": 30.9 + 33.3 + 35.8 };
+    expect(get(badges([], [], floaty), "hundred_saved_month").unlocked).toBe(true);
+    const floatyGold = { "2026-10": 100.1 + 99.9 + 100.00000000000001 };
+    expect(get(badges([], [], floatyGold), "gold_month").unlocked).toBe(true);
+  });
+
   it("hundred_saved_month and gold_month read the best month", () => {
     const byMonth = { "2026-10": 80, "2026-11": 320 };
     expect(get(badges([], [], byMonth), "hundred_saved_month").unlocked).toBe(true);
