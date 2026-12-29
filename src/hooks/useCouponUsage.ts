@@ -565,7 +565,7 @@ export function useRecordUsage() {
       // not one per scanned row.
       if (data.insertedCount > 0) {
         notifyEvent("usage_recorded", {
-          couponId: variables.couponId, importKey: data.importKey, fullyUsed: data.fullyUsed,
+          couponId: variables.couponId, importKey: data.importId, fullyUsed: data.fullyUsed,
         });
         if (data.fullyUsed) {
           const rescued = variables.usages.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
