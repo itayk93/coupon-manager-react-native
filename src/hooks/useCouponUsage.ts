@@ -15,7 +15,7 @@ import {
   missingUsageFromLedger,
 } from "@/lib/couponLedger";
 import { DecryptedCoupon, invalidateCouponDetail, recordSentOp } from "./useCoupons";
-import { getPendingOps, projectWallet, type PendingOp } from "@/lib/pendingOps";
+import { currentCouponId, getPendingOps, projectWallet } from "@/lib/pendingOps";
 import { sendOrKeep } from "@/lib/pendingSync";
 import { logActivity } from "@/lib/activityLog";
 import { notifyEvent } from "@/lib/notifyEvent";
@@ -466,15 +466,15 @@ export function useRecordUsage() {
     networkMode: "always",
     mutationFn: async ({
       couponId,
-        usedAmount,
-        details,
-        placeName,
-        placeAddress,
-        latitude,
-        longitude,
-        timestamp,
-        importKey,
-      }: {
+      usedAmount,
+      details,
+      placeName,
+      placeAddress,
+      latitude,
+      longitude,
+      timestamp,
+      importKey,
+    }: {
         couponId: number;
         usedAmount: number;
         details?: string;
@@ -490,6 +490,8 @@ export function useRecordUsage() {
         importKey: string;
     }) => {
       if (!user) throw new Error("Not authenticated");
+      // A screen opened on a coupon before it synced still holds its temporary id.
+      const id = currentCouponId(couponId);
 
       // One transaction on the server: the coupon row is locked, the ledger
       // row inserted, and used_value written from the locked read. Doing it as
@@ -498,38 +500,40 @@ export function useRecordUsage() {
       // The same key goes with it if it has to wait for a connection.
       const known = () => projectWallet(
         queryClient.getQueryData<DecryptedCoupon[]>(["coupons", user.id]) ?? [], getPendingOps(),
-      ).find((coupon) => coupon.id === couponId);
+      ).find((coupon) => coupon.id === id);
       const op = {
-        kind: "usage" as const, key: importKey, couponId, company: known()?.company ?? "", amount: usedAmount,
+        kind: "usage" as const, key: importKey, couponId: id, company: known()?.company ?? "", amount: usedAmount,
         usage: { details, placeName, placeAddress, latitude, longitude, timestamp },
       };
       const sent = await sendOrKeep(user.id, op);
       if (sent?.usage) {
-        recordSentOp(queryClient, user.id, op as unknown as PendingOp, sent);
-        return { ...sent.usage, kept: false };
+        recordSentOp(queryClient, user.id, op, sent);
+        return { ...sent.usage, kept: false, couponId: id };
       }
       const coupon = known();
-      return { newUsed: coupon ? couponUsedValue(coupon) : usedAmount, fullyUsed: coupon?.status === "נוצל", kept: true };
+      return { newUsed: coupon ? couponUsedValue(coupon) : usedAmount, fullyUsed: coupon?.status === "נוצל", kept: true, couponId: id };
     },
     onSuccess: async (data, variables) => {
+      // The coupon the usage belongs to now, not the temporary id the screen held.
+      const { couponId } = data;
       if (data.kept) {
-        if (data.fullyUsed) await celebrateRedemption(queryClient, variables.couponId, variables.usedAmount);
+        if (data.fullyUsed) await celebrateRedemption(queryClient, couponId, variables.usedAmount);
         return;
       }
       logActivity("record_coupon_usage", {
-        couponId: variables.couponId,
+        couponId,
         metadata: { fully_used: data.fullyUsed },
       });
       notifyEvent("usage_recorded", {
-        couponId: variables.couponId, importKey: variables.importKey, fullyUsed: data.fullyUsed,
+        couponId, importKey: variables.importKey, fullyUsed: data.fullyUsed,
       });
       if (data.fullyUsed) {
-        await celebrateRedemption(queryClient, variables.couponId, variables.usedAmount);
+        await celebrateRedemption(queryClient, couponId, variables.usedAmount);
       }
-      queryClient.invalidateQueries({ queryKey: ["coupon_usage", variables.couponId] });
+      queryClient.invalidateQueries({ queryKey: ["coupon_usage", couponId] });
       queryClient.invalidateQueries({ queryKey: ["coupon_usage_stats"] });
       queryClient.invalidateQueries({ queryKey: ["coupons"] });
-      invalidateCouponDetail(queryClient, variables.couponId);
+      invalidateCouponDetail(queryClient, couponId);
     },
     onError: (error: any) => {
       notify.error("שגיאה ברישום השימוש", error.message);
