@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { DecryptedCoupon } from "@/types/coupon";
-import { isAvailableCoupon, isCouponExpired, totalRemainingValue } from "./couponTotals";
+import { couponRemainingValue, isAvailableCoupon, isCouponExpired, isCouponUsed, remainingAfterUsage, totalRemainingValue } from "./couponTotals";
 
 const NOW = new Date(2026, 11, 15, 12, 0);
 
@@ -47,5 +47,21 @@ describe("available balance", () => {
     const spentViaLedger = coupon({ id: 2, value: 100, used_value: 0, ledger_used_value: 100 });
     expect(isAvailableCoupon(used, NOW)).toBe(false);
     expect(totalRemainingValue([used, spentViaLedger])).toBe(0);
+  });
+});
+
+describe("couponRemainingValue", () => {
+  const coupon = (over: Record<string, unknown>) => ({ id: 1, company: "x", code: "c", value: 100, used_value: 0, status: "פעיל", ...over }) as any;
+
+  it("rounds agorot away instead of leaving floating-point residue", () => {
+    // 0.1 + 0.2 is 0.30000000000000004: spent in full, but the difference is a residue.
+    const spent = coupon({ value: 0.1 + 0.2, used_value: 0.3 });
+    expect(couponRemainingValue(spent)).toBe(0);
+    expect(isCouponUsed(spent)).toBe(true);
+  });
+
+  it("keeps an over-spent balance negative, but never announces one after a usage", () => {
+    expect(couponRemainingValue(coupon({ value: 50, used_value: 80 }))).toBe(-30);
+    expect(remainingAfterUsage(coupon({ value: 50, used_value: 80 }), 80, 10)).toBe(0);
   });
 });
