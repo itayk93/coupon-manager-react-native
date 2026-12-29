@@ -75,6 +75,7 @@ async function fetchProductionDecryptedCodes(selected) {
       "content-type": "application/json",
     },
     body: JSON.stringify({ action: "codes", coupon_ids: selected.map((coupon) => coupon.id) }),
+    signal: AbortSignal.timeout(30_000),
   });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -92,6 +93,7 @@ async function callProductionAction(action, payload) {
       "content-type": "application/json",
     },
     body: JSON.stringify({ action, ...payload }),
+    signal: AbortSignal.timeout(30_000),
   });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(`${action} failed: ${response.status} ${body.error || "unknown error"}`);
@@ -144,7 +146,8 @@ async function runNode(script, args, options = {}) {
 
 async function runScraper(cardNumbers) {
   const inputPath = path.join(os.tmpdir(), `multipass-cards-${process.pid}-${Date.now()}.txt`);
-  fs.writeFileSync(inputPath, cardNumbers.join(","), "utf8");
+  // Card numbers are live money: keep the hand-off file private to this user.
+  fs.writeFileSync(inputPath, cardNumbers.join(","), { encoding: "utf8", mode: 0o600 });
   try {
     return await runNode("scrape.js", [], {
       cwd: scraperDir,
@@ -178,10 +181,15 @@ async function main() {
       where status = 'פעיל' and auto_download_details = 'Multipass'
       order by id
     `)).rows;
-    const requestedCouponId = Number(process.env.MULTIPASS_COUPON_ID || 0);
+    // A mistyped id used to mean "no filter", which quietly ran every coupon.
+    const rawCouponId = process.env.MULTIPASS_COUPON_ID;
+    const requestedCouponId = rawCouponId ? Number(rawCouponId) : null;
+    if (rawCouponId && !Number.isInteger(requestedCouponId)) {
+      throw new Error(`Invalid MULTIPASS_COUPON_ID: ${rawCouponId}`);
+    }
     const selected = couponRows
       .filter(shouldUpdateCoupon)
-      .filter((coupon) => !requestedCouponId || coupon.id === requestedCouponId);
+      .filter((coupon) => requestedCouponId === null || coupon.id === requestedCouponId);
 
     // Rows the parser could not read are reported, not stored and not fatal for
     // the other coupons: the run exits non-zero at the end instead.
@@ -203,7 +211,15 @@ async function main() {
       return summary;
     }
 
-    const productionCodes = await fetchProductionDecryptedCodes(selected);
+    let productionCodes = [];
+    let decryptEndpointError = null;
+    try {
+      productionCodes = await fetchProductionDecryptedCodes(selected);
+    } catch (error) {
+      // The endpoint can be down or slow; the local keys can still decrypt, so
+      // report it and carry on instead of losing the whole run.
+      decryptEndpointError = error instanceof Error ? error.message : String(error);
+    }
     const selectedById = new Map(selected.map((coupon) => [coupon.id, coupon]));
     const initialFailures = [];
     const decryptedByCard = new Map();
@@ -237,14 +253,25 @@ async function main() {
       });
     }
 
-    const scraperResult = await runScraper([...decryptedByCard.keys()]);
-
     const txPath = path.join(scraperDir, "transactions.json");
     const failuresPath = path.join(scraperDir, "failures.json");
+    // A crashed scrape must not be read as this run's result: drop last run's
+    // files first, then require the scraper to produce its own.
+    for (const stalePath of [txPath, failuresPath]) {
+      try {
+        fs.unlinkSync(stalePath);
+      } catch {
+        // nothing to remove
+      }
+    }
+    const scraperResult = await runScraper([...decryptedByCard.keys()]);
+    if (!fs.existsSync(txPath) && !fs.existsSync(failuresPath)) {
+      throw new Error(`scraper produced no output (exit ${scraperResult.code})`);
+    }
     const transactionsJson = fs.existsSync(txPath) ? JSON.parse(fs.readFileSync(txPath, "utf8")) : [];
     const failuresJson = fs.existsSync(failuresPath) ? JSON.parse(fs.readFileSync(failuresPath, "utf8")) : [];
-    fs.writeFileSync(path.join(root, "multipass-transactions.json"), JSON.stringify(transactionsJson, null, 2), "utf8");
-    fs.writeFileSync(path.join(root, "multipass-failures.json"), JSON.stringify(failuresJson, null, 2), "utf8");
+    fs.writeFileSync(path.join(root, "multipass-transactions.json"), JSON.stringify(transactionsJson, null, 2), { encoding: "utf8", mode: 0o600 });
+    fs.writeFileSync(path.join(root, "multipass-failures.json"), JSON.stringify(failuresJson, null, 2), { encoding: "utf8", mode: 0o600 });
 
     const failedCards = new Set((failuresJson || []).map((failure) => normalizeCard(failure.card_number)));
     const positiveItems = [];
@@ -370,6 +397,7 @@ async function main() {
     if (scraperResult.code !== 0 && failureMessages.length === 0) {
       failureMessages.push("scraper exited with failure");
     }
+    if (decryptEndpointError) failureMessages.push(`production decrypt unavailable: ${decryptEndpointError}`);
 
     summary = buildSummary({
       selected: selected.length,
@@ -391,7 +419,28 @@ async function main() {
   }
 }
 
-const summary = await main();
+let summary;
+let aborted = false;
+try {
+  summary = await main();
+} catch (error) {
+  // A thrown run still reports: without this the summary and the email were
+  // skipped entirely and the failure was invisible.
+  aborted = true;
+  summary = buildSummary({
+    selected: 0,
+    scanned: 0,
+    updated: 0,
+    failed: 1,
+    skipped: 0,
+    email_required: true,
+    no_change: true,
+    items: [],
+    failures: [`run aborted: ${error instanceof Error ? error.message : String(error)}`],
+    rejected: [],
+    rejected_count: 0,
+  });
+}
 const summaryPath = path.join(root, "multipass-summary.json");
 fs.writeFileSync(summaryPath, JSON.stringify(summary, null, 2), "utf8");
 
@@ -408,4 +457,8 @@ console.log(JSON.stringify({
   rejected: summary.rejected_count || 0,
   email_status: emailStatus,
 }, null, 2));
-process.exit(runExitCode({ emailFailed: emailStatus === "failed", rejectedCount: summary.rejected_count || 0 }));
+process.exit(runExitCode({
+  emailFailed: emailStatus === "failed",
+  rejectedCount: summary.rejected_count || 0,
+  aborted,
+}));
