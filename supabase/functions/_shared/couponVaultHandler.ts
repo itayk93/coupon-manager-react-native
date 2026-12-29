@@ -227,8 +227,29 @@ export async function handleCouponVault(req: Request, readActor?: Awaited<Return
     if (body.action === 'create') {
       const input = await encryptedInput(body.coupon);
       if (typeof input.company !== 'string' || !input.company.trim() || typeof input.code !== 'string' || !input.code) throw new Error('INVALID_INPUT');
-      const { data, error } = await db.from('coupon').insert({ auto_update: false, ...input, user_id: user.id }).select('*').single();
-      if (error) throw error;
+      // Optional and additive: a caller that retries a create can send the same key and
+      // get the coupon it already made instead of a second one. Callers that send
+      // nothing behave exactly as before.
+      const opKey = typeof (body as any).idempotencyKey === 'string' && (body as any).idempotencyKey.trim()
+        ? (body as any).idempotencyKey.trim().slice(0, 200)
+        : null;
+      const existingForKey = async () => {
+        if (!opKey) return null;
+        const { data } = await db.from('coupon').select('*').eq('user_id', user.id).eq('client_op_key', opKey).maybeSingle();
+        return data ?? null;
+      };
+      const already = await existingForKey();
+      if (already) return jsonResponseFor(req, { data: await decryptCoupon(already) });
+      const { data, error } = await db.from('coupon').insert({ auto_update: false, ...input, user_id: user.id, ...(opKey ? { client_op_key: opKey } : {}) }).select('*').single();
+      if (error) {
+        // Two attempts raced past the lookup; the unique index kept one row, so answer
+        // with it rather than failing the second attempt.
+        if ((error as any).code === '23505' && opKey) {
+          const raced = await existingForKey();
+          if (raced) return jsonResponseFor(req, { data: await decryptCoupon(raced) });
+        }
+        throw error;
+      }
       await afterResponse(sendSilentWalletSyncPush(db, user.id));
       return jsonResponseFor(req, { data: await decryptCoupon(data) }, 201);
     }
