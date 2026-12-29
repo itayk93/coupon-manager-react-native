@@ -1,3 +1,5 @@
+import { foldHebrew } from "@/lib/hebrewFold";
+
 export type SearchableCoupon = {
   company?: string | null;
   description?: string | null;
@@ -5,7 +7,7 @@ export type SearchableCoupon = {
 };
 
 function normalizedText(value: string): string {
-  return value.trim().toLocaleLowerCase();
+  return foldHebrew(value);
 }
 
 // Coupon numbers are often pasted with spaces or dashes added by the issuer.
