@@ -5,6 +5,7 @@ import os from "node:os";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
+import { parseAmount, parseDate } from "./multipass-parse.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const scraperDir = "/Users/itaykarkason/Python Projects/coupon_manager_project/scrape_multipass";
@@ -108,25 +109,6 @@ function shouldUpdateCoupon(coupon) {
     .map((value) => Date.parse(value))
     .filter(Number.isFinite);
   return views.length > 0 && Math.max(...views) > Date.parse(coupon.last_scraped);
-}
-
-function parseAmount(value) {
-  if (value == null) return 0;
-  const normalized = String(value).replace(/[^\d.,-]/g, "").replace(",", ".");
-  const amount = Number.parseFloat(normalized);
-  return Number.isFinite(amount) ? amount : 0;
-}
-
-function parseDate(value) {
-  const match = String(value || "").match(/^(\d{1,2})-(\d{1,2})-(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
-  if (!match) return null;
-  const [, dd, mm, yyyy, hh = "0", min = "0"] = match;
-  return new Date(Date.UTC(Number(yyyy), Number(mm) - 1, Number(dd), Number(hh) - 2, Number(min))).toISOString();
-}
-
-function transactionTime(value) {
-  const parsed = parseDate(value);
-  return parsed ? Date.parse(parsed) : 0;
 }
 
 function normalizeCard(value) {
@@ -280,12 +262,19 @@ async function main() {
           if (reference && existingRefs.has(reference)) continue;
           const usageAmount = parseAmount(tx.usage_amount);
           const rechargeAmount = parseAmount(tx.recharge_amount);
-          await db.query(`
+          // The migration owns transaction identity: the provider reference when
+          // there is one, otherwise the scraped fields. Without ON CONFLICT a
+          // repeated run re-inserted the reference-less rows, hit the unique
+          // index and rolled back the whole nightly job.
+          const stored = await db.query(`
             insert into public.coupon_transaction
               (coupon_id, transaction_date, location, recharge_amount, usage_amount, reference_number, source)
             values ($1, $2, $3, $4, $5, $6, 'Multipass')
+            on conflict do nothing
+            returning id
           `, [coupon.id, parseDate(tx.transaction_date), tx.location || null, rechargeAmount || null, usageAmount || null, reference]);
           if (reference) existingRefs.add(reference);
+          if (!stored.rowCount) continue;
           if (usageAmount > 0) newUsageTransactions.push(tx);
           inserted += 1;
         }
