@@ -25,3 +25,25 @@ describe("matchesCouponSearch", () => {
     expect(matchesCouponSearch(coupon, "999999")).toBe(false);
   });
 });
+
+describe("the way Hebrew is actually typed", () => {
+  const chili = { company: "צ'ילי", description: null, code: null };
+
+  it("ignores which quote mark the phone produced", () => {
+    expect(matchesCouponSearch(chili, "צ׳ילי")).toBe(true);
+    expect(matchesCouponSearch(chili, "צ’ילי")).toBe(true);
+    expect(matchesCouponSearch(chili, "צילי")).toBe(true);
+  });
+
+  it("ignores nikud copied with the name", () => {
+    expect(matchesCouponSearch({ company: "קָפֶה", description: null, code: null }, "קפה")).toBe(true);
+  });
+
+  it("ignores a dash against a space", () => {
+    expect(matchesCouponSearch({ company: "סופר-פארם", description: null, code: null }, "סופר פארם")).toBe(true);
+  });
+
+  it("ignores an invisible right-to-left mark", () => {
+    expect(matchesCouponSearch({ company: "\u200fוולט", description: null, code: null }, "וולט")).toBe(true);
+  });
+});

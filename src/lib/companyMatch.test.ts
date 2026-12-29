@@ -15,3 +15,17 @@ describe("matchCompanyName", () => {
     expect(matchCompanyName("משלוחה-ארצי", known)).toBe("משלוחה");
   });
 });
+
+describe("which stored name wins", () => {
+  it("takes the longest stored name that the detected one contains", () => {
+    expect(matchCompanyName("Golf Kids Home", ["Golf", "Golf Kids"])).toBe("Golf Kids");
+  });
+
+  it("refuses to guess when what was detected is only part of several names", () => {
+    expect(matchCompanyName("קפה", ["קפה גרג", "קפה לנדוור"])).toBeNull();
+  });
+
+  it("matches names that differ only in spacing", () => {
+    expect(matchCompanyName("Super Pharm", ["SuperPharm"])).toBe("SuperPharm");
+  });
+});
