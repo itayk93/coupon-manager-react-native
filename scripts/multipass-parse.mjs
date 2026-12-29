@@ -82,3 +82,56 @@ export function parseDate(value) {
   const firstPass = wallClockMs - israelOffsetMs(wallClockMs);
   return new Date(wallClockMs - israelOffsetMs(firstPass)).toISOString();
 }
+
+/**
+ * Classifies one provider transaction row.
+ *
+ * A row whose date cannot be read is rejected instead of stored with a NULL
+ * date: a NULL date is a row the identity fallback cannot dedupe, and one bad
+ * row must not end the night for every other coupon either. The caller keeps
+ * the rejection, reports it in the run summary, and exits non-zero at the end.
+ */
+export function parseTransactionRow(tx) {
+  const rawDate = tx?.transaction_date;
+  try {
+    return {
+      ok: true,
+      transactionDate: parseDate(rawDate),
+      usageAmount: parseAmount(tx?.usage_amount),
+      rechargeAmount: parseAmount(tx?.recharge_amount),
+      reference: String(tx?.reference_number || "").trim() || null,
+      location: tx?.location || null,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      reason: error instanceof Error ? error.message : String(error),
+      rawDate: rawDate ?? null,
+      rawUsage: tx?.usage_amount ?? null,
+      rawRecharge: tx?.recharge_amount ?? null,
+      rawReference: tx?.reference_number ?? null,
+      rawLocation: tx?.location ?? null,
+    };
+  }
+}
+
+/** Exit code for the run: anything rejected or an unsent email fails the run. */
+export function runExitCode({ emailFailed = false, rejectedCount = 0 } = {}) {
+  return emailFailed || rejectedCount > 0 ? 1 : 0;
+}
+
+/** Sort key for a transaction time; a row that cannot be read sorts last. */
+export function transactionTime(value) {
+  try {
+    return Date.parse(parseDate(value));
+  } catch {
+    return 0;
+  }
+}
+
+/** The newest usage row in a batch, for the audit entry's location. */
+export function pickNewestUsage(transactions) {
+  return (transactions || [])
+    .filter((tx) => parseAmount(tx?.usage_amount) > 0)
+    .sort((a, b) => transactionTime(b?.transaction_date) - transactionTime(a?.transaction_date))[0];
+}

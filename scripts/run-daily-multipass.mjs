@@ -5,7 +5,7 @@ import os from "node:os";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
-import { parseAmount, parseDate } from "./multipass-parse.mjs";
+import { parseTransactionRow, pickNewestUsage, runExitCode } from "./multipass-parse.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const scraperDir = "/Users/itaykarkason/Python Projects/coupon_manager_project/scrape_multipass";
@@ -183,6 +183,9 @@ async function main() {
       .filter(shouldUpdateCoupon)
       .filter((coupon) => !requestedCouponId || coupon.id === requestedCouponId);
 
+    // Rows the parser could not read are reported, not stored and not fatal for
+    // the other coupons: the run exits non-zero at the end instead.
+    const rejected = [];
     if (selected.length === 0) {
       summary = buildSummary({
         selected: 0,
@@ -194,6 +197,8 @@ async function main() {
         no_change: true,
         items: [],
         failures: [],
+        rejected,
+        rejected_count: rejected.length,
       });
       return summary;
     }
@@ -227,6 +232,8 @@ async function main() {
         no_change: true,
         items: [],
         failures: initialFailures,
+        rejected,
+        rejected_count: rejected.length,
       });
     }
 
@@ -258,10 +265,22 @@ async function main() {
         let inserted = 0;
         const newUsageTransactions = [];
         for (const tx of cardResult.transactions || []) {
-          const reference = String(tx.reference_number || "").trim() || null;
+          const parsed = parseTransactionRow(tx);
+          if (!parsed.ok) {
+            rejected.push({
+              coupon_id: coupon.id,
+              company: coupon.company,
+              reason: parsed.reason,
+              raw_date: parsed.rawDate,
+              raw_usage: parsed.rawUsage,
+              raw_recharge: parsed.rawRecharge,
+              raw_reference: parsed.rawReference,
+              raw_location: parsed.rawLocation,
+            });
+            continue;
+          }
+          const { transactionDate, usageAmount, rechargeAmount, reference, location } = parsed;
           if (reference && existingRefs.has(reference)) continue;
-          const usageAmount = parseAmount(tx.usage_amount);
-          const rechargeAmount = parseAmount(tx.recharge_amount);
           // The migration owns transaction identity: the provider reference when
           // there is one, otherwise the scraped fields. Without ON CONFLICT a
           // repeated run re-inserted the reference-less rows, hit the unique
@@ -272,7 +291,7 @@ async function main() {
             values ($1, $2, $3, $4, $5, $6, 'Multipass')
             on conflict do nothing
             returning id
-          `, [coupon.id, parseDate(tx.transaction_date), tx.location || null, rechargeAmount || null, usageAmount || null, reference]);
+          `, [coupon.id, transactionDate, location, rechargeAmount || null, usageAmount || null, reference]);
           if (reference) existingRefs.add(reference);
           if (!stored.rowCount) continue;
           if (usageAmount > 0) newUsageTransactions.push(tx);
@@ -302,9 +321,7 @@ async function main() {
         );
 
         if (delta > 0) {
-          const newestUsage = newUsageTransactions
-            .filter((tx) => parseAmount(tx.usage_amount) > 0)
-            .sort((a, b) => transactionTime(b.transaction_date) - transactionTime(a.transaction_date))[0];
+          const newestUsage = pickNewestUsage(newUsageTransactions);
           const locationText = String(newestUsage?.location || "").trim();
           let place = null;
           if (locationText) {
@@ -364,6 +381,8 @@ async function main() {
       no_change: positiveItems.length === 0,
       items: positiveItems,
       failures: failureMessages,
+      rejected,
+      rejected_count: rejected.length,
       processed_coupons: updated,
     });
     return summary;
@@ -386,6 +405,7 @@ console.log(JSON.stringify({
   updated: summary.updated,
   failed: summary.failed,
   skipped: summary.skipped,
+  rejected: summary.rejected_count || 0,
   email_status: emailStatus,
 }, null, 2));
-if (emailStatus === "failed") process.exit(1);
+process.exit(runExitCode({ emailFailed: emailStatus === "failed", rejectedCount: summary.rejected_count || 0 }));
