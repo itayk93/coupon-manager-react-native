@@ -5,6 +5,7 @@ import {
   extractAllVerificationCodes,
   extractAllVoucherCodes,
   extractCardExpiry,
+  extractExpiration,
   extractRedemptionUrl,
   extractRelativeExpiration,
   extractSharedPageUrl,
@@ -91,5 +92,37 @@ describe("messages with several coupons", () => {
     expect(extractAllVoucherCodes(twoCoupons)).toEqual(["9376-7601-9795-4478", "9376-7601-9798-4475"]);
     expect(extractAllVerificationCodes(twoCoupons)).toEqual(["523", "310"]);
     expect(extractAllCardExpiries(twoCoupons)).toEqual(["10/31", "10/31"]);
+  });
+});
+
+describe("labels people actually paste", () => {
+  it("does not read a full date as a card expiry", () => {
+    expect(extractCardExpiry("תוקף: 10/12/2027")).toBeNull();
+    expect(extractExpiration("תוקף: 10/12/2027")).toBe("2027-12-10");
+  });
+
+  it("reads a card expiry written with עד or הכרטיס", () => {
+    expect(extractCardExpiry("תוקף עד 08/29")).toBe("08/29");
+    expect(extractCardExpiry("תוקף הכרטיס: 08/29")).toBe("08/29");
+  });
+
+  it("reads the common expiry wordings", () => {
+    expect(extractExpiration("תקף עד 31/12/2027")).toBe("2027-12-31");
+    expect(extractExpiration("תוקף: עד 31/12/2027")).toBe("2027-12-31");
+    expect(extractExpiration("בתוקף עד ליום 31/12/2027")).toBe("2027-12-31");
+  });
+
+  it("refuses a date that does not exist", () => {
+    expect(extractExpiration("תוקף עד 31/02/2027")).toBeNull();
+    expect(extractExpiration("תוקף עד 31/12/2027")).toBe("2027-12-31");
+  });
+
+  it("does not call a message with a real code an activation offer", () => {
+    const sms = "שובר 9376-1104-0711-1925 במתנה. להסרה יש לשלוח 508 למספר 0529990043";
+    expect(isActivationOffer(sms)).toBe(false);
+  });
+
+  it("reads a CVV written with its name in brackets", () => {
+    expect(extractVerificationCode("קוד אימות (CVV): 123")).toBe("123");
   });
 });

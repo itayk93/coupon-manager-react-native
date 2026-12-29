@@ -59,8 +59,12 @@ export type CouponFormErrors = Record<string, string>;
  * dashes or spaces. A code with letters ("SUMMER-20") is left as typed —
  * there the dash may be part of the code.
  */
+const BIDI_MARKS = /[\u200b-\u200f\u061c\u202a-\u202e\u2066-\u2069\ufeff]/g;
+
 export function normalizeCouponCode(code: string): string {
-  const trimmed = code.trim();
+  // A code pasted out of a Hebrew message carries invisible direction marks; they
+  // made the digits-only test fail, so the dashes stayed in the stored code.
+  const trimmed = code.replace(BIDI_MARKS, "").trim();
   if (/^[0-9\s-]+$/.test(trimmed)) return trimmed.replace(/[\s-]/g, "");
   return trimmed;
 }
@@ -70,7 +74,7 @@ export function normalizeCouponCode(code: string): string {
  * forms, case-insensitively. Used only to spot duplicates, never to store.
  */
 export function couponCodeKey(code: string | null | undefined): string {
-  return String(code ?? "").replace(/[\s-]/g, "").toLowerCase();
+  return String(code ?? "").replace(BIDI_MARKS, "").replace(/[\s-]/g, "").toLowerCase();
 }
 
 export type DuplicateCandidate = {
@@ -132,6 +136,14 @@ export function validateCouponForm(
     Number(fields.value) < 0
   ) {
     errors.value = "יש להזין שווי תקין בש״ח";
+  }
+  // The cost used to fall through `Number(cost) || 0`, so "₪80" or "80 ש״ח" was
+  // saved as 0 and the saving on the coupon was wrong with no message.
+  if (fields.cost.trim()) {
+    const cost = Number(fields.cost);
+    if (!Number.isFinite(cost) || cost < 0) {
+      errors.cost = "יש להזין עלות תקינה בש״ח";
+    }
   }
   return errors;
 }

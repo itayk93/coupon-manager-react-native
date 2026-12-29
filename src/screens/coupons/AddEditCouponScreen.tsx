@@ -505,6 +505,7 @@ function CouponForm({
               setCost(v.replace(",", "."));
             }}
             helperText="כמה שילמת בפועל (לחישוב חיסכון)"
+            error={errors.cost}
           />
 
           {/* One-time coupon switch */}
