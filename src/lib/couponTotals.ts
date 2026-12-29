@@ -32,7 +32,8 @@ export function couponRemainingValue(coupon: DecryptedCoupon): number {
  * `added` is null when it is unknown how much of a batch was inserted.
  */
 export function remainingAfterUsage(coupon: DecryptedCoupon, newStoredUsed: number, added: number | null): number {
-  return Math.max(0, Math.min((coupon.value ?? 0) - newStoredUsed, couponRemainingValue(coupon) - (added ?? 0)));
+  const left = Math.min((coupon.value ?? 0) - newStoredUsed, couponRemainingValue(coupon) - (added ?? 0));
+  return Math.max(0, Math.round(left * 100) / 100);
 }
 
 export function isCouponUsed(coupon: DecryptedCoupon): boolean {
