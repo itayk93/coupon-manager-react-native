@@ -153,8 +153,12 @@ async function run(userId: number, email: string, onSent: (op: PendingOp, result
   const blocked = new Set<number>();
   for (let op = next(blocked); op; op = next(blocked)) {
     try {
-      // On disk first: if the app dies mid-request, the next run knows to look.
-      if (op.kind === "create" && !op.maybeSent) await patchPendingOp(userId, op.key, { maybeSent: true });
+      // On disk first: if the app dies mid-request, the next run knows to look. Every
+      // op is marked, not only a create: an undo must not treat a delete that is
+      // already on its way as one that never left the phone.
+      if (!op.maybeSent) await patchPendingOp(userId, op.key, { maybeSent: true });
+      // A cancel that landed while that patch was in flight still wins.
+      if (!getPendingOps().some((item) => item.key === op.key)) continue;
       const result = await withDeadline(sendOp(op), SEND_TIMEOUT_MS);
       const sent = op;
       await finishPendingOp(userId, op.key, op.kind === "create" ? result.coupon?.id : undefined, () => onSent(sent, result));
