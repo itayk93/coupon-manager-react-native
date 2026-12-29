@@ -93,7 +93,10 @@ export function recordSentOp(
     if (!current) return current;
     if (!server) return applyOp(current, op);
     return current.map((coupon) => (coupon.id === op.couponId
-      ? { ...coupon, used_value: server.newUsed, ledger_used_value: server.newUsed, status: server.fullyUsed ? "נוצל" : coupon.status }
+      // The stored total comes from the server; the ledger total may already be
+      // higher than it (a coupon whose history predates used_value), and lowering
+      // it here would put spent money back on the card.
+      ? { ...coupon, used_value: server.newUsed, ledger_used_value: Math.max(coupon.ledger_used_value ?? 0, server.newUsed), status: server.fullyUsed ? "נוצל" : coupon.status }
       : coupon));
   });
   if (wallet) void saveOfflineCoupons(userId, wallet);
