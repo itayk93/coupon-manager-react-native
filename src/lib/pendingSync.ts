@@ -2,18 +2,27 @@ import { supabase } from "@/integrations/supabase/client";
 import { couponVault } from "@/lib/couponVault";
 import { NoAnswerError, isNetworkFailure, isOffline, withDeadline } from "@/lib/connection";
 import {
-  addPendingOp, currentCouponId, finishPendingOp, getPendingOps, isWaiting, openPendingOps, patchPendingOp, pendingOpsOwner,
+  addPendingOp, currentCouponId, finishPendingOp, getPendingOps, isWaiting, MAX_AGE_MS, openPendingOps, patchPendingOp, pendingOpsOwner,
   type OpDraft, type PendingOp,
 } from "@/lib/pendingOps";
 import type { DecryptedCoupon } from "@/types/coupon";
 
 /** Longer than a slow connection needs, shorter than a queue at the till. */
 const SEND_TIMEOUT_MS = 12_000;
-/** An action the server keeps failing on stops blocking and is reported. */
+/** Fails this many times with an error a retry could fix, and it is reported instead
+ *  of retried. A timeout, a 429 or a 5xx never counts here. */
 const MAX_ATTEMPTS = 10;
 
 export type UsageResult = { newUsed: number; fullyUsed: boolean };
 export type OpResult = { usage?: UsageResult; coupon?: DecryptedCoupon };
+
+/** What supabase, PostgREST and the vault put on a failure. */
+type ServerFailure = { code?: string; message?: string; status?: number; context?: { status?: number } };
+
+/** One reader for the error shapes a failed call comes back in. */
+function failureOf(error: unknown): ServerFailure {
+  return (error && typeof error === "object" ? error : {}) as ServerFailure;
+}
 
 /** A database refusal, or a request that never arrived, in one shape. */
 async function rpc(name: string, args: Record<string, unknown>): Promise<unknown> {
@@ -21,7 +30,8 @@ async function rpc(name: string, args: Record<string, unknown>): Promise<unknown
   if (!error) return data;
   // supabase-js keeps the HTTP status on the response rather than on the error, so a
   // refusal used to look exactly like a retryable failure and was retried ten times.
-  if (status && (error as any).status === undefined) (error as any).status = status;
+  const failure = failureOf(error);
+  if (status && failure.status === undefined) failure.status = status;
   if (isAuthFailure(error)) {
     // Without a connection the client could not renew the session and asked
     // anonymously. That is a missing network, not a signed-out person.
@@ -32,11 +42,12 @@ async function rpc(name: string, args: Record<string, unknown>): Promise<unknown
 }
 
 function statusOf(error: unknown): number | undefined {
-  return (error as any)?.context?.status ?? (error as any)?.status;
+  const { context, status } = failureOf(error);
+  return context?.status ?? status;
 }
 
 function isAuthFailure(error: unknown): boolean {
-  const code = String((error as any)?.code ?? "");
+  const code = String(failureOf(error).code ?? "");
   return code === "28000" || code.startsWith("PGRST30") || statusOf(error) === 401;
 }
 
@@ -49,7 +60,7 @@ function isTransient(error: unknown): boolean {
 
 /** Refused for what it is, so sending it again cannot help. */
 function isRefusal(error: unknown): boolean {
-  const code = String((error as any)?.code ?? "");
+  const code = String(failureOf(error).code ?? "");
   const status = statusOf(error);
   // P0001 is a plpgsql RAISE EXCEPTION, which is how the RPCs say "insufficient
   // balance" or "not yours"; 22xxx is a data exception. Neither improves on a retry.
@@ -58,6 +69,10 @@ function isRefusal(error: unknown): boolean {
 
 /** The vault cannot recognise a repeated "create", so look before repeating. */
 async function findCreated(op: OpDraft & { kind: "create" }): Promise<DecryptedCoupon | undefined> {
+  // Without a code there is nothing to recognise it by: the match below would take
+  // any coupon of the same company, value and day, and the new coupon's purchases
+  // would land on that older one.
+  if (!String(op.coupon.code ?? "").trim()) return undefined;
   const wallet = await couponVault<DecryptedCoupon[]>({ action: "list" });
   const day = (value: unknown) => String(value ?? "").slice(0, 10);
   return wallet.find((coupon) =>
@@ -111,7 +126,7 @@ export function onSyncRequested(run: () => void): () => void {
  * Sends the action now, or keeps it on the phone when there is no connection.
  * Resolves to null when it was kept. A refusal from the server still throws.
  */
-export async function sendOrKeep(userId: number, draft: OpDraft): Promise<OpResult | null> {
+async function sendOrKeepNow(userId: number, draft: OpDraft): Promise<OpResult | null> {
   await openPendingOps(userId);
   const op = { ...draft, couponId: currentCouponId(draft.couponId) } as OpDraft;
   const mustWait = (op.couponId < 0 && op.kind !== "create") || isWaiting(op.couponId);
@@ -119,13 +134,28 @@ export async function sendOrKeep(userId: number, draft: OpDraft): Promise<OpResu
     try {
       return await withDeadline(sendOp(op), SEND_TIMEOUT_MS);
     } catch (error) {
-      if (!isNetworkFailure(error)) throw error;
+      // A server that is busy or briefly unavailable has not refused the action:
+      // throwing here threw the person's purchase away.
+      if (!isNetworkFailure(error) && !isTransient(error)) throw error;
       op.maybeSent = true;
     }
   }
   await addPendingOp(userId, op);
   wake?.();
   return null;
+}
+
+/** One send per coupon at a time, in the order the person did them. */
+const sending = new Map<number, Promise<unknown>>();
+
+export function sendOrKeep(userId: number, draft: OpDraft): Promise<OpResult | null> {
+  const id = currentCouponId(draft.couponId);
+  // A second action on the same coupon waits for the first, so a slow first send
+  // cannot land after a fast second one.
+  const queued = (sending.get(id) ?? Promise.resolve()).catch(() => {}).then(() => sendOrKeepNow(userId, draft));
+  sending.set(id, queued);
+  void queued.catch(() => {}).finally(() => { if (sending.get(id) === queued) sending.delete(id); });
+  return queued;
 }
 
 let running: Promise<boolean> | null = null;
@@ -155,18 +185,41 @@ async function run(userId: number, email: string, onSent: (op: PendingOp, result
   const blocked = new Set<number>();
   for (let op = next(blocked); op; op = next(blocked)) {
     try {
+      // Checked here too, not only when the queue opens: an app left running for a
+      // month never opens it again.
+      if (Date.now() - Date.parse(op.at) > MAX_AGE_MS) {
+        await fail(userId, op, { message: "EXPIRED" });
+        changed = true;
+        continue;
+      }
+      if (op.couponId < 0 && op.kind !== "create") {
+        // Its create would have run first, blocked this coupon, or given it a real id.
+        // Sending it now would point the server at a coupon that does not exist.
+        await patchPendingOp(userId, op.key, { failed: "NO_COUPON" });
+        changed = true;
+        continue;
+      }
       // On disk first: if the app dies mid-request, the next run knows to look. Every
       // op is marked, not only a create: an undo must not treat a delete that is
       // already on its way as one that never left the phone.
       if (!op.maybeSent) await patchPendingOp(userId, op.key, { maybeSent: true });
-      // A cancel that landed while that patch was in flight still wins.
+      // A cancel queued ahead of that patch has already left the queue. One queued
+      // behind it sees maybeSent and is refused, so it does not win.
       if (!getPendingOps().some((item) => item.key === op.key)) continue;
       const result = await withDeadline(sendOp(op), SEND_TIMEOUT_MS);
       const sent = op;
       await finishPendingOp(userId, op.key, op.kind === "create" ? result.coupon?.id : undefined, () => onSent(sent, result));
       changed = true;
     } catch (error) {
-      if (isNetworkFailure(error) || isAuthFailure(error)) return changed;
+      if (isAuthFailure(error)) return changed;
+      if (isNetworkFailure(error)) {
+        // Our own deadline fired while the phone is online: the request never came
+        // back, so skip this coupon instead of ending the pass. Otherwise nothing
+        // behind a stuck coupon is ever sent.
+        if (!(error instanceof NoAnswerError) || (await isOffline())) return changed;
+        blocked.add(op.couponId);
+        continue;
+      }
       const attempts = (op.attempts ?? 0) + 1;
       if (isRefusal(error)) {
         await fail(userId, op, error);
@@ -188,7 +241,7 @@ async function run(userId: number, email: string, onSent: (op: PendingOp, result
 }
 
 async function fail(userId: number, op: PendingOp, error: unknown) {
-  const reason = String((error as any)?.message || "UNKNOWN").slice(0, 200);
+  const reason = String(failureOf(error).message || "UNKNOWN").slice(0, 200);
   await patchPendingOp(userId, op.key, { failed: reason });
   if (op.kind !== "create") return;
   // Nothing can happen to a coupon that was never created.
