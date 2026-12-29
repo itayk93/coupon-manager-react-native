@@ -54,7 +54,7 @@ const KEY_PREFIX = "offline:pending:v1:";
 export const MAX_PENDING_BYTES = 128 * 1024;
 
 /** Past this an action is not sent by itself any more, only reported. */
-const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+export const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 const NONE: PendingOp[] = [];
 let owner: number | null = null;
@@ -113,8 +113,17 @@ export function openPendingOps(userId: number | null): Promise<void> {
       return;
     }
     unreadableFor = null;
+    // Expiry has to travel with the coupon: a create that will never be sent leaves
+    // everything waiting on its temporary id pointing at a coupon that does not exist.
+    const expired = stored.filter((op) => !op.failed && Date.now() - Date.parse(op.at) > MAX_AGE_MS);
+    if (!expired.length) {
+      publish(stored);
+      return;
+    }
+    const expiredKeys = new Set(expired.map((op) => op.key));
+    const lostCoupons = new Set(expired.filter((op) => op.kind === "create").map((op) => op.couponId));
     publish(stored.map((op) =>
-      !op.failed && Date.now() - Date.parse(op.at) > MAX_AGE_MS ? { ...op, failed: "EXPIRED" } : op));
+      !op.failed && (expiredKeys.has(op.key) || lostCoupons.has(op.couponId)) ? { ...op, failed: "EXPIRED" } : op));
   })();
   return loading;
 }
@@ -183,10 +192,10 @@ export async function cancelPendingDeletes(userId: number, couponIds: number[]):
 
 /** Called on sign-out: a queued coupon holds its code. */
 export async function clearPendingOps(userId: number): Promise<void> {
-  if (owner === userId) {
-    await openPendingOps(null);
-    await writes.catch(() => {});
-  }
+  if (owner === userId) await openPendingOps(null);
+  // Awaited whatever the owner is: a write already on its way would otherwise land
+  // on disk after the remove and leave the queue behind on a signed-out phone.
+  await writes.catch(() => {});
   await AsyncStorage.removeItem(storageKey(userId));
 }
 
@@ -209,14 +218,16 @@ export function isWaiting(couponId: number): boolean {
   return ops.some((op) => op.couponId === couponId && !op.failed);
 }
 
-export function applyOp(coupons: DecryptedCoupon[], op: PendingOp): DecryptedCoupon[] {
-  const edit = (change: (coupon: DecryptedCoupon) => Partial<DecryptedCoupon>) =>
-    coupons.map((coupon) => (coupon.id === op.couponId ? { ...coupon, ...change(coupon) } : coupon));
+export function applyOp(coupons: DecryptedCoupon[], op: OpDraft): DecryptedCoupon[] {
+  const edit = (patch: (coupon: DecryptedCoupon) => Partial<DecryptedCoupon>) =>
+    coupons.map((coupon) => (coupon.id === op.couponId ? { ...coupon, ...patch(coupon) } : coupon));
   switch (op.kind) {
     case "usage":
       return edit((coupon) => {
         const value = coupon.value ?? 0;
-        const used = Math.min(value, couponUsedValue(coupon) + op.amount);
+        // Agorot, not floats: 0.7 + 0.1 is 0.7999999999999999, so a coupon whose
+        // balance was spent to the last agora never showed as used.
+        const used = Math.min(value, Math.round((couponUsedValue(coupon) + op.amount) * 100) / 100);
         return { used_value: used, ledger_used_value: used, status: used >= value ? "נוצל" : coupon.status };
       });
     case "update":
