@@ -42,7 +42,14 @@ export function isPendingReferralFresh(
 export function referralCodeFromPath(value: string | null | undefined): string | null {
   if (!value) return null;
   const match = value.match(/\/r\/([^/?#]+)/i);
-  return normalizeReferralCode(match ? decodeURIComponent(match[1]) : value);
+  const raw = match ? match[1] : value;
+  try {
+    return normalizeReferralCode(decodeURIComponent(raw));
+  } catch {
+    // A half-encoded link ("%", "%E0") is not a code, and an unhandled URIError
+    // here reached the deep-link handler.
+    return normalizeReferralCode(raw);
+  }
 }
 
 /**

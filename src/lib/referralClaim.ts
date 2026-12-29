@@ -19,6 +19,8 @@ import {
 const PENDING_KEY = "referral:pending";
 const INSTALL_KEY = "referral:install_id";
 const CLAIMED_KEY = "referral:claimed";
+/** Which account the marker belongs to, so the next one on the phone can claim. */
+const CLAIMED_BY_KEY = "referral:claimed_by";
 
 export async function savePendingReferral(rawCode: unknown): Promise<boolean> {
   const code = normalizeReferralCode(rawCode);
@@ -79,7 +81,22 @@ async function installId(): Promise<string | null> {
  */
 export async function claimPendingReferral(): Promise<void> {
   try {
-    if (await AsyncStorage.getItem(CLAIMED_KEY)) return;
+    const { data: session } = await supabase.auth.getSession();
+    const userId = session.session?.user?.id ?? null;
+
+    if (await AsyncStorage.getItem(CLAIMED_KEY)) {
+      const claimedBy = await AsyncStorage.getItem(CLAIMED_BY_KEY);
+      if (!claimedBy || claimedBy === userId) {
+        // This account has already claimed, so a link tapped since then cannot
+        // count for anyone. Leaving the code here let the next person to sign in
+        // on this phone claim a link this account tapped.
+        await AsyncStorage.removeItem(PENDING_KEY);
+        return;
+      }
+      // The marker belongs to an account that is no longer signed in (a sign-out
+      // that never ran, an expired session). It must not stop this one claiming.
+      await AsyncStorage.multiRemove([CLAIMED_KEY, CLAIMED_BY_KEY]);
+    }
 
     const pending = await readPendingReferral();
     if (!isPendingReferralFresh(pending, Date.now())) {
@@ -87,19 +104,30 @@ export async function claimPendingReferral(): Promise<void> {
       return;
     }
 
-    const { data: session } = await supabase.auth.getSession();
-    if (!session.session) return;
+    if (!userId) return;
 
     const { data, error } = await supabase.functions.invoke("claim-referral", {
       body: { code: pending!.code, install_id: await installId() },
     });
-    if (error) return; // Offline or a bad gateway: the code stays for next launch.
+    if (error) {
+      const status = (error as { context?: { status?: number } })?.context?.status;
+      // A 4xx is the server answering ("invalid code", "already claimed"), so the
+      // code is spent. Only a missing connection or a gateway keeps it for the
+      // next launch; retrying a refusal sent the same request on every app open.
+      if (!(typeof status === "number" && status >= 400 && status < 500)) return;
+      await AsyncStorage.multiSet([
+        [CLAIMED_KEY, "rejected"],
+        [CLAIMED_BY_KEY, userId],
+      ]);
+      await AsyncStorage.removeItem(PENDING_KEY);
+      return;
+    }
 
     // Anything but a transport failure is final. Retrying an invalid code or a
     // second claim on every launch would be a request per app open, forever.
     await AsyncStorage.multiSet([
       [CLAIMED_KEY, String(data?.status ?? "unknown")],
-      [PENDING_KEY, ""],
+      [CLAIMED_BY_KEY, userId],
     ]);
     await AsyncStorage.removeItem(PENDING_KEY);
   } catch {
@@ -110,7 +138,7 @@ export async function claimPendingReferral(): Promise<void> {
 /** Sign-out clears the marker so the next account on this phone can claim. */
 export async function resetReferralClaim(): Promise<void> {
   try {
-    await AsyncStorage.removeItem(CLAIMED_KEY);
+    await AsyncStorage.multiRemove([CLAIMED_KEY, CLAIMED_BY_KEY]);
   } catch {
     // Nothing to do; the server refuses a second claim anyway.
   }
