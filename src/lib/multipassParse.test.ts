@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { parseAmount, parseDate } from "../../scripts/multipass-parse.mjs";
+import {
+  parseAmount,
+  parseDate,
+  parseTransactionRow,
+  pickNewestUsage,
+  runExitCode,
+} from "../../scripts/multipass-parse.mjs";
 
 /**
  * The daily Multipass feed writes coupon balances from the provider's
@@ -58,6 +64,46 @@ describe("parseDate", () => {
   });
 });
 
+describe("parseTransactionRow", () => {
+  it("keeps the good rows, reports the unreadable one and fails the run", () => {
+    const rows = [
+      { transaction_date: "29-12-2026 14:35", usage_amount: "12,50", reference_number: "R1", location: "תל אביב" },
+      { transaction_date: "05/01/2026", usage_amount: "40", reference_number: "R2" },
+      { transaction_date: "2026-12-30", usage_amount: "7" },
+    ];
+    const parsed = rows.map(parseTransactionRow);
+
+    expect(parsed[0]).toMatchObject({ ok: true, usageAmount: 12.5, reference: "R1" });
+    expect(parsed[1]).toMatchObject({ ok: false, rawDate: "05/01/2026", rawUsage: "40" });
+    expect(parsed[1].reason).toMatch(/Ambiguous transaction date/);
+    expect(parsed[2]).toMatchObject({ ok: true, transactionDate: "2026-12-29T22:00:00.000Z" });
+
+    // The night still runs; it just exits non-zero so the rejection is not lost.
+    expect(runExitCode({ rejectedCount: parsed.filter((row) => !row.ok).length })).toBe(1);
+    expect(runExitCode({})).toBe(0);
+    expect(runExitCode({ emailFailed: true })).toBe(1);
+  });
+});
+
+describe("pickNewestUsage", () => {
+  it("picks the newest usage row and ignores a row with no usage", () => {
+    const newest = pickNewestUsage([
+      { usage_amount: "5", transaction_date: "29-12-2026 10:00" },
+      { usage_amount: "9", transaction_date: "29-12-2026 18:00" },
+      { usage_amount: "0", transaction_date: "29-12-2026 20:00" },
+    ]);
+    expect(newest).toMatchObject({ usage_amount: "9" });
+  });
+
+  it("does not throw on a row whose date cannot be read", () => {
+    const newest = pickNewestUsage([
+      { usage_amount: "5", transaction_date: "not a date" },
+      { usage_amount: "9", transaction_date: "29-12-2026 18:00" },
+    ]);
+    expect(newest).toMatchObject({ usage_amount: "9" });
+  });
+});
+
 describe("run-daily-multipass transaction insert", () => {
   const script = readFileSync(
     path.resolve(__dirname, "../../scripts/run-daily-multipass.mjs"),
@@ -67,5 +113,10 @@ describe("run-daily-multipass transaction insert", () => {
   it("lets the database identity decide a repeat instead of throwing", () => {
     expect(script).toMatch(/on conflict do nothing/);
     expect(script).toMatch(/if \(!stored\.rowCount\) continue;/);
+  });
+
+  it("reports rejected rows in the summary instead of dropping them", () => {
+    expect(script).toMatch(/rejected_count/);
+    expect(script).toMatch(/rejected\.push\(/);
   });
 });
