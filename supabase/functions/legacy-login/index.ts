@@ -14,8 +14,9 @@ import { sha256, sha512 } from 'https://esm.sh/@noble/hashes@1.5.0/sha2';
 import { utf8ToBytes } from 'https://esm.sh/@noble/hashes@1.5.0/utils';
 import { corsHeadersFor, jsonResponse } from '../_shared/cors.ts';
 import { adminClient, issueSessionToken } from '../_shared/session.ts';
-import { extractClientIp } from '../_shared/clientIp.ts';
+import { extractClientIp, ipLimitKey } from '../_shared/clientIp.ts';
 import { takeLimit } from '../_shared/requestLimit.ts';
+import { findAppUserByEmail } from '../_shared/appUserLookup.ts';
 import { isCanaryToken, reportCanaryTrip } from '../_shared/canary.ts';
 
 const supabaseAdmin = adminClient();
@@ -74,6 +75,22 @@ async function checkWerkzeugPasswordHash(storedHash: string, password: string): 
   return false;
 }
 
+type LegacyUser = {
+  id: number;
+  public_id: string;
+  email: string;
+  password: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  is_admin: boolean | null;
+  is_confirmed: boolean | null;
+  is_deleted: boolean | null;
+  auth_user_id: string | null;
+};
+
+const LEGACY_USER_COLUMNS =
+  'id,public_id,email,password,first_name,last_name,is_admin,is_confirmed,is_deleted,auth_user_id';
+
 const INVALID_CREDENTIALS = 'אימייל או סיסמה שגויים.';
 const TOO_MANY_ATTEMPTS = 'יותר מדי ניסיונות התחברות. נסה שוב בעוד 15 דקות.';
 
@@ -86,7 +103,8 @@ const ATTEMPT_WINDOW_SECONDS = 15 * 60;
  * person out cheaply but a spread-out attack still ends.
  */
 async function isThrottled(request: Request, email: string): Promise<boolean> {
-  const ip = extractClientIp(request);
+  // The /64 an IPv6 subscriber owns, not the address it can change per request.
+  const ip = ipLimitKey(extractClientIp(request));
   // One at a time, and a refusal stops the chain. Counting all three in
   // parallel let a caller the network limit had already turned away keep
   // spending `login:to:<email>`, so a single machine could hold any address
@@ -127,13 +145,7 @@ Deno.serve(async (request) => {
       return jsonResponse({ error: TOO_MANY_ATTEMPTS }, 429);
     }
 
-    const { data: user, error } = await supabaseAdmin
-      .from('users')
-      .select('id,public_id,email,password,first_name,last_name,is_admin,is_confirmed,is_deleted,auth_user_id')
-      .eq('email', email)
-      .maybeSingle();
-
-    if (error) throw error;
+    const user = await findAppUserByEmail<LegacyUser>(supabaseAdmin, email, LEGACY_USER_COLUMNS);
 
     // Same response for "no such user" and "wrong password" so the endpoint
     // cannot be used to enumerate registered addresses.
