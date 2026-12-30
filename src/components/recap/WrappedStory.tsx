@@ -370,7 +370,9 @@ function yearScenes(d: WrappedData): ShellScene[] {
           id, bg: C.green, fg: "#fff", ms: 6000, label: "ניצול הקופונים",
           render: () => {
             const rows: [string, number, number, boolean][] = [
-              ["שילמת", d.paid, d.boughtFace > 0 ? (d.paid / d.boughtFace) * 100 : 0, false],
+              // All three bars share one denominator (what you received), so they stay comparable;
+              // the discount on what was bought is the type scene's line.
+              ["שילמת", d.paid, d.face > 0 ? (d.paid / d.face) * 100 : 0, false],
               ["קיבלת", d.face, 100, false],
               ["נוצל", d.used, d.usedPct, true],
             ];
