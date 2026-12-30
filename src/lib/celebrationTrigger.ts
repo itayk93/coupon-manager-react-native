@@ -1,6 +1,6 @@
 import type { DecryptedCoupon } from "@/types/coupon";
 import { couponRemainingValue, isSpendableCoupon, totalRemainingValue } from "./couponTotals";
-import { isGiftCoupon, totalRealizedSavings } from "./couponSavings";
+import { isGiftCoupon, isOneTimeItem, totalRealizedSavings } from "./couponSavings";
 import {
   endOfIsraelDay,
   israelDayOfMonth,
@@ -236,7 +236,7 @@ export function redemptionCelebration(
 
   const days = israelDaysUntil(coupon.expiration, now);
   if (days !== null && days >= 0 && days <= RESCUE_WINDOW_DAYS) {
-    const quotable = !coupon.is_one_time && rescuedAmount > 0;
+    const quotable = !isOneTimeItem(coupon) && rescuedAmount > 0;
     const text = quotable
       ? `הצלת ${shekelsText(rescuedAmount)} רגע לפני שפג`
       : `הצלת את ${company} רגע לפני שפג`;
@@ -250,9 +250,10 @@ export function redemptionCelebration(
   }
 
   // Same number the "coupon finished" notification quotes, so the two agree.
-  // A gift saved nothing — it was received — so it gets no savings line.
+  // A gift saved nothing — it was received — so it gets no savings line. A one-time
+  // coupon without a real cost is an item too; bought for money it is a purchase.
   const saved = isGiftCoupon(coupon) ? 0 : Math.max(0, (coupon.value ?? 0) - (coupon.cost ?? 0));
-  const quotable = !coupon.is_one_time && saved > 0;
+  const quotable = !isOneTimeItem(coupon) && saved > 0;
   const text = quotable
     ? // Second line sits under the mascot; "ש״ח" because "₪" mis-orders in RTL.
       `מימשת את ${company}\nחסכת ${Math.round(saved).toLocaleString("en-US")} ש״ח`
