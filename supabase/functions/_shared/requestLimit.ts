@@ -1,5 +1,5 @@
 // @ts-ignore Explicit extension required by the Edge runtime.
-import { extractClientIp } from './clientIp.ts';
+import { extractClientIp, ipLimitKey } from './clientIp.ts';
 
 async function sha256(value: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
@@ -22,7 +22,10 @@ export async function takeLimit(db: any, key: string, max: number, windowSeconds
   return data === true;
 }
 
-/** Same, per caller network address. */
+/**
+ * Same, per caller network: an IPv6 subscriber is limited by its /64, because
+ * one address is not something it has to keep.
+ */
 export function takeIpLimit(db: any, req: Request, scope: string, max: number, windowSeconds: number) {
-  return takeLimit(db, `${scope}:ip:${extractClientIp(req)}`, max, windowSeconds);
+  return takeLimit(db, `${scope}:ip:${ipLimitKey(extractClientIp(req))}`, max, windowSeconds);
 }
