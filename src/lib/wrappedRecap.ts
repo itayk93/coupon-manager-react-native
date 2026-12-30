@@ -1,6 +1,7 @@
 import type { DecryptedCoupon } from "@/types/coupon";
 import { companyKey } from "./companyName";
 import {
+  isOneTimeItem,
   spendEvents,
   savingsRate,
   type TransactionLedgerRow,
@@ -143,7 +144,9 @@ export function wrappedYear(
   const events: Event[] = [];
   let previousSaved = 0;
   for (const coupon of coupons) {
-    if (coupon.is_one_time) continue;
+    // A one-time coupon with no real cost is an item, not money (see couponSavings).
+    // One bought for money is a purchase, and counts here like any other coupon.
+    if (isOneTimeItem(coupon)) continue;
     const rate = savingsRate(coupon);
     for (const e of spendEvents(coupon, usageById.get(coupon.id) ?? [], txById.get(coupon.id) ?? [])) {
       const day = israelDay(e.at);
@@ -196,7 +199,7 @@ export function wrappedYear(
   // Coupons added during the year: what was paid, what it was worth, what was used.
   // A date_added that does not parse is skipped here rather than thrown on.
   const addedThisYear = coupons.filter((c) => {
-    if (c.is_one_time || (c.value ?? 0) <= 0 || !c.date_added) return false;
+    if (isOneTimeItem(c) || (c.value ?? 0) <= 0 || !c.date_added) return false;
     const added = Date.parse(c.date_added);
     return Number.isFinite(added) && israelDay(added).startsWith(`${year}-`);
   });
