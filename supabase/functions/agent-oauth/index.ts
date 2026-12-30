@@ -1,7 +1,7 @@
 import {agentAccessDisabled} from '../_shared/agentLimits.ts';
 import {agentDb} from '../_shared/agentDomain.ts';
 import {requireUser} from '../_shared/auth.ts';
-import {extractClientIp} from '../_shared/clientIp.ts';
+import {extractClientIp,ipLimitKey} from '../_shared/clientIp.ts';
 import {AGENT_SCOPES,validateAgentScopes} from '../_shared/agentCatalog.ts';
 import {OAUTH_ISSUER,oauthResource,oauthBase,oauthMetadata,validRedirect,oauthScopes,sha256,randomToken,pkceChallenge} from '../_shared/agentOAuth.ts';
 const headers={'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,content-type,apikey','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
@@ -14,7 +14,7 @@ Deno.serve(async req=>{
  try{
   if(req.method==='GET'&&path==='metadata')return json(oauthMetadata());
   if(req.method==='GET'&&path==='resource')return json({resource:oauthResource(),authorization_servers:[OAUTH_ISSUER],scopes_supported:['wallet.read'],bearer_methods_supported:['header']});
-  const {error:limit}=await db.rpc('agent_oauth_rate',{p_key:await sha256(extractClientIp(req)+':'+path)});if(limit)return json({error:'temporarily_unavailable'},429);
+  const {error:limit}=await db.rpc('agent_oauth_rate',{p_key:await sha256(ipLimitKey(extractClientIp(req))+':'+path)});if(limit)return json({error:'temporarily_unavailable'},429);
   if(req.method==='POST'&&path==='register'){
    const raw=await req.text();if(raw.length>12000)throw Error('invalid_client_metadata');const b=JSON.parse(raw);
    if(!Array.isArray(b.redirect_uris)||!b.redirect_uris.length||b.redirect_uris.length>10||b.redirect_uris.some((v:unknown)=>!validRedirect(v))||
