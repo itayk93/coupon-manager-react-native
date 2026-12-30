@@ -267,11 +267,14 @@ function yearScenes(d: WrappedData): ShellScene[] {
             ];
             // An item, not money: counted here so a one-time coupon still shows.
             if (d.oneTimeCount > 0) rows.push([d.oneTimeCount, "חד־פעמיים עד הסוף"]);
+            // Five rows have to fit a 568pt phone: step the number and the gap down
+            // together, so the last label never runs off the bottom of the scene.
+            const compact = rows.length > 4;
             return (
-              <View style={s.numsCol}>
+              <View style={[s.numsCol, compact ? { gap: 12 } : null]}>
                 {rows.map(([n, l], i) => (
                   <In key={l} d={0.2 + i * 0.5}>
-                    <CountNum to={n} color={C.yellow} size={rows.length > 4 ? 58 : 74} />
+                    <CountNum to={n} color={C.yellow} size={compact ? 50 : 74} />
                     <Text style={[s.numLabel, { color: "#fff" }]}>{l}</Text>
                   </In>
                 ))}
