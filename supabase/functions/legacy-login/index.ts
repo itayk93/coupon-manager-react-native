@@ -87,12 +87,13 @@ const ATTEMPT_WINDOW_SECONDS = 15 * 60;
  */
 async function isThrottled(request: Request, email: string): Promise<boolean> {
   const ip = extractClientIp(request);
-  const allowed = await Promise.all([
-    takeLimit(supabaseAdmin, `login:${email}:${ip}`, 8, ATTEMPT_WINDOW_SECONDS),
-    takeLimit(supabaseAdmin, `login:ip:${ip}`, 40, ATTEMPT_WINDOW_SECONDS),
-    takeLimit(supabaseAdmin, `login:to:${email}`, 60, ATTEMPT_WINDOW_SECONDS),
-  ]);
-  return allowed.includes(false);
+  // One at a time, and a refusal stops the chain. Counting all three in
+  // parallel let a caller the network limit had already turned away keep
+  // spending `login:to:<email>`, so a single machine could hold any address
+  // locked out by burning its 60 every window.
+  if (!(await takeLimit(supabaseAdmin, `login:ip:${ip}`, 40, ATTEMPT_WINDOW_SECONDS))) return true;
+  if (!(await takeLimit(supabaseAdmin, `login:${email}:${ip}`, 8, ATTEMPT_WINDOW_SECONDS))) return true;
+  return !(await takeLimit(supabaseAdmin, `login:to:${email}`, 60, ATTEMPT_WINDOW_SECONDS));
 }
 
 async function recordAttempt(email: string, succeeded: boolean): Promise<void> {
@@ -107,9 +108,11 @@ async function recordAttempt(email: string, succeeded: boolean): Promise<void> {
 
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeadersFor(request) });
+  if (request.method !== 'POST') return jsonResponse({ error: 'METHOD_NOT_ALLOWED' }, 405);
 
   try {
-    const body = await request.json();
+    // A malformed body is a bad request, not a server failure.
+    const body = await request.json().catch(() => null);
     const email = String(body?.email ?? '').trim().toLowerCase();
     const password = String(body?.password ?? '');
 
@@ -172,3 +175,4 @@ Deno.serve(async (request) => {
     return jsonResponse({ error: 'ההתחברות נכשלה. נסה שוב.' }, 500);
   }
 });
+
