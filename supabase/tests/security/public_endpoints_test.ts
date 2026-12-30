@@ -12,29 +12,56 @@ for (const [key, value] of Object.entries(env)) Deno.env.set(key, value);
 const state = {
   limited: false, share: null as null | { id: number }, aal: 'aal1', admin: true, confirmed: null as string | null,
   linked: '00000000-0000-4000-8000-000000000002' as string | null, events: new Set<string>(),
+  // The legacy hash on the application row. Null means retired: Auth owns the password now.
+  password: null as string | null,
+  // What Auth says about the address: which row it mints for, which one the
+  // lookup finds, and whether it already has a row at all.
+  mintedId: '00000000-0000-4000-8000-000000000002',
+  authByEmail: null as string | null,
+  authOwner: 2,
+  createFails: false,
+  // What the verified token says the caller's address is.
+  authEmail: 'caller@example.com',
 };
 let resets: any[] = [], resetFails = false, minted = false;
 let mails: any[] = [], links: any[] = [], usage: any[] = [], pages = 0, models = 0;
+let creates: any[] = [], userPatches: any[] = [];
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
 globalThis.fetch = async (input: any, init?: any) => {
   const url = decodeURIComponent(String(input instanceof Request ? input.url : input));
   const body = init?.body ? JSON.parse(String(init.body)) : null;
   if (url.includes('/rpc/take_request_limit')) return json(!state.limited);
-  if (url.includes('/auth/v1/admin/generate_link')) { minted = true; links.push(body); return json({ id: '00000000-0000-4000-8000-000000000002', email: body.email, email_otp: '123456', action_link: 'https://x', hashed_token: 'h' }); }
+  if (url.includes('/rpc/auth_user_id_by_email')) return json(state.authByEmail);
+  if (url.endsWith('/auth/v1/admin/users') && init?.method === 'POST') {
+    creates.push(body);
+    return state.createFails
+      ? json({ code: 422, msg: 'User already registered', message: 'User already registered' }, 422)
+      : json({ id: state.mintedId, email: body?.email });
+  }
+  if (url.includes('/auth/v1/admin/generate_link')) { minted = true; links.push(body); return json({ id: state.mintedId, email: body.email, email_otp: '123456', action_link: 'https://x', hashed_token: 'h' }); }
   if (url.includes('/auth/v1/admin/users/') && init?.method === 'PUT') {
     // Like Auth: a new password voids every code minted before it.
-    minted = false; resets.push(body); return resetFails ? json({ message: 'down' }, 500) : json({ id: '00000000-0000-4000-8000-000000000002' });
+    minted = false; resets.push(body); return resetFails ? json({ message: 'down' }, 500) : json({ id: state.mintedId });
   }
-  if (url.includes('/auth/v1/admin/users/')) return json({ id: '00000000-0000-4000-8000-000000000002', email: 'victim@example.com', email_confirmed_at: state.confirmed });
-  if (url.includes('/auth/v1/user')) return json({ id: 'auth-1', email: 'caller@example.com', user_metadata: { coupon_ai_consent: { granted: true, version: 'coupon-openai-v1', provider: 'openai', updatedAt: '2026-01-01' } } });
+  if (url.includes('/auth/v1/admin/users/')) return json({ id: state.mintedId, email: 'victim@example.com', email_confirmed_at: state.confirmed });
+  if (url.includes('/auth/v1/admin/users')) {
+    const users = state.authByEmail ? [{ id: state.authByEmail, email: 'victim@example.com' }] : [];
+    return json({ users, aud: 'authenticated' });
+  }
+  if (url.includes('/auth/v1/user')) return json({ id: 'auth-1', email: state.authEmail, user_metadata: { coupon_ai_consent: { granted: true, version: 'coupon-openai-v1', provider: 'openai', updatedAt: '2026-01-01' } } });
   if (url.includes('api.openai.com')) { models += 1; return json({ usage: { total_tokens: 5 }, choices: [{ message: { content: '{"coupons":[]}' } }] }); }
   if (url.includes('page.example.com')) { pages += 1; return new Response(url.includes('huge') ? 'x'.repeat(3_100_000) : '<p>hello</p>', { headers: { 'Content-Type': 'text/html' } }); }
   if (url.includes('/rest/v1/gpt_usage')) { usage.push(body); return json(null, 201); }
   if (url.includes('api.brevo.com')) { mails.push({ ...body, minted });  return json({ messageId: '1' }); }
   if (url.includes('/rest/v1/users')) {
+    if (init?.method === 'PATCH') { userPatches.push(body); return new Response(null, { status: 204 }); }
+    // The caller's own row, resolved by the link rather than by the address.
+    if (url.includes('auth_user_id=eq.auth-1')) return json({ id: 1, public_id: 'u1', email: 'caller@example.com', is_admin: state.admin, is_deleted: false, first_name: 'א', auth_user_id: 'auth-1' });
+    // "Which application row owns this Auth user?"
+    if (url.includes('select=id&')) return json({ id: state.authOwner });
     if (url.includes('caller@example.com')) return json({ id: 1, public_id: 'u1', email: 'caller@example.com', is_admin: state.admin, is_deleted: false, first_name: 'א' });
     if (url.includes('nobody@example.com')) return json([]);
-    return json({ id: 2, public_id: 'u2', email: 'victim@example.com', first_name: 'ב', auth_user_id: state.linked });
+    return json({ id: 2, public_id: 'u2', email: 'victim@example.com', first_name: 'ב', auth_user_id: state.linked, password: state.password, is_deleted: false });
   }
   if (url.includes('/rest/v1/coupon_shares')) return json(state.share ? [state.share] : []);
   if (url.includes('/rest/v1/coupon')) return json({ id: 7, user_id: 1, company: 'X' });
@@ -48,13 +75,14 @@ globalThis.fetch = async (input: any, init?: any) => {
 const load = async (name: string) => { await import(`../../functions/${name}/index.ts`); return handlers.at(-1)!; };
 const verification = await load('send-verification-code');
 const reset = await load('send-password-reset');
+const legacyLogin = await load('legacy-login');
 const emails = await load('send-emails');
 const notify = await load('notify-event');
 const parse = await load('parse-coupon');
 
 const token = () => `x.${btoa(JSON.stringify({ aal: state.aal }))}.x`;
 const call = async (handler: any, body: unknown, signedIn = false) => {
-  mails = []; links = []; resets = []; usage = []; pages = 0; models = 0;
+  mails = []; links = []; resets = []; usage = []; pages = 0; models = 0; creates = []; userPatches = [];
   const res = await handler(new Request('https://local.invalid/f', { method: 'POST', body: JSON.stringify(body), headers: signedIn ? { Authorization: `Bearer ${token()}` } : {} }));
   return { status: res.status, body: await res.json() };
 };
@@ -124,4 +152,108 @@ Deno.test('AI attempts are counted before they run, private pages are never fetc
   state.limited = true;
   same([(await call(parse, { text, sourceUrl: 'https://page.example.com/a' }, true)).status, pages, models], [429, 0, 0], 'over the cap');
   state.limited = false;
+});
+
+
+// ---------------------------------------------------------------------------
+// Auth identity and the legacy password. The legacy hash is a Flask-era
+// credential that Auth never touched, so a reset used to leave it working.
+// ---------------------------------------------------------------------------
+
+/** A Werkzeug `pbkdf2:sha256:<iterations>$salt$hex` hash, one iteration so the test stays fast. */
+const werkzeugHash = async (password: string, salt = 'testsalt', iterations = 1): Promise<string> => {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', salt: encoder.encode(salt), iterations },
+    key,
+    16 * 8,
+  );
+  const hex = Array.from(new Uint8Array(bits)).map((byte) => byte.toString(16).padStart(2, '0')).join('');
+  return `pbkdf2:sha256:${iterations}$${salt}$${hex}`;
+};
+
+Deno.test('a reset retires the legacy hash: the old password stops working', options, async () => {
+  state.password = await werkzeugHash('old-password');
+  state.linked = null;
+  const before = await call(legacyLogin, { email: 'victim@example.com', password: 'old-password' });
+  same([before.status, typeof before.body.token_hash, creates.length], [200, 'string', 1], 'the legacy hash signs in, and an Auth row is created for it');
+
+  // The owner reset the password. Auth owns the credential now, and the
+  // migration cleared the hash on the application row.
+  state.password = null;
+  const after = await call(legacyLogin, { email: 'victim@example.com', password: 'old-password' });
+  same([after.status, after.body.token_hash], [401, undefined], 'the old password is refused');
+});
+
+Deno.test('a legacy account with no Auth row still gets a reset mail', options, async () => {
+  state.linked = null;
+  const result = await call(reset, { email: 'victim@example.com' });
+  same([result.status, result.body, creates.length, mails.length], [200, { sent: true }, 1, 1], 'row created and mail sent');
+  same(
+    [creates[0]?.email_confirm, creates[0]?.user_metadata?.legacy_user_id, userPatches.length],
+    [true, 2, 1],
+    'the created row is confirmed and linked to the application row',
+  );
+  same(links.at(-1)?.type, 'recovery', 'a recovery link, not a magic link');
+});
+
+Deno.test('a session minted for another Auth user is never handed out', options, async () => {
+  state.password = await werkzeugHash('old-password');
+  state.confirmed = '2026-01-01';
+  state.linked = '00000000-0000-4000-8000-00000000000a';
+  state.mintedId = '00000000-0000-4000-8000-00000000000b';
+  const wrong = await call(legacyLogin, { email: 'victim@example.com', password: 'old-password' });
+  same([wrong.status, wrong.body.token_hash], [500, undefined], 'a link minted for another row is refused');
+
+  state.mintedId = '00000000-0000-4000-8000-00000000000a';
+  const right = await call(legacyLogin, { email: 'victim@example.com', password: 'old-password' });
+  same([right.status, typeof right.body.token_hash], [200, 'string'], 'the linked row still signs in');
+  state.linked = '00000000-0000-4000-8000-000000000002';
+  state.mintedId = '00000000-0000-4000-8000-000000000002';
+  state.confirmed = null;
+});
+
+Deno.test('an unconfirmed Auth row is made safe before a session is minted for it', options, async () => {
+  state.password = await werkzeugHash('old-password');
+  state.linked = null;
+  state.confirmed = null;
+  state.createFails = true;
+  state.authByEmail = '00000000-0000-4000-8000-000000000002';
+  const result = await call(legacyLogin, { email: 'victim@example.com', password: 'old-password' });
+  same([result.status, typeof result.body.token_hash], [200, 'string'], 'signs in');
+  const rotation = resets.at(-1) ?? {};
+  same(
+    [resets.length, rotation.email_confirm, typeof rotation.password === 'string' && rotation.password.length > 20],
+    [1, true, true],
+    'the password it was registered with is replaced, and the row is confirmed, before the token',
+  );
+  state.createFails = false;
+  state.authByEmail = null;
+});
+
+Deno.test('an Auth row that already belongs to another account is not adopted', options, async () => {
+  state.password = await werkzeugHash('old-password');
+  state.linked = null;
+  state.createFails = true;
+  state.authByEmail = '00000000-0000-4000-8000-000000000002';
+  state.authOwner = 3;
+  const result = await call(legacyLogin, { email: 'victim@example.com', password: 'old-password' });
+  same([result.status, result.body.token_hash, resets.length, links.length], [500, undefined, 0, 0], 'refused, and the row is left alone');
+  state.authOwner = 2;
+  state.createFails = false;
+  state.authByEmail = null;
+});
+
+Deno.test('a token resolves to its own row after the address changed', options, async () => {
+  // The account's address moved on the Auth side, so nothing matches it by
+  // email any more. Resolving by address used to pick up whichever row did
+  // match, which was somebody else's.
+  state.authEmail = 'moved@example.com';
+  state.aal = 'aal2';
+  state.admin = true;
+  const result = await call(emails, { mode: 'test', to: 'x@example.com' }, true);
+  same([result.status, mails.length], [200, 1], 'the caller is still resolved, and still an admin');
+  state.authEmail = 'caller@example.com';
+  state.aal = 'aal1';
 });
