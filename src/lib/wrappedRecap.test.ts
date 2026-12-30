@@ -201,3 +201,33 @@ describe("wrappedYear discounts and dates", () => {
     expect(data.topCompany?.uses).toBe(2);
   });
 });
+
+describe("wrappedYear and one-time coupons", () => {
+  const oneTime = (over: Partial<WrappedCoupon> & { id: number }): WrappedCoupon =>
+    coupon({ is_one_time: true, ...over });
+
+  it("leaves a one-time coupon with no cost out of the money", () => {
+    const coupons = [oneTime({ id: 71, value: 150, cost: 0, used_value: 150, status: "נוצל" })];
+    const data = wrappedYear(coupons, [use(71, "2025-03-01T10:00:00Z", -150)], [], 2025);
+    expect(data.saved).toBe(0);
+    expect(data.totalUses).toBe(0);
+    expect(data.couponsAdded).toBe(0);
+    expect(data.paid).toBe(0);
+    expect(data.face).toBe(0);
+    expect(data.boughtFace).toBe(0);
+    expect(data.discount).toBe(0);
+    expect(wrappedYearScenes(data)).toEqual([]);
+  });
+
+  it("counts a one-time coupon bought for real money like any other purchase", () => {
+    const coupons = [oneTime({ id: 72, value: 150, cost: 140, used_value: 150, status: "נוצל" })];
+    const data = wrappedYear(coupons, [use(72, "2025-03-01T10:00:00Z", -150)], [], 2025);
+    expect(data.saved).toBeCloseTo(10, 6);
+    expect(data.totalUses).toBe(1);
+    expect(data.couponsAdded).toBe(1);
+    expect(data.paid).toBe(140);
+    expect(data.face).toBe(150);
+    expect(data.boughtFace).toBe(150);
+    expect(data.discount).toBeCloseTo(1 - 140 / 150, 6);
+  });
+});
