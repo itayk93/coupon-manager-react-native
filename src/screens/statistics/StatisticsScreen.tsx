@@ -31,7 +31,7 @@ import { useCouponSales } from "@/hooks/useCouponSales";
 import { Kuponi } from "@/components/ui/Kuponi";
 import { useSavingsByMonth } from "@/hooks/useCouponUsage";
 import { israelMonthLabel, israelYearMonth, shiftYearMonth } from "@/lib/israelTime";
-import { isReceivedCoupon, totalRealizedSavings } from "@/lib/couponSavings";
+import { isReceivedCoupon, receivedGiftValue, totalRealizedSavings } from "@/lib/couponSavings";
 import { formatExpiredCouponCount } from "@/lib/hebrewCount";
 import { AppText as Text } from '@/components/AppText';
 
@@ -98,8 +98,10 @@ export function StatisticsScreen() {
   // Saved = bought below face value, on the part actually spent. Coupons that
   // cost nothing are money received, shown on their own (see couponSavings).
   const totalSavings = useMemo(() => totalRealizedSavings(coupons), [coupons]);
+  // A gift is money received. A one-time coupon is an item: counted in the list,
+  // never added to the figure (see couponSavings).
   const gifts = useMemo(() => coupons.filter(isReceivedCoupon), [coupons]);
-  const giftValue = useMemo(() => gifts.reduce((sum, c) => sum + (c.value || 0), 0), [gifts]);
+  const giftValue = useMemo(() => gifts.reduce((sum, c) => sum + receivedGiftValue(c), 0), [gifts]);
   const { data: savingsMonths = {} } = useSavingsByMonth(coupons);
   // "יתרה זמינה" is money that can be spent now: used and expired coupons are
   // excluded, unlike "סך שווי קופונים" which is the face value of everything.
@@ -277,7 +279,9 @@ export function StatisticsScreen() {
             <Text style={[styles.giftLabel, { color: theme.textMuted }]}>
               קיבלת במתנה · {gifts.length} קופונים שלא עלו לך כסף
             </Text>
-            <IlsAmount value={giftValue} style={[styles.giftValue, { color: theme.text }]} maxFontSizeMultiplier={1.3} />
+            {giftValue > 0 ? (
+              <IlsAmount value={giftValue} style={[styles.giftValue, { color: theme.text }]} maxFontSizeMultiplier={1.3} />
+            ) : null}
           </PressableScale>
         ) : null}
 
