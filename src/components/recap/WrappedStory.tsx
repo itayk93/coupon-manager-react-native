@@ -258,16 +258,26 @@ function yearScenes(d: WrappedData): ShellScene[] {
       case "nums":
         out.push({
           id, bg: C.black, fg: "#fff", ms: 5600, label: "השנה במספרים",
-          render: () => (
-            <View style={s.numsCol}>
-              {([[d.totalUses, "שימושים"], [d.couponsAdded, "קופונים חדשים"], [d.companies, "חברות"], [d.monthsActive, "חודשים פעילים"]] as [number, string][]).map(([n, l], i) => (
-                <In key={l} d={0.2 + i * 0.5}>
-                  <CountNum to={n} color={C.yellow} size={74} />
-                  <Text style={[s.numLabel, { color: "#fff" }]}>{l}</Text>
-                </In>
-              ))}
-            </View>
-          ),
+          render: () => {
+            const rows: [number, string][] = [
+              [d.totalUses, "שימושים"],
+              [d.couponsAdded, "קופונים חדשים"],
+              [d.companies, "חברות"],
+              [d.monthsActive, "חודשים פעילים"],
+            ];
+            // An item, not money: counted here so a one-time coupon still shows.
+            if (d.oneTimeCount > 0) rows.push([d.oneTimeCount, "חד־פעמיים עד הסוף"]);
+            return (
+              <View style={s.numsCol}>
+                {rows.map(([n, l], i) => (
+                  <In key={l} d={0.2 + i * 0.5}>
+                    <CountNum to={n} color={C.yellow} size={rows.length > 4 ? 58 : 74} />
+                    <Text style={[s.numLabel, { color: "#fff" }]}>{l}</Text>
+                  </In>
+                ))}
+              </View>
+            );
+          },
         });
         break;
       case "saved":
