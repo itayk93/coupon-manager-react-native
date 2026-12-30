@@ -2,6 +2,7 @@ import type { DecryptedCoupon } from "@/types/coupon";
 import { companyKey } from "./companyName";
 import {
   isOneTimeItem,
+  oneTimeUsedAt,
   spendEvents,
   savingsRate,
   type TransactionLedgerRow,
@@ -40,6 +41,8 @@ export type WrappedData = {
   year: number;
   couponsAdded: number;
   totalUses: number;
+  /** One-time coupons used to the end this year: items, counted with no money. */
+  oneTimeCount: number;
   companies: number;
   monthsActive: number;
   saved: number;
@@ -158,6 +161,15 @@ export function wrappedYear(
   }
   events.sort((a, b) => a.at - b.at);
 
+  // One-time coupons used to the end this year. They are items, not money, so they
+  // are counted here and nowhere in the figures below (see couponSavings).
+  let oneTimeCount = 0;
+  for (const coupon of coupons) {
+    if (coupon.is_one_time !== true || coupon.status !== "נוצל") continue;
+    const at = oneTimeUsedAt(coupon, usageById.get(coupon.id) ?? [], txById.get(coupon.id) ?? []);
+    if (at !== null && israelDay(at).startsWith(`${year}-`)) oneTimeCount += 1;
+  }
+
   const months = Array.from({ length: 12 }, () => 0);
   let saved = 0;
   const activeMonths = new Set<number>();
@@ -230,6 +242,7 @@ export function wrappedYear(
     year,
     couponsAdded: addedThisYear.length,
     totalUses: events.length,
+    oneTimeCount,
     companies: byCompany.size,
     monthsActive: activeMonths.size,
     saved,
