@@ -18,10 +18,15 @@ import { israelDaysUntil, israelYearMonth } from "./israelTime";
  * ₪20: the unspent half may still expire. A coupon that cost nothing (a gift,
  * an employer perk) is not a saving at all; it is money received, and is
  * counted separately so it does not inflate the savings figure.
+ *
+ * A one-time coupon is a bundled product: an item, counted but never summed,
+ * unless a real cost was entered, which makes it a purchase and puts its money
+ * back with every other coupon's.
  */
 
 type SavingsCoupon = Pick<DecryptedCoupon, "value" | "used_value" | "ledger_used_value"> & {
   cost?: number | null;
+  is_one_time?: boolean | null;
 };
 
 /** Cost 0 (or missing) with a real face value: received, not bought. */
@@ -60,10 +65,25 @@ export function isReceivedCoupon(coupon: {
   return (coupon.value ?? 0) > 0 || coupon.is_one_time === true;
 }
 
-/** Share of every shekel spent that was saved: (value - cost) / value. */
+/**
+ * A one-time coupon is a bundled product, not money saved: it shows up as a count
+ * with no money attached. Bought for real money it is a purchase, not a gift, so
+ * its money counts exactly like any other coupon's.
+ */
+export function isOneTimeItem(coupon: {
+  is_one_time?: boolean | null;
+  cost?: number | null;
+}): boolean {
+  return coupon.is_one_time === true && (coupon.cost ?? 0) <= 0;
+}
+
+/**
+ * Share of every shekel spent that was saved: (value - cost) / value.
+ * A one-time coupon without a real cost is an item, so it has no rate at all.
+ */
 export function savingsRate(coupon: SavingsCoupon): number {
   const value = coupon.value ?? 0;
-  if (value <= 0 || isGiftCoupon(coupon)) return 0;
+  if (value <= 0 || isGiftCoupon(coupon) || isOneTimeItem(coupon)) return 0;
   return Math.max(0, value - (coupon.cost ?? 0)) / value;
 }
 
@@ -257,10 +277,13 @@ export function monthlySavingsBreakdown(
           const key = israelYearMonth(new Date(stamp));
           const bucket = ensure(key);
           bucket.oneTimeCount += 1;
-          bucket.usageCount += 1;
+          // An item has no spend events to count below, so its one use is counted
+          // here; a one-time purchase counts its uses like any other coupon.
+          if (isOneTimeItem(coupon)) bucket.usageCount += 1;
         }
       }
-      continue;
+      // An item, and only an item: no money below.
+      if (isOneTimeItem(coupon)) continue;
     }
 
     const rate = savingsRate(coupon);
