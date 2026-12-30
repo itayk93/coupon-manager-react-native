@@ -24,6 +24,7 @@ import { takeIpLimit, takeLimit } from '../_shared/requestLimit.ts';
 import { messageEmailHtml } from '../_shared/emailTemplate.ts';
 import { mailFetch } from '../_shared/ssrf.ts';
 import { maskEmails } from '../_shared/untrusted.ts';
+import { findAppUserByEmail } from '../_shared/appUserLookup.ts';
 
 const BREVO_API_URL = 'https://api.brevo.com/v3/smtp/email';
 
@@ -160,7 +161,11 @@ Deno.serve(async (req: Request) => {
       // checks it with type "email" rather than "signup".
       // Only for a sign-up that is still waiting: for an unknown address a magic
       // link would create an account nobody asked for.
-      const { data: row } = await supabase.from('users').select('auth_user_id').eq('email', email).maybeSingle();
+      const row = await findAppUserByEmail<{ id: number; auth_user_id: string | null }>(
+        supabase,
+        email,
+        'id,auth_user_id',
+      );
       const { data: authRow } = row?.auth_user_id
         ? await supabase.auth.admin.getUserById(row.auth_user_id)
         : { data: null };
@@ -180,11 +185,13 @@ Deno.serve(async (req: Request) => {
 
     if (!otp) return jsonResponse({ error: 'LINK_FAILED' }, 502);
 
-    const { data: profile } = await supabase
-      .from('users')
-      .select('first_name')
-      .ilike('email', email)
-      .maybeSingle();
+    // The same lookup as everywhere else: an address is matched literally, so
+    // the `_` in it cannot pull somebody else's first name into this mail.
+    const profile = await findAppUserByEmail<{ id: number; first_name: string | null }>(
+      supabase,
+      email,
+      'id,first_name',
+    );
 
     const sent = await sendViaBrevo(
       email,
