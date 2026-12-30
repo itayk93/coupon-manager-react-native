@@ -6,6 +6,8 @@ const handlers: Array<(req: Request) => Promise<Response>> = [];
 const env: Record<string, string> = {
   SUPABASE_URL: 'https://local.invalid', SUPABASE_SERVICE_ROLE_KEY: 'service-test-only', SUPABASE_ANON_KEY: 'anon-test-only',
   BREVO_API_KEY: 'test-only', OPENAI_API_KEY: 'test-only', SSRF_ALLOWED_HOSTS: 'api.brevo.com,exp.host,api.openai.com',
+  // The reset endpoint waits out a response floor; the timing test sets its own.
+  RESET_TIMING_FLOOR_MS: '0',
 };
 for (const [key, value] of Object.entries(env)) Deno.env.set(key, value);
 
@@ -22,15 +24,20 @@ const state = {
   createFails: false,
   // What the verified token says the caller's address is.
   authEmail: 'caller@example.com',
+  // Rows an address lookup finds. Null keeps the single default row below.
+  userRows: null as any[] | null,
+  // Rows the case-insensitive fallback finds.
+  looseRows: null as any[] | null,
 };
 let resets: any[] = [], resetFails = false, minted = false;
 let mails: any[] = [], links: any[] = [], usage: any[] = [], pages = 0, models = 0;
 let creates: any[] = [], userPatches: any[] = [];
+let rpcKeys: string[] = [], userQueries: string[] = [];
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
 globalThis.fetch = async (input: any, init?: any) => {
   const url = decodeURIComponent(String(input instanceof Request ? input.url : input));
   const body = init?.body ? JSON.parse(String(init.body)) : null;
-  if (url.includes('/rpc/take_request_limit')) return json(!state.limited);
+  if (url.includes('/rpc/take_request_limit')) { rpcKeys.push(body?.p_key_hash); return json(!state.limited); }
   if (url.includes('/rpc/auth_user_id_by_email')) return json(state.authByEmail);
   if (url.endsWith('/auth/v1/admin/users') && init?.method === 'POST') {
     creates.push(body);
@@ -59,6 +66,15 @@ globalThis.fetch = async (input: any, init?: any) => {
     if (url.includes('auth_user_id=eq.auth-1')) return json({ id: 1, public_id: 'u1', email: 'caller@example.com', is_admin: state.admin, is_deleted: false, first_name: 'א', auth_user_id: 'auth-1' });
     // "Which application row owns this Auth user?"
     if (url.includes('select=id&')) return json({ id: state.authOwner });
+    // An address lookup reads a list (limit=2), so two rows for one address
+    // cannot throw where the caller expects a single row.
+    if (url.includes('limit=2')) {
+      userQueries.push(url);
+      if (url.includes('email=ilike.')) return json(state.looseRows ?? []);
+      if (state.userRows) return json(state.userRows);
+      if (url.includes('nobody@example.com')) return json([]);
+      return json([{ id: 2, public_id: 'u2', email: 'victim@example.com', first_name: 'ב', auth_user_id: state.linked, password: state.password, is_confirmed: true, is_deleted: false }]);
+    }
     if (url.includes('caller@example.com')) return json({ id: 1, public_id: 'u1', email: 'caller@example.com', is_admin: state.admin, is_deleted: false, first_name: 'א' });
     if (url.includes('nobody@example.com')) return json([]);
     return json({ id: 2, public_id: 'u2', email: 'victim@example.com', first_name: 'ב', auth_user_id: state.linked, password: state.password, is_confirmed: true, is_deleted: false });
@@ -83,6 +99,7 @@ const parse = await load('parse-coupon');
 const token = () => `x.${btoa(JSON.stringify({ aal: state.aal }))}.x`;
 const call = async (handler: any, body: unknown, signedIn = false) => {
   mails = []; links = []; resets = []; usage = []; pages = 0; models = 0; creates = []; userPatches = [];
+  rpcKeys = []; userQueries = [];
   const res = await handler(new Request('https://local.invalid/f', { method: 'POST', body: JSON.stringify(body), headers: signedIn ? { Authorization: `Bearer ${token()}` } : {} }));
   return { status: res.status, body: await res.json() };
 };
@@ -256,4 +273,98 @@ Deno.test('a token resolves to its own row after the address changed', options, 
   same([result.status, mails.length], [200, 1], 'the caller is still resolved, and still an admin');
   state.authEmail = 'caller@example.com';
   state.aal = 'aal1';
+});
+
+// ---------------------------------------------------------------------------
+// Two oracles the auth path used to leak: which row an address belongs to, and
+// whether the address has an account at all.
+// ---------------------------------------------------------------------------
+
+Deno.test('two rows for one address are answered calmly, not with a 500', options, async () => {
+  // The database has no lowercase unique index, so two rows for one address is
+  // a state it can be in. maybeSingle() threw on it, which turned a duplicate
+  // into a 500 that an unknown address never produced.
+  state.linked = '00000000-0000-4000-8000-000000000002';
+  state.userRows = [
+    { id: 5, email: 'victim@example.com', first_name: 'א', auth_user_id: state.linked, is_deleted: false },
+    { id: 9, email: 'victim@example.com', first_name: 'ב', auth_user_id: null, is_deleted: false },
+  ];
+  const result = await call(reset, { email: 'victim@example.com' });
+  state.userRows = null;
+  same([result.status, result.body, links.length], [200, { sent: true }, 1], 'one row is chosen and the mail goes out');
+  same(creates.length, 0, 'the second row is not treated as a new account');
+});
+
+Deno.test('a deleted row does not shadow the live one with the same address', options, async () => {
+  state.linked = '00000000-0000-4000-8000-000000000002';
+  state.userRows = [
+    { id: 3, email: 'victim@example.com', first_name: 'x', auth_user_id: null, is_deleted: true },
+    { id: 8, email: 'victim@example.com', first_name: 'y', auth_user_id: state.linked, is_deleted: false },
+  ];
+  const result = await call(reset, { email: 'victim@example.com' });
+  state.userRows = null;
+  same([result.status, result.body, links.length, creates.length], [200, { sent: true }, 1, 0], 'the live row is the one used');
+});
+
+Deno.test('an address is matched literally, not as a LIKE pattern', options, async () => {
+  // `_` is a wildcard to LIKE. Unescaped, this address matched other people's
+  // rows, and their first name went out on the mail.
+  state.userRows = [];
+  state.looseRows = [];
+  const result = await call(reset, { email: 'vic_tim@example.com' });
+  state.userRows = null;
+  state.looseRows = null;
+  same([result.status, result.body, creates.length], [200, { sent: true }, 0], 'the answer is unchanged and nothing is created');
+  const loose = userQueries.filter((url) => url.includes('email=ilike.'));
+  if (loose.length !== 1) throw Error(`expected one fallback lookup, saw ${loose.length}`);
+  if (!loose[0].includes('ilike.vic\\_tim@example.com')) throw Error(`the pattern was not escaped: ${loose[0]}`);
+});
+
+Deno.test('an unknown address waits as long as a known one', options, async () => {
+  // Auth hashes a password on the row it creates or rewrites, so the known
+  // address used to answer 140 ms - 1.3 s later than an unknown one. Both
+  // bodies were already identical; the clock was not.
+  Deno.env.set('RESET_TIMING_FLOOR_MS', '120');
+  const timed = async (email: string) => {
+    const started = performance.now();
+    const result = await call(reset, { email });
+    return { ms: performance.now() - started, body: result.body, status: result.status };
+  };
+  const known = await timed('victim@example.com');
+  const unknown = await timed('nobody@example.com');
+  Deno.env.set('RESET_TIMING_FLOOR_MS', '0');
+  same([known.status, known.body], [200, { sent: true }], 'known');
+  same([unknown.status, unknown.body], [200, { sent: true }], 'unknown');
+  if (known.ms < 110) throw Error(`the known address answered in ${known.ms.toFixed(0)} ms, under the floor`);
+  if (unknown.ms < 110) throw Error(`the unknown address answered in ${unknown.ms.toFixed(0)} ms, under the floor`);
+});
+
+Deno.test('a /64 of IPv6 addresses is one caller, and IPv4 stays whole', options, async () => {
+  const sha256Hex = async (value: string) => {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+    return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, '0')).join('');
+  };
+  const login = async (ip: string) => {
+    const res = await legacyLogin(new Request('https://local.invalid/f', {
+      method: 'POST',
+      body: JSON.stringify({ email: 'victim@example.com', password: 'wrong-password' }),
+      headers: { 'cf-connecting-ip': ip },
+    }));
+    return res.status;
+  };
+
+  rpcKeys = [];
+  await login('2001:db8:1:2:aaaa:bbbb:cccc:1');
+  await login('2001:db8:1:2:1111:2222:3333:4444');
+  const grouped = await sha256Hex('login:ip:2001:db8:1:2::/64');
+  same(rpcKeys.filter((key) => key === grouped).length, 2, 'both addresses count against the /64');
+  same(rpcKeys.filter((key) => key === grouped).length === rpcKeys.length, false, 'and the raw address is not the key');
+
+  rpcKeys = [];
+  await login('203.0.113.9');
+  same(rpcKeys.includes(await sha256Hex('login:ip:203.0.113.9')), true, 'an IPv4 address is its own key');
+
+  rpcKeys = [];
+  await login('203.0.113.10');
+  same(rpcKeys.includes(await sha256Hex('login:ip:203.0.113.10')), true, 'and a neighbour is not merged into it');
 });
