@@ -90,7 +90,10 @@ describe("wrappedYear", () => {
     expect(data.used).toBe(150);
     expect(data.usedPct).toBe(43);
     expect(data.fullyUsed).toBe(1);
-    expect(data.discount).toBeCloseTo(1 - 160 / 350, 5);
+    // The ₪50 gift (cost 0) is not a purchase: the discount is measured over the
+    // bought coupons only (₪300 of face), not over everything received (₪350).
+    expect(data.boughtFace).toBe(300);
+    expect(data.discount).toBeCloseTo(1 - 160 / 300, 5);
     expect(data.type).toBe("collector");
   });
 
@@ -133,5 +136,68 @@ describe("wrappedYearScenes", () => {
     expect(ids).not.toContain("hours");
     expect(ids).not.toContain("brand");
     expect(ids).not.toContain("moments");
+  });
+});
+
+describe("wrappedYear discounts and dates", () => {
+  const couponAt = (over: Partial<WrappedCoupon> & { id: number }): WrappedCoupon => ({
+    value: 100,
+    cost: 60,
+    used_value: 0,
+    date_added: "2025-01-02T07:00:00Z",
+    company: "רמי לוי",
+    status: "פעיל",
+    ...over,
+  });
+  const use = (coupon_id: number, timestamp: string, used_amount: number): UsageLedgerRow => ({
+    coupon_id,
+    timestamp,
+    used_amount,
+    details: "",
+    action: "",
+  });
+
+  it("does not read a gift or a missing cost as a 100% discount", () => {
+    const coupons = [
+      couponAt({ id: 1, value: 100, cost: 80, used_value: 100 }),
+      couponAt({ id: 2, value: 400, cost: 0, used_value: 400 }),
+      couponAt({ id: 3, value: 500, cost: null, used_value: 0 }),
+    ];
+    const usage = [use(1, "2025-03-01T10:00:00Z", -100), use(2, "2025-03-02T10:00:00Z", -400)];
+    const data = wrappedYear(coupons, usage, [], 2025);
+    expect(data.paid).toBe(80);
+    expect(data.face).toBe(1000);
+    expect(data.boughtFace).toBe(100);
+    expect(data.discount).toBeCloseTo(0.2, 5);
+    expect(data.type).toBe("starter");
+  });
+
+  it("keeps backfilled spending out of every dated claim", () => {
+    // Used value with no ledger rows: the money is real, the day is the add date.
+    const coupons = [couponAt({ id: 1, value: 100, cost: 60, used_value: 50 })];
+    const data = wrappedYear(coupons, [], [], 2025);
+    expect(data.saved).toBeCloseTo(20, 5);
+    expect(data.totalUses).toBe(1);
+    expect(data.firstUse).toBeNull();
+    expect(data.milestones).toEqual([]);
+    expect(data.hoursTotal).toBe(0);
+  });
+
+  it("survives a date_added that does not parse", () => {
+    const coupons = [couponAt({ id: 1, date_added: "not-a-date", used_value: 50 })];
+    expect(() => wrappedYear(coupons, [use(1, "2025-04-01T10:00:00Z", -50)], [], 2025)).not.toThrow();
+    expect(wrappedYear(coupons, [], [], 2025).couponsAdded).toBe(0);
+  });
+
+  it("counts one brand once across its spellings", () => {
+    const coupons = [
+      couponAt({ id: 1, company: "גוד פארם", used_value: 100 }),
+      couponAt({ id: 2, company: "GoodPharm", used_value: 100 }),
+    ];
+    const usage = [use(1, "2025-03-01T10:00:00Z", -100), use(2, "2025-03-02T10:00:00Z", -100)];
+    const data = wrappedYear(coupons, usage, [], 2025);
+    expect(data.companies).toBe(1);
+    expect(data.topCompany?.name).toBe("גוד פארם");
+    expect(data.topCompany?.uses).toBe(2);
   });
 });
