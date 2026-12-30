@@ -7,8 +7,15 @@
 //
 // A caller that hands back a user without a session leaves them invisible to
 // RLS and locked out of their own data, so the token is not optional.
+//
+// Identity: the application row is the one the caller resolved (by id, never by
+// address), and the Auth row must be the one it is linked to. Auth mints a
+// magic link by address, so the row that comes back is checked against the link
+// before its token reaches anyone.
 
 import { createClient, SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { assertSessionBelongsTo, normalizeEmail, sameEmail } from './authIdentity.ts';
+import { ensureAuthUser, unusablePassword } from './authUsers.ts';
 
 /**
  * Ensures an auth.users row exists for this legacy user, links it back to
@@ -25,25 +32,32 @@ export async function issueSessionToken(
   email: string,
   authUserId: string | null,
 ): Promise<string> {
+  const address = normalizeEmail(email);
   let authId = authUserId;
 
-  if (!authId) {
-    const { data: created, error: createError } = await supabaseAdmin.auth.admin.createUser({
-      email,
-      email_confirm: true,
-      password: crypto.randomUUID() + crypto.randomUUID(),
-      user_metadata: { legacy_user_id: userId },
-    });
-
-    if (createError) {
-      // A concurrent login, or the other entry point, may have created it.
-      const { data: list } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-      const existing = list?.users.find((u) => u.email?.toLowerCase() === email);
-      if (!existing) throw createError;
-      authId = existing.id;
-    } else {
-      authId = created.user.id;
+  if (authId) {
+    const { data, error } = await supabaseAdmin.auth.admin.getUserById(authId);
+    if (error) throw error;
+    const authUser = data?.user;
+    if (!authUser) throw new Error('AUTH_USER_MISSING');
+    // The link is the identity. If the address moved on the Auth side, this
+    // application row now points at somebody else's login and we refuse rather
+    // than mint a session for it.
+    if (!sameEmail(authUser.email, address)) {
+      throw new Error('AUTH_EMAIL_MISMATCH');
     }
+    // A linked row that was never confirmed may still hold a password chosen by
+    // whoever registered the address first. It is ours to keep only after that
+    // password is replaced, which is also what makes the row usable at all.
+    if (!authUser.email_confirmed_at) {
+      const { error: confirmError } = await supabaseAdmin.auth.admin.updateUserById(authId, {
+        password: unusablePassword(),
+        email_confirm: true,
+      });
+      if (confirmError) throw confirmError;
+    }
+  } else {
+    authId = await ensureAuthUser(supabaseAdmin, { id: userId, email: address });
   }
 
   const { error: linkError } = await supabaseAdmin
@@ -54,9 +68,11 @@ export async function issueSessionToken(
 
   const { data: link, error: linkGenError } = await supabaseAdmin.auth.admin.generateLink({
     type: 'magiclink',
-    email,
+    email: address,
   });
   if (linkGenError) throw linkGenError;
+
+  assertSessionBelongsTo(authId, link?.user?.id);
 
   return link.properties.hashed_token;
 }
