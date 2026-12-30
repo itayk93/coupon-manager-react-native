@@ -14,14 +14,16 @@
 // Env vars: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (injected automatically),
 // BREVO_API_KEY, BREVO_SENDER_EMAIL, BREVO_SENDER_NAME.
 
-import { createClient, SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { corsHeadersFor, jsonResponse } from '../_shared/cors.ts';
 import { takeIpLimit, takeLimit } from '../_shared/requestLimit.ts';
 import { messageEmailHtml } from '../_shared/emailTemplate.ts';
 import { mailFetch } from '../_shared/ssrf.ts';
 import { maskEmails } from '../_shared/untrusted.ts';
-import { assertSessionBelongsTo, escapeLikePattern } from '../_shared/authIdentity.ts';
+import { assertSessionBelongsTo } from '../_shared/authIdentity.ts';
 import { ensureAuthUser } from '../_shared/authUsers.ts';
+import { findAppUserByEmail } from '../_shared/appUserLookup.ts';
+import { padResponseTime } from '../_shared/responseTiming.ts';
 
 const BREVO_API_URL = 'https://api.brevo.com/v3/smtp/email';
 
@@ -57,33 +59,6 @@ function safeRedirect(value: unknown): string {
     : ALLOWED_REDIRECTS[0];
 }
 
-/**
- * The application row for an address, or null.
- *
- * Exact match first: `ilike` reads `_` and `%` as wildcards, and an address
- * with an underscore in it — most of them — matched other people's rows, which
- * is how one person's first name ended up in another person's mail. The second
- * attempt only covers a row stored with different capitalisation, with the
- * wildcards escaped.
- */
-async function findAppUser(supabase: SupabaseClient, email: string): Promise<AppUser | null> {
-  const exact = await supabase
-    .from('users')
-    .select(APP_USER_COLUMNS)
-    .eq('email', email)
-    .maybeSingle();
-  if (exact.error) throw exact.error;
-  if (exact.data) return exact.data as AppUser;
-
-  const loose = await supabase
-    .from('users')
-    .select(APP_USER_COLUMNS)
-    .ilike('email', escapeLikePattern(email))
-    .maybeSingle();
-  if (loose.error) throw loose.error;
-  return (loose.data as AppUser) ?? null;
-}
-
 async function sendViaBrevo(to: string, subject: string, html: string): Promise<boolean> {
   const apiKey = Deno.env.get('BREVO_API_KEY');
   if (!apiKey) {
@@ -117,6 +92,7 @@ async function sendViaBrevo(to: string, subject: string, html: string): Promise<
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeadersFor(req) });
+  const startedAt = performance.now();
 
   try {
     if (req.method !== 'POST') return jsonResponse({ error: 'METHOD_NOT_ALLOWED' }, 405);
@@ -137,12 +113,17 @@ Deno.serve(async (req: Request) => {
     }
 
     // Every answer below this line is the same one. Whether the address has an
-    // account is not something a stranger gets to learn by asking here.
+    // account is not something a stranger gets to learn by asking here, by the
+    // body or by the clock: each of them waits out the same floor first.
     const ok = jsonResponse({ sent: true });
+    const answer = async () => {
+      await padResponseTime(startedAt);
+      return ok;
+    };
 
-    const appUser = await findAppUser(supabase, email);
+    const appUser = await findAppUserByEmail<AppUser>(supabase, email, APP_USER_COLUMNS);
     // A deleted account gets no new credential.
-    if (appUser?.is_deleted) return ok;
+    if (appUser?.is_deleted) return answer();
 
     let authUserId: string | null = appUser?.auth_user_id ?? null;
     if (appUser && !authUserId) {
@@ -161,7 +142,7 @@ Deno.serve(async (req: Request) => {
         if (linkError) console.error('[send-password-reset] link failed:', linkError.message);
       } catch (err) {
         console.error('[send-password-reset] auth row could not be prepared:', err);
-        return ok;
+        return answer();
       }
     }
 
@@ -175,7 +156,7 @@ Deno.serve(async (req: Request) => {
       // Unknown address, or Auth refused because the last link is still warm.
       // Neither is the caller's business, and neither is worth a retry.
       console.warn('[send-password-reset] no link for request:', linkError?.message);
-      return ok;
+      return answer();
     }
 
     // Auth mints by address. If the row it minted for is not the one this
@@ -185,7 +166,7 @@ Deno.serve(async (req: Request) => {
         assertSessionBelongsTo(authUserId, link.user?.id);
       } catch (err) {
         console.error('[send-password-reset] link belongs to another user:', err);
-        return ok;
+        return answer();
       }
     }
 
@@ -204,7 +185,7 @@ Deno.serve(async (req: Request) => {
     // Still the same answer: a failure here would only happen for a real account.
     if (!sent) console.error('[send-password-reset] mail was not sent');
 
-    return ok;
+    return answer();
   } catch (err) {
     console.error('[send-password-reset] fatal:', err);
     return jsonResponse({ error: 'INTERNAL_ERROR' }, 500);
