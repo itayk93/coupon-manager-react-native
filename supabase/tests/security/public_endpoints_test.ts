@@ -61,7 +61,7 @@ globalThis.fetch = async (input: any, init?: any) => {
     if (url.includes('select=id&')) return json({ id: state.authOwner });
     if (url.includes('caller@example.com')) return json({ id: 1, public_id: 'u1', email: 'caller@example.com', is_admin: state.admin, is_deleted: false, first_name: 'א' });
     if (url.includes('nobody@example.com')) return json([]);
-    return json({ id: 2, public_id: 'u2', email: 'victim@example.com', first_name: 'ב', auth_user_id: state.linked, password: state.password, is_deleted: false });
+    return json({ id: 2, public_id: 'u2', email: 'victim@example.com', first_name: 'ב', auth_user_id: state.linked, password: state.password, is_confirmed: true, is_deleted: false });
   }
   if (url.includes('/rest/v1/coupon_shares')) return json(state.share ? [state.share] : []);
   if (url.includes('/rest/v1/coupon')) return json({ id: 7, user_id: 1, company: 'X' });
