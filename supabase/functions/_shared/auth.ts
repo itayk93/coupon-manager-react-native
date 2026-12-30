@@ -2,17 +2,87 @@ import {hasAiConsent} from './aiConsent.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { extractClientIp } from './clientIp.ts';
 
+type AppUserRow = {
+  id: number;
+  public_id: string;
+  email: string;
+  is_admin: boolean | null;
+  is_deleted: boolean | null;
+};
+
+const APP_USER_COLUMNS = 'id,public_id,email,is_admin,is_deleted';
+
+/**
+ * Writes the missing link for a row that was found by address.
+ *
+ * The client's own token cannot do it: guard_users_self_update freezes
+ * auth_user_id for anything a signed-in client sends, which is what stops a
+ * client from pointing its row at another login. The service role is not a
+ * client, and the update is conditional on the link still being absent.
+ */
+async function claimLink(appUserId: number, authUserId: string): Promise<void> {
+  try {
+    const service = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+      { auth: { persistSession: false } },
+    );
+    const { error } = await service
+      .from('users')
+      .update({ auth_user_id: authUserId })
+      .eq('id', appUserId)
+      .is('auth_user_id', null);
+    if (error) console.error('[auth] could not link auth user:', error.message);
+  } catch (err) {
+    // A failed backfill is not a reason to refuse a request that is otherwise
+    // correct; the row is resolved on the link from the next call on.
+    console.error('[auth] could not link auth user:', err);
+  }
+}
+
 export async function requireUser(req: Request) {
   const token = req.headers.get('authorization')?.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) throw new Error('UNAUTHENTICATED');
   const client = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY') || Deno.env.get('SUPABASE_PUBLISHABLE_KEY')!, { global: { headers: { Authorization: `Bearer ${token}` } } });
   const { data: { user }, error } = await client.auth.getUser(token);
   if (error || !user?.email) throw new Error('UNAUTHENTICATED');
-  const result = await client.from('users').select('id,public_id,email,is_admin,is_deleted').eq('email', user.email.toLowerCase()).maybeSingle();
-  if (result.error || !result.data || result.data.is_deleted) throw new Error('FORBIDDEN');
+
+  // The link is the identity. Resolving by address alone handed one person's
+  // rows to another as soon as either side changed its email: the token was
+  // real, the address was real, and they belonged to different people.
+  const byLink = await client
+    .from('users')
+    .select(APP_USER_COLUMNS)
+    .eq('auth_user_id', user.id)
+    .maybeSingle();
+  if (byLink.error) throw byLink.error;
+  let row = (byLink.data as AppUserRow | null) ?? null;
+
+  if (!row) {
+    // A row that predates the link can still be found by address, but only
+    // while it has no link at all. A row that points at a different Auth user
+    // is somebody else's and is never adopted here.
+    const byEmail = await client
+      .from('users')
+      .select(`${APP_USER_COLUMNS},auth_user_id`)
+      .eq('email', user.email.toLowerCase())
+      .maybeSingle();
+    if (byEmail.error) throw byEmail.error;
+    if (byEmail.data) {
+      const { auth_user_id: linkedAuthUserId, ...unlinked } = byEmail.data as AppUserRow & {
+        auth_user_id: string | null;
+      };
+      if (!linkedAuthUserId) {
+        row = unlinked;
+        await claimLink(unlinked.id, user.id);
+      }
+    }
+  }
+
+  if (!row || row.is_deleted) throw new Error('FORBIDDEN');
   // The verified token is authoritative even for an old application row that
   // predates the auth_user_id backfill.
-  return { ...result.data, auth_user_id: user.id, ai_consent: hasAiConsent(user) };
+  return { ...row, auth_user_id: user.id, ai_consent: hasAiConsent(user) };
 }
 
 export function requireSameUser(
