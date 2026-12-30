@@ -4,7 +4,7 @@ import { CalendarDays, ChevronDown, ChevronRight } from "lucide-react-native";
 import { Modal } from "@/components/ui/Modal";
 import { DecryptedCoupon } from "@/hooks/useCoupons";
 import { couponRemainingValue, couponUsedValue } from "@/lib/couponTotals";
-import { isReceivedCoupon, realizedSavings } from "@/lib/couponSavings";
+import { isReceivedCoupon, realizedSavings, receivedGiftValue } from "@/lib/couponSavings";
 import { useLastNonNull } from "@/hooks/useLastNonNull";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts, radii } from "@/lib/theme";
@@ -25,7 +25,7 @@ export const KPI_DESCRIPTIONS: Record<KpiMetric, string> = {
   savings: "כמה כסף חסכת בפועל: ההפרש בין השווי למחיר ששילמת, רק על מה שכבר מימשת. קופונים שקיבלת בחינם לא נספרים כחיסכון.",
   used: "סך כל הסכום שכבר מימשת וקנית איתו עד היום.",
   value: "השווי הכולל של כל הקופונים שנוספו לחשבון שלך במצטבר.",
-  gift: "קופונים שקיבלת במתנה: לא עלו לך כסף והם שווים כסף, או קופונים חד־פעמיים.",
+  gift: "קופונים שקיבלת במתנה: לא עלו לך כסף והם שווים כסף. קופונים חד־פעמיים נספרים בכמות, בלי סכום.",
 };
 
 const YEAR_CAPTIONS: Record<KpiMetric, string> = {
@@ -58,7 +58,7 @@ function metricValue(coupon: DecryptedCoupon, metric: KpiMetric): number {
     case "value":
       return coupon.value || 0;
     case "gift":
-      return isReceivedCoupon(coupon) ? coupon.value || 0 : 0;
+      return receivedGiftValue(coupon);
   }
 }
 
