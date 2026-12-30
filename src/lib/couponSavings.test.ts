@@ -47,12 +47,12 @@ describe("spendEvents", () => {
 
   it("skips the hidden Multipass audit rows and dates unrecorded spending to the add date", () => {
     const events = spendEvents(bought, [usage("2026-03-05", 20, "עדכון אוטומטי via Multipass daily flow")], []);
-    expect(events).toEqual([{ at: Date.parse(bought.date_added), amount: 50 }]);
+    expect(events).toEqual([{ at: Date.parse(bought.date_added), amount: 50, recorded: false }]);
   });
 
   it("ignores loadings in the transaction table", () => {
     const tx = { coupon_id: 1, transaction_date: "2026-02-01", usage_amount: 0, recharge_amount: 100, location: null, source: "x" };
-    expect(spendEvents(bought, [], [tx])).toEqual([{ at: Date.parse(bought.date_added), amount: 50 }]);
+    expect(spendEvents(bought, [], [tx])).toEqual([{ at: Date.parse(bought.date_added), amount: 50, recorded: false }]);
   });
 });
 
@@ -147,5 +147,33 @@ describe("monthlySavingsBreakdown one-time coupons", () => {
     const oneTime = { id: 22, company: "רמי לוי", value: 100, cost: 90, used_value: 100, date_added: "2026-01-10T10:00:00", is_one_time: true, status: "נוצל" };
     const months = monthlySavingsBreakdown([oneTime], [], []);
     expect(months["2026-01"]?.oneTimeCount).toBe(1);
+  });
+});
+
+describe("monthlySavingsBreakdown one-time coupons and hidden rows", () => {
+  it("does not let a hidden audit row pick the month of a one-time coupon", () => {
+    const oneTime = { id: 31, company: "רמי לוי", value: 100, cost: 90, used_value: 100, date_added: "2026-01-10T10:00:00", is_one_time: true, status: "נוצל" };
+    const usage = [
+      { coupon_id: 31, timestamp: "2026-03-05T10:00:00", used_amount: 100, details: "שימוש", action: null },
+      { coupon_id: 31, timestamp: "2026-05-01T10:00:00", used_amount: 0, details: "עדכון אוטומטי via Multipass daily flow", action: null },
+    ];
+    const months = monthlySavingsBreakdown([oneTime], usage, []);
+    expect(months["2026-03"]?.oneTimeCount).toBe(1);
+    expect(months["2026-05"]).toBeUndefined();
+  });
+});
+
+describe("monthlySavingsBreakdown company grouping", () => {
+  it("counts one brand once across its spellings", () => {
+    const a = { id: 41, company: "גוד פארם", value: 100, cost: 80, used_value: 100, date_added: "2026-05-01T10:00:00" };
+    const b = { id: 42, company: "GoodPharm", value: 100, cost: 80, used_value: 100, date_added: "2026-05-01T10:00:00" };
+    const usage = [
+      { coupon_id: 41, timestamp: "2026-05-05T10:00:00", used_amount: 100, details: "x", action: null },
+      { coupon_id: 42, timestamp: "2026-05-06T10:00:00", used_amount: 100, details: "x", action: null },
+    ];
+    const may = monthlySavingsBreakdown([a, b], usage, [])["2026-05"];
+    expect(may.saved).toBe(40);
+    expect(may.topCompanySaved).toBe(40);
+    expect(may.topCompany).toBe("גוד פארם");
   });
 });
