@@ -43,23 +43,29 @@ export async function clearLegacyUser(): Promise<void> {
   }
 }
 
+const APP_USER_COLUMNS =
+  "id,public_id,email,first_name,last_name,gender,is_admin,is_confirmed,is_deleted";
+
 async function getAppUser(authUserId: string, email: string): Promise<LegacyUser> {
   const { data: linkedUser, error: linkedError } = await supabase
     .from("users")
-    .select("id,public_id,email,first_name,last_name,gender,is_admin,is_confirmed,is_deleted")
+    .select(`${APP_USER_COLUMNS},auth_user_id`)
     .eq("auth_user_id", authUserId)
     .maybeSingle();
 
   if (linkedError) throw linkedError;
   let data = linkedUser;
   if (!data) {
+    // A row that has no link yet can still be found by address. A row that
+    // points at another login cannot: it belongs to somebody else, and a
+    // matching address is not the same person.
     const { data: emailUser, error: emailError } = await supabase
       .from("users")
-      .select("id,public_id,email,first_name,last_name,gender,is_admin,is_confirmed,is_deleted")
+      .select(`${APP_USER_COLUMNS},auth_user_id`)
       .eq("email", email)
       .maybeSingle();
     if (emailError) throw emailError;
-    data = emailUser;
+    if (emailUser && !emailUser.auth_user_id) data = emailUser;
   }
   // Two different failures, and saying "deleted or blocked" for both sent us
   // looking at an account that was neither: no row here also means the row is
@@ -130,3 +136,4 @@ export async function signInLegacy(email: string, password: string): Promise<Leg
   await storeLegacyUser(data.user as LegacyUser);
   return data.user as LegacyUser;
 }
+
