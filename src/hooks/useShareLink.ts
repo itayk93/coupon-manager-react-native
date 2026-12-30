@@ -30,6 +30,9 @@ const LINK_ERRORS: Record<string, string> = {
   SHARE_ALREADY_CLAIMED: "מישהו אחר כבר לקח את הקופון הזה",
   SHARE_ALREADY_EXISTS: "הקופון הזה כבר משותף איתך",
   CANNOT_CLAIM_OWN_SHARE: "זה הקישור שלך — שלח אותו למישהו אחר",
+  SALE_ALREADY_EXISTS: "הקופון הזה כבר במכירה או נמכר, אי אפשר למכור אותו שוב",
+  RATE_LIMITED: "יותר מדי ניסיונות. נסה שוב מאוחר יותר",
+  INVALID_SALE_INPUT: "פרטי המכירה אינם תקינים",
   NOT_FOUND: "הקופון לא נמצא",
 };
 
@@ -51,6 +54,11 @@ export function useCreateShareLink() {
       // that one was minted is recorded.
       logActivity("share_coupon", { couponId });
       queryClient.invalidateQueries({ queryKey: ["my_shares"] });
+      // A link with a sale attached has just put the coupon in a pending sale,
+      // and either kind can replace the link that was live a moment ago.
+      queryClient.invalidateQueries({ queryKey: ["coupons"] });
+      queryClient.invalidateQueries({ queryKey: ["coupon"] });
+      queryClient.invalidateQueries({ queryKey: ["coupon_sales"] });
     },
     onError: (error: unknown) => notify.error("לא הצלחנו ליצור קישור שיתוף", shareLinkErrorMessage(error)),
   });
