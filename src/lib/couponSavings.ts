@@ -1,5 +1,6 @@
 import { withoutVerifiedMirrors } from "./verifiedCouponTransactions";
 import type { DecryptedCoupon } from "@/types/coupon";
+import { companyKey } from "./companyName";
 import {
   isHiddenLedgerRow,
   ledgerAmountFromTransaction,
@@ -106,7 +107,7 @@ export type TransactionLedgerRow = {
   source: string | null;
 };
 
-type SpendEvent = { at: number; amount: number };
+type SpendEvent = { at: number; amount: number; recorded: boolean };
 
 /**
  * When each shekel of a coupon was spent.
@@ -115,7 +116,9 @@ type SpendEvent = { at: number; amount: number };
  * out, loadings ignored), then trusts `couponUsedValue` for the total: the dated
  * rows are kept oldest first up to that total, and any spending the ledger
  * never recorded (legacy imports) is dated to when the coupon was added, which
- * is also where the history screen shows it.
+ * is also where the history screen shows it. Those backfilled events carry
+ * `recorded: false`, so a caller can tell a dated spend from a guess: the money
+ * is real, the day is not.
  */
 export function spendEvents(
   coupon: Pick<DecryptedCoupon, "value" | "used_value" | "ledger_used_value" | "date_added">,
@@ -127,13 +130,13 @@ export function spendEvents(
     if (isHiddenLedgerRow(row.details || row.action || "")) continue;
     const amount = -ledgerAmountFromUsage(row.used_amount);
     const at = row.timestamp ? Date.parse(row.timestamp) : NaN;
-    if (amount > 0 && Number.isFinite(at)) dated.push({ at, amount });
+    if (amount > 0 && Number.isFinite(at)) dated.push({ at, amount, recorded: true });
   }
   for (const row of withoutVerifiedMirrors(transactions)) {
     if (isHiddenLedgerRow(row.location || row.source || "")) continue;
     const amount = -ledgerAmountFromTransaction(row.recharge_amount, row.usage_amount);
     const at = row.transaction_date ? Date.parse(row.transaction_date) : NaN;
-    if (amount > 0 && Number.isFinite(at)) dated.push({ at, amount });
+    if (amount > 0 && Number.isFinite(at)) dated.push({ at, amount, recorded: true });
   }
   dated.sort((a, b) => a.at - b.at);
 
@@ -142,11 +145,11 @@ export function spendEvents(
   for (const event of dated) {
     if (left <= 0.005) break;
     const amount = Math.min(event.amount, left);
-    events.push({ at: event.at, amount });
+    events.push({ at: event.at, amount, recorded: true });
     left -= amount;
   }
   const added = coupon.date_added ? Date.parse(coupon.date_added) : NaN;
-  if (left > 0.005 && Number.isFinite(added)) events.push({ at: added, amount: left });
+  if (left > 0.005 && Number.isFinite(added)) events.push({ at: added, amount: left, recorded: false });
   return events;
 }
 
@@ -212,7 +215,7 @@ export function monthlySavingsBreakdown(
   const usageById = groupBy(usage);
   const txById = groupBy(transactions);
   const byMonth: Record<string, MonthlyBreakdown> = {};
-  const companySavedByMonth = new Map<string, Map<string, number>>();
+  const companySavedByMonth = new Map<string, Map<string, { name: string; saved: number }>>();
   const couponSavedByMonth = new Map<string, Map<number, number>>();
   const couponNameById = new Map<number, string>();
   const missingSeen = new Map<string, Set<number>>();
@@ -227,14 +230,26 @@ export function monthlySavingsBreakdown(
     const cUsage = usageById.get(coupon.id) ?? [];
     const cTx = txById.get(coupon.id) ?? [];
     const company = (coupon.company || "").trim() || "קופון";
+    // One brand, one row: the same key the dashboard's company cards group by, so
+    // "GoodPharm" and "גוד פארם" do not compete for the top spot.
+    const companyId = companyKey(company) || company;
     couponNameById.set(coupon.id, company);
 
     if (coupon.is_one_time) {
       if (coupon.status === "נוצל") {
         // A used one-time coupon was counted in the month it was added, which can be
         // months before it was used. Its own usage and transaction rows say when the
-        // money was actually spent, so they win over the add date.
-        const used = [...cUsage.map((row) => Date.parse(String(row.timestamp ?? ""))), ...cTx.map((row) => Date.parse(String(row.transaction_date ?? "")))]
+        // money was actually spent, so they win over the add date. Read them through
+        // the same filters as every other ledger read: a hidden Multipass audit row
+        // or a verified mirror is not a second use, and must not pick the month.
+        const visibleUsage = cUsage.filter((row) => !isHiddenLedgerRow(row.details || row.action || ""));
+        const visibleTx = withoutVerifiedMirrors(cTx).filter(
+          (row) => !isHiddenLedgerRow(row.location || row.source || "")
+        );
+        const used = [
+          ...visibleUsage.map((row) => Date.parse(String(row.timestamp ?? ""))),
+          ...visibleTx.map((row) => Date.parse(String(row.transaction_date ?? ""))),
+        ]
           .filter((stamp) => Number.isFinite(stamp))
           .sort((a, b) => b - a)[0];
         const stamp = used ?? (coupon.date_added ? Date.parse(coupon.date_added) : NaN);
@@ -267,7 +282,9 @@ export function monthlySavingsBreakdown(
           compMap = new Map();
           companySavedByMonth.set(key, compMap);
         }
-        compMap.set(company, (compMap.get(company) ?? 0) + eventSaved);
+        const companyRow = compMap.get(companyId) ?? { name: company, saved: 0 };
+        companyRow.saved += eventSaved;
+        compMap.set(companyId, companyRow);
 
         let coupMap = couponSavedByMonth.get(key);
         if (!coupMap) {
@@ -312,10 +329,10 @@ export function monthlySavingsBreakdown(
   for (const [key, bucket] of Object.entries(byMonth)) {
     const compMap = companySavedByMonth.get(key);
     if (compMap) {
-      for (const [comp, val] of compMap.entries()) {
-        if (val > bucket.topCompanySaved) {
-          bucket.topCompanySaved = val;
-          bucket.topCompany = comp;
+      for (const row of compMap.values()) {
+        if (row.saved > bucket.topCompanySaved) {
+          bucket.topCompanySaved = row.saved;
+          bucket.topCompany = row.name;
         }
       }
     }

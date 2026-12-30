@@ -1,4 +1,5 @@
 import type { DecryptedCoupon } from "@/types/coupon";
+import { companyKey } from "./companyName";
 import {
   spendEvents,
   savingsRate,
@@ -52,6 +53,8 @@ export type WrappedData = {
   places: { name: string; uses: number }[];
   paid: number;
   face: number;
+  /** Face value of the coupons actually bought (cost above zero): the base for `discount`. */
+  boughtFace: number;
   used: number;
   usedPct: number;
   fullyUsed: number;
@@ -90,10 +93,12 @@ export function pickWrappedType(discount: number, usage: number): WrappedType {
   return "starter";
 }
 
-/** Israel calendar day (`YYYY-MM-DD`) of an instant. Built from `israelParts`, the app's one Intl path, so it does not depend on a locale's date format. */
+/** Israel calendar day (`YYYY-MM-DD`) of an instant. Built from `israelParts`, the app's one Intl path, so it does not depend on a locale's date format. Returns "" for an instant that is not a real date. */
 export function israelDay(at: number): string {
-  const p = israelParts(new Date(at));
-  if (!p) return new Date(at).toISOString().slice(0, 10);
+  const d = new Date(at);
+  if (!Number.isFinite(d.getTime())) return "";
+  const p = israelParts(d);
+  if (!p) return d.toISOString().slice(0, 10);
   return `${p.y}-${String(p.m).padStart(2, "0")}-${String(p.d).padStart(2, "0")}`;
 }
 
@@ -106,7 +111,7 @@ function weekdayOf(day: string): number {
   return (dayNumber(day) + 4) % 7; // 1970-01-01 was a Thursday
 }
 
-/** Shared brand key, so "Good Pharm" and "גוד פארם" count once. */
+/** The name as the user typed it, trimmed. Grouping uses `companyKey` so "Good Pharm" and "גוד פארם" count once. */
 export function brandName(raw: string | null | undefined): string | null {
   const name = (raw ?? "").trim();
   if (!name) return null;
@@ -123,22 +128,29 @@ export function wrappedYear(
 ): WrappedData {
   const t = WRAPPED_THRESHOLDS;
   const usageById = new Map<number, UsageLedgerRow[]>();
-  for (const row of usage) usageById.set(row.coupon_id, [...(usageById.get(row.coupon_id) ?? []), row]);
+  for (const row of usage) {
+    const list = usageById.get(row.coupon_id);
+    if (list) list.push(row);
+    else usageById.set(row.coupon_id, [row]);
+  }
   const txById = new Map<number, TransactionLedgerRow[]>();
-  for (const row of transactions) txById.set(row.coupon_id, [...(txById.get(row.coupon_id) ?? []), row]);
+  for (const row of transactions) {
+    const list = txById.get(row.coupon_id);
+    if (list) list.push(row);
+    else txById.set(row.coupon_id, [row]);
+  }
 
   const events: Event[] = [];
   let previousSaved = 0;
   for (const coupon of coupons) {
     if (coupon.is_one_time) continue;
     const rate = savingsRate(coupon);
-    const added = coupon.date_added ? Date.parse(coupon.date_added) : NaN;
     for (const e of spendEvents(coupon, usageById.get(coupon.id) ?? [], txById.get(coupon.id) ?? [])) {
       const day = israelDay(e.at);
       const y = Number(day.slice(0, 4));
       if (y === year - 1) previousSaved += e.amount * rate;
       if (y !== year) continue;
-      events.push({ coupon, at: e.at, amount: e.amount, day, saved: e.amount * rate, real: e.at !== added });
+      events.push({ coupon, at: e.at, amount: e.amount, day, saved: e.amount * rate, real: e.recorded });
     }
   }
   events.sort((a, b) => a.at - b.at);
@@ -146,7 +158,7 @@ export function wrappedYear(
   const months = Array.from({ length: 12 }, () => 0);
   let saved = 0;
   const activeMonths = new Set<number>();
-  const byCompany = new Map<string, { uses: number; saved: number }>();
+  const byCompany = new Map<string, { name: string; uses: number; saved: number }>();
   const hours = Array.from({ length: 24 }, () => 0);
   const weekdays = Array.from({ length: 7 }, () => 0);
   let hoursTotal = 0;
@@ -156,11 +168,12 @@ export function wrappedYear(
     saved += e.saved;
     activeMonths.add(month);
     const name = brandName(e.coupon.company);
-    if (name) {
-      const row = byCompany.get(name) ?? { uses: 0, saved: 0 };
+    const key = name ? companyKey(name) : "";
+    if (name && key) {
+      const row = byCompany.get(key) ?? { name, uses: 0, saved: 0 };
       row.uses += 1;
       row.saved += e.saved;
-      byCompany.set(name, row);
+      byCompany.set(key, row);
     }
     if (e.real) {
       const parts = israelParts(new Date(e.at));
@@ -181,23 +194,34 @@ export function wrappedYear(
   const top = ranked[0];
 
   // Coupons added during the year: what was paid, what it was worth, what was used.
-  const addedThisYear = coupons.filter(
-    (c) => !c.is_one_time && (c.value ?? 0) > 0 && c.date_added && israelDay(Date.parse(c.date_added)).startsWith(`${year}-`)
-  );
+  // A date_added that does not parse is skipped here rather than thrown on.
+  const addedThisYear = coupons.filter((c) => {
+    if (c.is_one_time || (c.value ?? 0) <= 0 || !c.date_added) return false;
+    const added = Date.parse(c.date_added);
+    return Number.isFinite(added) && israelDay(added).startsWith(`${year}-`);
+  });
   const paid = addedThisYear.reduce((s, c) => s + Math.max(0, c.cost ?? 0), 0);
   const face = addedThisYear.reduce((s, c) => s + (c.value ?? 0), 0);
+  // A coupon that cost nothing (a gift, an employer perk) is not a purchase: left in
+  // the base it would read as a 100% discount and turn the type into dealHunter.
+  // The discount is measured over the coupons actually bought.
+  const boughtFace = addedThisYear
+    .filter((c) => (c.cost ?? 0) > 0)
+    .reduce((s, c) => s + (c.value ?? 0), 0);
   const used = addedThisYear.reduce(
     (s, c) => s + Math.min(Math.max(0, couponUsedValue(c)), c.value ?? 0),
     0
   );
   const fullyUsed = addedThisYear.filter((c) => c.status === "נוצל").length;
   const usedPct = face > 0 ? Math.round((used / face) * 100) : 0;
-  const discount = face > 0 ? Math.max(0, 1 - paid / face) : 0;
+  const discount = boughtFace > 0 ? Math.max(0, 1 - paid / boughtFace) : 0;
 
   const peakHourValue = Math.max(...hours);
   const peakHour = peakHourValue > 0 ? hours.indexOf(peakHourValue) : null;
   const peakWeekdayValue = Math.max(...weekdays);
   const peakWeekday = peakWeekdayValue > 0 ? weekdays.indexOf(peakWeekdayValue) : null;
+
+  const firstReal = events.find((e) => e.real) ?? null;
 
   return {
     year,
@@ -209,14 +233,15 @@ export function wrappedYear(
     previousSaved,
     months,
     peakMonth,
-    firstUse: events[0]
-      ? { day: events[0].day, company: brandName(events[0].coupon.company), amount: events[0].amount }
+    firstUse: firstReal
+      ? { day: firstReal.day, company: brandName(firstReal.coupon.company), amount: firstReal.amount }
       : null,
-    topCompany: top ? { name: top[0], uses: top[1].uses, saved: top[1].saved } : null,
-    runnersUp: ranked.slice(1, 3).map(([name]) => name),
-    places: ranked.slice(0, 5).map(([name, v]) => ({ name, uses: v.uses })),
+    topCompany: top ? { name: top[1].name, uses: top[1].uses, saved: top[1].saved } : null,
+    runnersUp: ranked.slice(1, 3).map(([, row]) => row.name),
+    places: ranked.slice(0, 5).map(([, row]) => ({ name: row.name, uses: row.uses })),
     paid,
     face,
+    boughtFace,
     used,
     usedPct,
     fullyUsed,
@@ -231,14 +256,17 @@ export function wrappedYear(
 }
 
 function pickMilestones(events: Event[], max: number): WrappedMilestone[] {
-  if (events.length === 0) return [];
+  // The money is real, the day may not be: an event dated to date_added is left out
+  // of every "which day" claim, or a bulk import becomes the user's best day.
+  const datedEvents = events.filter((e) => e.real);
+  if (datedEvents.length === 0) return [];
   const out: WrappedMilestone[] = [];
-  const first = events[0];
+  const first = datedEvents[0];
   out.push({ kind: "firstUse", day: first.day, amount: first.amount, company: brandName(first.coupon.company) });
 
   const savedByDay = new Map<string, number>();
   const usesByDay = new Map<string, number>();
-  for (const e of events) {
+  for (const e of datedEvents) {
     savedByDay.set(e.day, (savedByDay.get(e.day) ?? 0) + e.saved);
     usesByDay.set(e.day, (usesByDay.get(e.day) ?? 0) + 1);
   }
@@ -264,11 +292,13 @@ function pickMilestones(events: Event[], max: number): WrappedMilestone[] {
   for (const e of events) {
     running += e.saved;
     if (running >= 1000) {
-      out.push({ kind: "thousand", day: e.day });
-      break;
+      if (e.real) {
+        out.push({ kind: "thousand", day: e.day });
+        break;
+      }
     }
   }
-  if (events.length >= 100) out.push({ kind: "hundredth", day: events[99].day, count: 100 });
+  if (datedEvents.length >= 100) out.push({ kind: "hundredth", day: datedEvents[99].day, count: 100 });
 
   // Longest run of consecutive days with a use.
   const days = [...usesByDay.keys()].map(dayNumber).sort((a, b) => a - b);

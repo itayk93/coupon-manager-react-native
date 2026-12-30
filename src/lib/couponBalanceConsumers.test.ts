@@ -16,7 +16,7 @@ describe("ledger spending reaches every balance consumer", () => {
   it("counts ledger spending in savings", () => {
     expect(realizedSavings(stale)).toBeCloseTo(8.8);
     expect(giftValueUsed({ ...stale, cost: 0 })).toBe(44);
-    expect(spendEvents(stale, [], [])).toEqual([{ at: Date.parse(stale.date_added!), amount: 44 }]);
+    expect(spendEvents(stale, [], [])).toEqual([{ at: Date.parse(stale.date_added!), amount: 44, recorded: false }]);
   });
 
   it("offers the ledger balance for a nearby coupon", () => {

@@ -370,7 +370,7 @@ function yearScenes(d: WrappedData): ShellScene[] {
           id, bg: C.green, fg: "#fff", ms: 6000, label: "ניצול הקופונים",
           render: () => {
             const rows: [string, number, number, boolean][] = [
-              ["שילמת", d.paid, d.face > 0 ? (d.paid / d.face) * 100 : 0, false],
+              ["שילמת", d.paid, d.boughtFace > 0 ? (d.paid / d.boughtFace) * 100 : 0, false],
               ["קיבלת", d.face, 100, false],
               ["נוצל", d.used, d.usedPct, true],
             ];
@@ -493,9 +493,9 @@ function yearScenes(d: WrappedData): ShellScene[] {
               <View style={{ gap: 8, marginVertical: 8 }}>
                 <BigBullet n={`${Math.round((1 - d.discount) * 100)}%`} label="מהמחיר המקורי שילמת בממוצע" color={C.blue} fg={C.black} delay={1.2} />
                 <BigBullet n={`${d.usedPct}%`} label="מהקופונים נוצלו" color={C.blue} fg={C.black} delay={1.5} />
-                <BigBullet n={`₪${formatIlsNumber(Math.round(d.face - d.paid))}`} label="ההפרש: ההנחה שקנית" color={C.blue} fg={C.black} delay={1.8} />
+                <BigBullet n={`₪${formatIlsNumber(Math.round(d.boughtFace - d.paid))}`} label="ההפרש: ההנחה שקנית" color={C.blue} fg={C.black} delay={1.8} />
               </View>
-              <In d={2.1}><Note color={C.black}>שילמת = מה ששילמת בפועל על הקופונים שהוספת השנה. קיבלת = המחיר המקורי שלהם. הסוג הוא תיאור הסגנון שלך לפי הנתונים האלה</Note></In>
+              <In d={2.1}><Note color={C.black}>שילמת = מה ששילמת בפועל על הקופונים שהוספת השנה. קיבלת = המחיר המקורי שלהם. ההנחה מחושבת על קופונים ששילמת עליהם בלבד. הסוג הוא תיאור הסגנון שלך לפי הנתונים האלה</Note></In>
               <In d={2.1}><Text style={[s.sub, { color: C.black, opacity: 0.6, fontSize: 15 }]}>{`נתראה ב-${d.year + 1}`}</Text></In>
             </>
           ),
