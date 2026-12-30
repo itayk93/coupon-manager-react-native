@@ -70,6 +70,19 @@ export function isReceivedCoupon(coupon: {
  * with no money attached. Bought for real money it is a purchase, not a gift, so
  * its money counts exactly like any other coupon's.
  */
+
+/**
+ * The money a received coupon puts in the gift figure. A one-time coupon without a
+ * real cost is an item: it is counted there, never summed.
+ */
+export function receivedGiftValue(coupon: {
+  value?: number | null;
+  cost?: number | null;
+  is_one_time?: boolean | null;
+}): number {
+  if (!isReceivedCoupon(coupon)) return 0;
+  return isOneTimeItem(coupon) ? 0 : coupon.value ?? 0;
+}
 export function isOneTimeItem(coupon: {
   is_one_time?: boolean | null;
   cost?: number | null;
@@ -173,6 +186,33 @@ export function spendEvents(
   return events;
 }
 
+/**
+ * When a one-time coupon was used, or null when nothing dates it.
+ *
+ * A used one-time coupon belongs to the month it was used, which can be months
+ * after it was added. Its own usage and transaction rows say when, read through
+ * the same filters as every other ledger read: a hidden Multipass audit row or a
+ * verified mirror is not a second use, and must not pick the month.
+ */
+export function oneTimeUsedAt(
+  coupon: { date_added?: string | null },
+  usage: UsageLedgerRow[],
+  transactions: TransactionLedgerRow[]
+): number | null {
+  const visibleUsage = usage.filter((row) => !isHiddenLedgerRow(row.details || row.action || ""));
+  const visibleTx = withoutVerifiedMirrors(transactions).filter(
+    (row) => !isHiddenLedgerRow(row.location || row.source || "")
+  );
+  const used = [
+    ...visibleUsage.map((row) => Date.parse(String(row.timestamp ?? ""))),
+    ...visibleTx.map((row) => Date.parse(String(row.transaction_date ?? ""))),
+  ]
+    .filter((stamp) => Number.isFinite(stamp))
+    .sort((a, b) => b - a)[0];
+  const stamp = used ?? (coupon.date_added ? Date.parse(coupon.date_added) : NaN);
+  return Number.isFinite(stamp) ? stamp : null;
+}
+
 /** Savings per calendar month in Asia/Jerusalem, keyed `"YYYY-MM"`. */
 export function savingsByMonth(
   coupons: Pick<DecryptedCoupon, "id" | "value" | "cost" | "used_value" | "ledger_used_value" | "date_added">[],
@@ -257,25 +297,9 @@ export function monthlySavingsBreakdown(
 
     if (coupon.is_one_time) {
       if (coupon.status === "נוצל") {
-        // A used one-time coupon was counted in the month it was added, which can be
-        // months before it was used. Its own usage and transaction rows say when the
-        // money was actually spent, so they win over the add date. Read them through
-        // the same filters as every other ledger read: a hidden Multipass audit row
-        // or a verified mirror is not a second use, and must not pick the month.
-        const visibleUsage = cUsage.filter((row) => !isHiddenLedgerRow(row.details || row.action || ""));
-        const visibleTx = withoutVerifiedMirrors(cTx).filter(
-          (row) => !isHiddenLedgerRow(row.location || row.source || "")
-        );
-        const used = [
-          ...visibleUsage.map((row) => Date.parse(String(row.timestamp ?? ""))),
-          ...visibleTx.map((row) => Date.parse(String(row.transaction_date ?? ""))),
-        ]
-          .filter((stamp) => Number.isFinite(stamp))
-          .sort((a, b) => b - a)[0];
-        const stamp = used ?? (coupon.date_added ? Date.parse(coupon.date_added) : NaN);
-        if (Number.isFinite(stamp)) {
-          const key = israelYearMonth(new Date(stamp));
-          const bucket = ensure(key);
+        const stamp = oneTimeUsedAt(coupon, cUsage, cTx);
+        if (stamp !== null) {
+          const bucket = ensure(israelYearMonth(new Date(stamp)));
           bucket.oneTimeCount += 1;
           // An item has no spend events to count below, so its one use is counted
           // here; a one-time purchase counts its uses like any other coupon.
