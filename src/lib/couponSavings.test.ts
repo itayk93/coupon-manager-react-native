@@ -5,6 +5,9 @@ import {
   isGiftCoupon,
   isMissingCostCoupon,
   isOneTimeItem,
+  isReceivedCoupon,
+  oneTimeUsedAt,
+  receivedGiftValue,
   monthlySavingsBreakdown,
   realizedSavings,
   savingsByMonth,
@@ -228,5 +231,38 @@ describe("one-time coupons: an item, not savings", () => {
     expect(april.saved).toBe(20);
     expect(april.oneTimeCount).toBe(0);
     expect(april.usageCount).toBe(1);
+  });
+});
+
+describe("receivedGiftValue", () => {
+  it("sums a gift's face value and leaves a one-time item out of the money", () => {
+    const gift = { value: 200, cost: 0 };
+    const item = { value: 150, cost: 0, is_one_time: true };
+    const purchase = { value: 150, cost: 140, is_one_time: true };
+    expect(receivedGiftValue(gift)).toBe(200);
+    expect(receivedGiftValue(item)).toBe(0);
+    expect(receivedGiftValue(purchase)).toBe(0);
+    // The item stays in the gift list either way: it is shown, just not summed.
+    expect(isReceivedCoupon(gift)).toBe(true);
+    expect(isReceivedCoupon(item)).toBe(true);
+    expect(isReceivedCoupon(purchase)).toBe(false);
+  });
+});
+
+describe("oneTimeUsedAt", () => {
+  const coupon = { date_added: "2026-01-10T10:00:00Z" };
+  const used = (timestamp: string) => ({
+    coupon_id: 1, timestamp, used_amount: 100, details: "שימוש", action: null,
+  });
+
+  it("dates a one-time coupon by its own rows and falls back to the add date", () => {
+    expect(oneTimeUsedAt(coupon, [], [])).toBe(Date.parse(coupon.date_added));
+    expect(oneTimeUsedAt(coupon, [used("2026-03-05T10:00:00Z")], [])).toBe(Date.parse("2026-03-05T10:00:00Z"));
+    expect(oneTimeUsedAt({ date_added: "not-a-date" }, [], [])).toBeNull();
+  });
+
+  it("ignores hidden audit rows, so they cannot pick the month", () => {
+    const hidden = { coupon_id: 1, timestamp: "2026-05-01T10:00:00Z", used_amount: 0, details: "עדכון אוטומטי via Multipass daily flow", action: null };
+    expect(oneTimeUsedAt(coupon, [hidden], [])).toBe(Date.parse(coupon.date_added));
   });
 });
