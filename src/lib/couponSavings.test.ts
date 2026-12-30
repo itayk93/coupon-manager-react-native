@@ -4,6 +4,7 @@ import {
   isExplicitGiftCoupon,
   isGiftCoupon,
   isMissingCostCoupon,
+  isOneTimeItem,
   monthlySavingsBreakdown,
   realizedSavings,
   savingsByMonth,
@@ -175,5 +176,57 @@ describe("monthlySavingsBreakdown company grouping", () => {
     expect(may.saved).toBe(40);
     expect(may.topCompanySaved).toBe(40);
     expect(may.topCompany).toBe("גוד פארם");
+  });
+});
+
+describe("one-time coupons: an item, not savings", () => {
+  const item = {
+    id: 51, company: "שופרסל", value: 150, cost: 0, used_value: 150,
+    date_added: "2026-04-01T10:00:00Z", is_one_time: true, status: "נוצל",
+  };
+  const purchase = {
+    id: 52, company: "שופרסל", value: 150, cost: 140, used_value: 150,
+    date_added: "2026-04-02T10:00:00Z", is_one_time: true, status: "נוצל",
+  };
+  const ordinary = {
+    id: 53, company: "רמי לוי", value: 100, cost: 80, used_value: 100,
+    date_added: "2026-04-03T10:00:00Z",
+  };
+  const used = (coupon_id: number, timestamp: string, used_amount: number) => ({
+    coupon_id, timestamp, used_amount, details: "שימוש", action: null,
+  });
+
+  it("a one-time coupon with no cost adds nothing to savings but shows in the item count", () => {
+    expect(isOneTimeItem(item)).toBe(true);
+    expect(realizedSavings(item)).toBe(0);
+    expect(totalRealizedSavings([item])).toBe(0);
+    expect(savingsByMonth([item], [], [])).toEqual({});
+
+    const april = monthlySavingsBreakdown([item], [], [])["2026-04"];
+    expect(april.saved).toBe(0);
+    expect(april.giftsUsed).toBe(0);
+    expect(april.oneTimeCount).toBe(1);
+  });
+
+  it("a one-time coupon with a real cost counts as money", () => {
+    expect(isOneTimeItem(purchase)).toBe(false);
+    expect(realizedSavings(purchase)).toBe(10);
+    expect(totalRealizedSavings([purchase])).toBe(10);
+
+    const usage = [used(52, "2026-04-09T10:00:00", 150)];
+    expect(savingsByMonth([purchase], usage, [])["2026-04"]).toBeCloseTo(10, 6);
+    const april = monthlySavingsBreakdown([purchase], usage, [])["2026-04"];
+    expect(april.saved).toBeCloseTo(10, 6);
+    // Still one item in the count: it is a one-time coupon, and the count carries no money.
+    expect(april.oneTimeCount).toBe(1);
+  });
+
+  it("an ordinary coupon is unaffected", () => {
+    expect(isOneTimeItem(ordinary)).toBe(false);
+    expect(realizedSavings(ordinary)).toBe(20);
+    const april = monthlySavingsBreakdown([ordinary], [used(53, "2026-04-10T10:00:00", 100)], [])["2026-04"];
+    expect(april.saved).toBe(20);
+    expect(april.oneTimeCount).toBe(0);
+    expect(april.usageCount).toBe(1);
   });
 });
