@@ -231,3 +231,26 @@ describe("wrappedYear and one-time coupons", () => {
     expect(data.discount).toBeCloseTo(1 - 140 / 150, 6);
   });
 });
+
+describe("wrappedYear one-time item count", () => {
+  const oneTime = (over: Partial<WrappedCoupon> & { id: number }): WrappedCoupon =>
+    coupon({ is_one_time: true, ...over });
+
+  it("counts a one-time coupon used this year as an item, with no money", () => {
+    const coupons = [oneTime({ id: 81, value: 150, cost: 0, used_value: 150, status: "נוצל" })];
+    const data = wrappedYear(coupons, [use(81, "2025-03-01T10:00:00Z", -150)], [], 2025);
+    expect(data.oneTimeCount).toBe(1);
+    expect(data.saved).toBe(0);
+  });
+
+  it("leaves a one-time coupon used in another year out of this year's count", () => {
+    const coupons = [oneTime({ id: 82, value: 150, cost: 0, used_value: 150, status: "נוצל" })];
+    const data = wrappedYear(coupons, [use(82, "2024-03-01T10:00:00Z", -150)], [], 2025);
+    expect(data.oneTimeCount).toBe(0);
+  });
+
+  it("leaves an unused one-time coupon out of the count", () => {
+    const coupons = [oneTime({ id: 83, value: 150, cost: 0, used_value: 0, status: "פעיל" })];
+    expect(wrappedYear(coupons, [], [], 2025).oneTimeCount).toBe(0);
+  });
+});
