@@ -199,12 +199,14 @@ async function claimBatch(supabase: any, userId: number): Promise<QueuedPushRow[
 
 /** How many things are waiting in the app, for the icon badge. */
 async function unreadCount(supabase: any, userId: number): Promise<number> {
+  // `not is true` rather than `eq false`: rows written before these flags were
+  // set carry null, and null is unread, not hidden.
   const { count, error } = await supabase
     .from('notifications')
     .select('id', { count: 'exact', head: true })
     .eq('user_id', userId)
-    .eq('hide_from_view', false)
-    .eq('viewed', false);
+    .not('hide_from_view', 'is', true)
+    .not('viewed', 'is', true);
   if (error) return 0;
   return Math.min(Number(count) || 0, 99);
 }
