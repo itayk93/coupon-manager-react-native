@@ -30,7 +30,7 @@ import {
   type DayBucket,
   type FeedItem,
 } from "@/lib/notificationGroups";
-import { dayLabel, daysUntilExpiry, remainingPhrase } from "@/lib/expiryDays";
+import { daysUntilExpiry, remainingPhrase } from "@/lib/expiryDays";
 import { AppText as Text } from '@/components/AppText';
 
 /**
