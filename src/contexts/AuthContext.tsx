@@ -15,6 +15,7 @@ import { clearOfflineCoupons } from "@/lib/offlineCoupons";
 import { clearPendingOps } from "@/lib/pendingOps";
 import { isNetworkFailure } from "@/lib/connection";
 import { clearCouponListState } from "@/lib/couponListState";
+import { removeDevicePushRegistration } from "@/lib/nativeNotifications";
 
 type AuthContextType = {
   session: LegacyUser | null;
@@ -185,6 +186,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch (error) {
       console.error("Activity log flush before sign-out failed:", error);
     }
+
+    // This device's push row belongs to the account that is leaving. Drop it
+    // while the token is still valid, so a device that changes hands can
+    // register for the next account instead of being refused as a takeover.
+    await removeDevicePushRegistration().catch(() => {});
 
     try {
       await supabase.auth.signOut({ scope: "local" });

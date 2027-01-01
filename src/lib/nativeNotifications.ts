@@ -229,6 +229,25 @@ async function registerGrantedDevice(): Promise<boolean> {
   }
 }
 
+/**
+ * Drops this device's push row for the account that is signing out, without
+ * touching the user's own on/off preference. Best effort: an offline sign-out
+ * must still work, and the row is useless to the account that just left.
+ * Must run while the old token is still valid, because the function identifies
+ * the caller by that token.
+ */
+export async function removeDevicePushRegistration(): Promise<void> {
+  if (!isNativePushSupported()) return;
+  try {
+    const expoToken = await fetchExpoToken();
+    if (!expoToken) return;
+    await invokePushFunction({ action: "unsubscribe-expo", expo_token: expoToken });
+    await AsyncStorage.removeItem(PUSH_REGISTERED_KEY);
+  } catch {
+    // Offline or signed out already: the next sign-in registers this device again.
+  }
+}
+
 export async function unsubscribeFromNativePush() {
   if (!isNativePushSupported()) return;
   // An explicit off survives token rotation and the launch-time re-sync below.

@@ -131,11 +131,20 @@ async function sendWebPush(
     }
   }
 
+  let removed = staleEndpoints.length;
   if (staleEndpoints.length > 0) {
-    await supabase.from('push_subscriptions').delete().in('endpoint', staleEndpoints);
+    const { error: deleteError } = await supabase
+      .from('push_subscriptions')
+      .delete()
+      .in('endpoint', staleEndpoints);
+    if (deleteError) {
+      // Count only what was actually removed, and say so: the next send retries.
+      removed = 0;
+      console.error('[push] could not remove stale endpoints:', deleteError.message);
+    }
   }
 
-  return { total: rows.length, sent, failed, removed: staleEndpoints.length };
+  return { total: rows.length, sent, failed, removed };
 }
 
 async function sendExpoPush(

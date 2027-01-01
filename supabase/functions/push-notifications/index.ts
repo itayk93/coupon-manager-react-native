@@ -5,6 +5,27 @@ import { requireUser } from '../_shared/auth.ts';
 import { isPushEndpoint } from '../_shared/publicUrl.ts';
 import { publicError } from '../_shared/publicError.ts';
 
+type ServiceClient = ReturnType<typeof createServiceClient>;
+
+/**
+ * True when this endpoint already belongs to a different account. Checked before
+ * an upsert, because the service client writes past RLS and the endpoint is the
+ * primary key: without it a caller could take over another driver's device.
+ */
+async function ownedByOther(
+  supabase: ServiceClient,
+  endpoint: string,
+  userId: number,
+): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('push_subscriptions')
+    .select('user_id')
+    .eq('endpoint', endpoint)
+    .maybeSingle();
+  if (error) throw new Error(`Subscribe ownership check failed: ${error.message}`);
+  return Boolean(data && Number(data.user_id) !== Number(userId));
+}
+
 type PushSubscriptionRow = {
   endpoint: string;
   subscription: Record<string, unknown> | null;
@@ -50,6 +71,20 @@ Deno.serve(async (req) => {
       // The server calls this address later, so it has to be a push service.
       if (!isPushEndpoint(endpoint)) return jsonResponse({ error: 'INVALID_ENDPOINT' }, 400);
 
+      // What is stored here is later handed to the push service as-is.
+      const keys = (subscription as { keys?: { p256dh?: unknown; auth?: unknown } } | null)?.keys;
+      if (typeof keys?.p256dh !== 'string' || typeof keys?.auth !== 'string') {
+        return jsonResponse({ error: 'INVALID_SUBSCRIPTION' }, 400);
+      }
+      if (JSON.stringify(subscription).length > 4096) {
+        return jsonResponse({ error: 'SUBSCRIPTION_TOO_LARGE' }, 413);
+      }
+
+      // The row is keyed by endpoint, and the service client bypasses RLS, so an
+      // upsert would silently move somebody else's device to this account.
+      const existing = await ownedByOther(supabase, endpoint, userId);
+      if (existing) return jsonResponse({ error: 'FORBIDDEN' }, 403);
+
       const { error } = await supabase.from('push_subscriptions').upsert({
         endpoint,
         subscription,
@@ -71,9 +106,16 @@ Deno.serve(async (req) => {
       if (!expoToken) {
         return jsonResponse({ error: 'Missing expo_token' }, 400);
       }
+      if (expoToken.length > 512) {
+        return jsonResponse({ error: 'INVALID_EXPO_TOKEN' }, 400);
+      }
+
+      const expoEndpoint = `expo:${expoToken}`;
+      const existing = await ownedByOther(supabase, expoEndpoint, userId);
+      if (existing) return jsonResponse({ error: 'FORBIDDEN' }, 403);
 
       const { error } = await supabase.from('push_subscriptions').upsert({
-        endpoint: `expo:${expoToken}`,
+        endpoint: expoEndpoint,
         subscription: null,
         kind: 'expo',
         expo_token: expoToken,
