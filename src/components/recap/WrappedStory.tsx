@@ -126,13 +126,23 @@ function useStoryScale(): number {
   return Math.max(0.85, Math.min(1.15, Math.min(width / 390, available / 680)));
 }
 
-/** Kuponi in the intro, sized to the screen: he is what fills the quiet band on a tall phone. */
+/** Kuponi in the intro, sized to the screen: he holds the middle of a tall phone. */
 function IntroMascot({ delay }: { delay: number }) {
   const k = useStoryScale();
   return (
     <In d={delay} style={s.introMascot}>
-      <Kuponi state="gift" size={Math.round(92 * k)} />
+      <Kuponi state="gift" size={Math.round(96 * k)} />
     </In>
+  );
+}
+
+/** The tickets sit as a floor above the hint, so the middle of the screen belongs to Kuponi. */
+function IntroTickets({ n }: { n: number }) {
+  const k = useStoryScale();
+  return (
+    <View style={{ height: Math.round(164 * k) }}>
+      <Tickets n={n} icons={[Banknote, Star, ShoppingCart, Gift]} flow />
+    </View>
   );
 }
 
@@ -283,9 +293,7 @@ function yearScenes(d: WrappedData): ShellScene[] {
                 <In d={0.4}><Text style={[s.sub, { color: "#fff" }]}>{`${d.couponsAdded} קופונים נכנסו לארנק השנה`}</Text></In>
               </View>
               <IntroMascot delay={0.7} />
-              <View style={s.introTickets}>
-                <Tickets n={d.couponsAdded} icons={[Banknote, Star, ShoppingCart, Gift]} flow />
-              </View>
+              <IntroTickets n={d.couponsAdded} />
               <In d={1}><Text style={[s.hint, { color: "#ffffffb0" }]}>הקש כדי להמשיך</Text></In>
             </View>
           ),
@@ -850,8 +858,7 @@ const s = StyleSheet.create({
   closeHit: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   ticketsFlow: { flex: 1, width: "100%" },
   intro: { flex: 1 },
-  introTickets: { flex: 1, justifyContent: "center", paddingTop: 6, paddingBottom: 4 },
-  introMascot: { alignItems: "center", marginTop: 14 },
+  introMascot: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 10 },
   hint: { fontFamily: fonts.bodyBold, fontSize: 12, textAlign: "center", writingDirection: "rtl", paddingBottom: 2 },
   cta: { position: "absolute", bottom: 28, alignSelf: "center", zIndex: 4 },
   ctaText: { fontFamily: fonts.displaySemi, fontSize: 15, borderWidth: 2, borderRadius: 99, paddingHorizontal: 18, paddingVertical: 8, overflow: "hidden" },
