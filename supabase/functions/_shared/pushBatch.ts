@@ -22,6 +22,14 @@ import type { NotificationIconKey } from './notificationIcons.ts';
 /** Default window a push waits for the rest of its batch. */
 export const DEFAULT_BATCH_WINDOW_MS = 8000;
 
+/** A delivery ledger the batch is responsible for settling when it goes out. */
+export type PushSettlement = {
+  table: 'coupon_alerts';
+  coupon_ids: number[];
+  window_days: number;
+  channel: string;
+};
+
 /** The row a sender hands to the queue. Text is plain; layout happens on send. */
 export type PushQueueItem = {
   userId: number;
@@ -31,6 +39,8 @@ export type PushQueueItem = {
   link?: string | null;
   tag?: string | null;
   iconKey?: NotificationIconKey | null;
+  /** Ledger rows that become 'sent' when this batch leaves, or are dropped if it does not. */
+  settle?: PushSettlement | null;
 };
 
 export type QueuedPushRow = {
@@ -41,6 +51,7 @@ export type QueuedPushRow = {
   link: string | null;
   tag: string | null;
   icon_key: string | null;
+  settle: PushSettlement | null;
 };
 
 export type GroupedPush = {
@@ -168,6 +179,7 @@ export async function queuePush(supabase: any, item: PushQueueItem): Promise<boo
     link: item.link || null,
     tag: item.tag || null,
     icon_key: item.iconKey || null,
+    settle: item.settle || null,
   });
   if (error) {
     console.error('[push-batch] queue insert failed:', error.message);
@@ -188,7 +200,7 @@ async function claimBatch(supabase: any, userId: number): Promise<QueuedPushRow[
     .update({ claimed_at: new Date().toISOString() })
     .eq('user_id', userId)
     .is('claimed_at', null)
-    .select('id, type, title, body, link, tag, icon_key');
+    .select('id, type, title, body, link, tag, icon_key, settle');
 
   if (error) {
     console.error('[push-batch] claim failed:', error.message);
@@ -211,9 +223,45 @@ async function unreadCount(supabase: any, userId: number): Promise<number> {
   return Math.min(Number(count) || 0, 99);
 }
 
+/**
+ * Settle the delivery ledgers this batch carried.
+ *
+ * Same two outcomes the sender used to apply itself: a batch that went out
+ * marks its claims 'sent'; one that did not drops them, so the next run of the
+ * job that owns them claims them again.
+ */
+async function settleLedgers(
+  supabase: any,
+  rows: QueuedPushRow[],
+  delivered: boolean,
+): Promise<void> {
+  const ledgers = rows
+    .map((row) => row.settle)
+    .filter((settle): settle is PushSettlement => Boolean(settle?.coupon_ids?.length));
+  for (const ledger of ledgers) {
+    if (ledger.table !== 'coupon_alerts') continue;
+    const query = delivered
+      ? supabase.from('coupon_alerts')
+          .update({ status: 'sent', sent_at: new Date().toISOString() })
+          .eq('status', 'pending')
+          .eq('window_days', ledger.window_days)
+          .eq('channel', ledger.channel)
+          .in('coupon_id', ledger.coupon_ids)
+      : supabase.from('coupon_alerts')
+          .delete()
+          .eq('status', 'pending')
+          .eq('window_days', ledger.window_days)
+          .eq('channel', ledger.channel)
+          .in('coupon_id', ledger.coupon_ids);
+    const { error } = await query;
+    if (error) console.error('[push-batch] ledger settle failed:', error.message);
+  }
+}
+
 async function settle(supabase: any, rows: QueuedPushRow[], delivered: boolean): Promise<void> {
   const ids = rows.map((row) => row.id);
   if (ids.length === 0) return;
+  await settleLedgers(supabase, rows, delivered);
   if (!delivered) {
     // Nothing went out. Hand the rows back rather than losing them, so the next
     // notification for this user carries them instead of starting a new batch.

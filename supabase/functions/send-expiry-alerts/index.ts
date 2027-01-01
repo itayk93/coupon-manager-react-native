@@ -21,7 +21,8 @@ import { isServiceRoleCall, requireAdminMfa } from '../_shared/auth.ts';
 import { mailFetch } from '../_shared/ssrf.ts';
 import { buildUnsubscribeUrl, buildUnsubscribeHeaders } from '../_shared/unsubscribe.ts';
 import { expiryEmailHtml } from '../_shared/emailTemplate.ts';
-import { createServiceClient, iconFields, sendPushToRows, type PushSubscriptionRow } from '../_shared/push.ts';
+import { createServiceClient, type PushSubscriptionRow } from '../_shared/push.ts';
+import { queuePush, schedulePushFlush } from '../_shared/pushBatch.ts';
 import { expiryIconKey } from '../_shared/notificationIcons.ts';
 import { couponsUrl } from '../_shared/appLinks.ts';
 import { wants, type DeliveryPrefs } from '../_shared/deliver.ts';
@@ -441,17 +442,30 @@ Deno.serve(async (req: Request) => {
           const copy = await phrase('expiry', summaryFacts(pushClaimed, days), {
             supabase, userId: user.id,
           });
-          const stats = await sendPushToRows(supabase, subs, {
+          // The banner is the batch, not this run: a reminder that goes out in
+          // the same minute as a summary should buzz once. The ledger rows
+          // travel with the queue row and are settled by the flush that sends
+          // it — 'sent' when the banner leaves, dropped when it does not, which
+          // is exactly what settle('push', …) did inline before.
+          const queued = await queuePush(supabase, {
+            userId: user.id,
+            type: 'expiry',
             title: copy.title,
             body: copy.body,
-            url: '/notifications',
+            link: copy.link || '/notifications',
             tag: `expiry-${days}-${user.id}`,
-            renotify: true,
-            ...iconFields(expiryIconKey(days)),
+            iconKey: expiryIconKey(days),
+            settle: {
+              table: 'coupon_alerts',
+              coupon_ids: pushClaimed.map((c) => c.id),
+              window_days: days,
+              channel: 'push',
+            },
           });
-          const ok = stats.sent > 0;
-          if (ok) pushCount += 1;
-          await settle('push', days, pushClaimed, ok);
+          if (queued) {
+            await schedulePushFlush(supabase, user.id, subs);
+            pushCount += 1;
+          }
         }
 
         const inAppClaimed = await claim('in_app', days, user.id, candidates.in_app);
