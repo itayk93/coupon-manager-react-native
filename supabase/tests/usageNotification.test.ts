@@ -34,6 +34,7 @@ vi.mock('../functions/_shared/push.ts', () => ({
         },
         gt: () => builder,
         is: () => builder,
+        not: () => builder,
         in: () => builder,
         eq: (field: string, value: unknown) => {
           stub.fields.push([table, field, value]);

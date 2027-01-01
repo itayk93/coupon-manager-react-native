@@ -23,6 +23,7 @@ import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { fonts, radii, shadows } from "@/lib/theme";
 import { formatIls } from "@/lib/formatIls";
 import { notify } from "@/lib/notify";
+import { rowStart } from "@/lib/rtl";
 import { legacyHebrew, mergeNotificationFeeds } from "@/lib/notificationFeed";
 import {
   dayBucket,
