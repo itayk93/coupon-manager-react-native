@@ -90,6 +90,27 @@ export function MonthlyRecapsScreen() {
         <KuponiLoading title="טוען היסטוריה" subtitle="אוסף את כל הסיכומים החודשיים" />
       ) : (
         <ScrollView contentContainerStyle={styles.content}>
+          {/* The year's Wrapped, the way the big apps put it up front */}
+          {showYearlyBanner && (
+            <Pressable
+              onPress={() => pushYearlyOpening(yearly)}
+              accessibilityRole="button"
+              accessibilityLabel={`צפה בסיכום השנתי של ${currentYear}`}
+              style={[styles.yearlyBanner, { backgroundColor: theme.primary }]}
+            >
+              <View style={styles.yearlyBannerTop}>
+                <Sparkles size={16} color="#fff" />
+                <Text style={styles.yearlyBannerKicker}>הסיכום השנתי שלך</Text>
+              </View>
+              <Text style={styles.yearlyBannerYear}>{currentYear}</Text>
+              <Text style={styles.yearlyBannerSub}>{formatIls(Math.round(yearly.totalSaved))} נחסכו השנה</Text>
+              <View style={styles.yearlyBannerPill}>
+                <ChevronLeft size={15} color={theme.primary} />
+                <Text style={[styles.yearlyBannerPillText, { color: theme.primary }]}>פתח את הסטורי</Text>
+              </View>
+            </Pressable>
+          )}
+
           {/* 12-month bar chart */}
           <View style={[styles.chartCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
             <Text style={[styles.sectionTitle, { color: theme.text }]}>12 החודשים האחרונים</Text>
@@ -125,28 +146,6 @@ export function MonthlyRecapsScreen() {
               ))}
             </View>
           </View>
-
-          {showYearlyBanner && (
-            <Pressable
-              onPress={() => pushYearlyOpening(yearly)}
-              accessibilityRole="button"
-              accessibilityLabel={`צפה בסיכום השנתי של ${currentYear}`}
-              style={[styles.yearlyBanner, { backgroundColor: theme.successBg, borderColor: theme.cardBorder }]}
-            >
-              <ChevronLeft size={16} color={theme.successText} />
-              <View style={styles.yearlyBannerText}>
-                <View style={styles.rowTitleWrap}>
-                  <Sparkles size={15} color={theme.successText} />
-                  <Text style={[styles.yearlyBannerTitle, { color: theme.successText }]}>
-                    הסיכום השנתי של {currentYear}
-                  </Text>
-                </View>
-                <Text style={[styles.yearlyBannerSub, { color: theme.successText }]}>
-                  {formatIls(Math.round(yearly.totalSaved))} נחסכו השנה · צפה בסטורי
-                </Text>
-              </View>
-            </Pressable>
-          )}
 
           {/* Month cards newest -> oldest */}
           <View style={styles.list}>
@@ -232,14 +231,14 @@ const styles = StyleSheet.create({
   deltaWrap: { flexDirection: "row-reverse", alignItems: "center", gap: 2 },
   deltaText: { fontFamily: fonts.body, fontSize: 12 },
   yearlyBanner: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    borderWidth: 1,
     borderRadius: radii.card,
-    padding: 16,
+    padding: 18,
+    gap: 6,
   },
-  yearlyBannerText: { flex: 1, alignItems: "flex-end", gap: 4 },
-  yearlyBannerTitle: { fontFamily: fonts.bodyBold, fontSize: 15, writingDirection: "rtl" },
-  yearlyBannerSub: { fontFamily: fonts.body, fontSize: 12, writingDirection: "rtl" },
+  yearlyBannerTop: { flexDirection: "row-reverse", alignItems: "center", gap: 6 },
+  yearlyBannerKicker: { fontFamily: fonts.bodyBold, fontSize: 13, color: "rgba(255,255,255,0.9)", writingDirection: "rtl" },
+  yearlyBannerYear: { fontFamily: fonts.display, fontSize: 42, lineHeight: 46, color: "#fff", textAlign: "right", letterSpacing: -1 },
+  yearlyBannerSub: { fontFamily: fonts.body, fontSize: 13, color: "rgba(255,255,255,0.9)", textAlign: "right", writingDirection: "rtl" },
+  yearlyBannerPill: { alignSelf: "flex-start", flexDirection: "row-reverse", alignItems: "center", gap: 4, backgroundColor: "#fff", borderRadius: 99, paddingHorizontal: 14, paddingVertical: 8, marginTop: 6 },
+  yearlyBannerPillText: { fontFamily: fonts.bodyBold, fontSize: 13, writingDirection: "rtl" },
 });

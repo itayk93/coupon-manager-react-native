@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { SafeAreaView } from "react-native-safe-area-context";
+import { initialWindowMetrics, SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { cancelAnimation, Easing, FadeInDown, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 import {
@@ -101,8 +101,24 @@ function TypeMascot({ state, size, delay }: { state: React.ComponentProps<typeof
   );
 }
 
+/**
+ * One scale for every scene, so the story fits a 360x780 iPhone 12 mini and a
+ * 440x956 Pro Max alike: big phones breathe, small phones still fit.
+ */
+function useStoryScale(): number {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const fallback = initialWindowMetrics?.insets;
+  const top = Math.max(insets.top, fallback?.top ?? 0, 20);
+  const bottom = Math.max(insets.bottom, fallback?.bottom ?? 0, 16);
+  const available = height - top - bottom - 88;
+  return Math.max(0.85, Math.min(1.15, Math.min(width / 390, available / 680)));
+}
+
 function Head({ children, color, size = 50 }: { children: React.ReactNode; color: string; size?: number }) {
-  return <Text style={[s.head, { color, fontSize: size, lineHeight: size * 1.05 }]}>{children}</Text>;
+  const k = useStoryScale();
+  const px = Math.round(size * k);
+  return <Text style={[s.head, { color, fontSize: px, lineHeight: Math.round(px * 1.12) }]}>{children}</Text>;
 }
 
 function Note({ children, color }: { children: string; color: string }) {
@@ -147,13 +163,19 @@ function Ticket({ w, h, color, delay, rot, faded, still, Icon }: { w: number; h:
 }
 
 /** Tickets raining into the lower part of a scene, one per coupon; `off` of them dimmed. Capped for performance. */
-function Tickets({ n, size = "md", colors = TICKET_COLORS, off, icons, heightPct = 38 }: { n: number; size?: "md" | "sm" | "xs"; colors?: string[]; off?: number; icons?: LucideIcon[]; heightPct?: number }) {
-  const count = Math.min(Math.max(n, 0), 110);
+function Tickets({ n, size = "md", colors = TICKET_COLORS, off, icons, heightPct = 38, flow = false }: { n: number; size?: "md" | "sm" | "xs"; colors?: string[]; off?: number; icons?: LucideIcon[]; heightPct?: number; flow?: boolean }) {
+  const k = useStoryScale();
+  // A decorative grid, not the real count: cap it so rows stay complete on a small phone.
+  const cap = Math.max(12, Math.round(36 * k));
+  const count = Math.min(Math.max(n, 0), cap);
   const sz = TICKET_SIZE[size];
   const still = useReduceMotion();
   const limit = off === undefined ? count : Math.round((off / Math.max(n, 1)) * count);
+  const boxStyle = flow
+    ? s.ticketsFlow
+    : { position: "absolute" as const, left: 0, right: 0, bottom: 0, height: `${heightPct}%` as `${number}%` };
   return (
-    <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: `${heightPct}%`, flexDirection: "row", flexWrap: "wrap", alignContent: "flex-end", justifyContent: "center", gap: sz.gap, overflow: "hidden", paddingHorizontal: 12 }}>
+    <View pointerEvents="none" style={[boxStyle, { flexDirection: "row", flexWrap: "wrap", alignContent: flow ? "center" : "flex-end", justifyContent: "center", gap: sz.gap, overflow: "hidden", paddingHorizontal: 12 }]}>
       {Array.from({ length: count }, (_, i) => (
         <Ticket
           key={i}
@@ -232,11 +254,15 @@ function yearScenes(d: WrappedData): ShellScene[] {
         out.push({
           id, bg: C.blue, fg: "#fff", ms: 5200, label: "פוני קופוני",
           render: () => (
-            <>
-              <In><Head color="#fff" size={54}>{`${d.year} שלך,\nמסוכמת`}</Head></In>
-              <In d={0.4}><Text style={[s.sub, { color: "#fff" }]}>{`${d.couponsAdded} קופונים נכנסו לארנק השנה`}</Text></In>
-              <Tickets n={d.couponsAdded} icons={[Banknote, Star, ShoppingCart, Gift]} heightPct={46} />
-            </>
+            <View style={s.intro}>
+              <View>
+                <In><Head color="#fff" size={48}>{`${d.year} שלך,\nמסוכמת`}</Head></In>
+                <In d={0.4}><Text style={[s.sub, { color: "#fff" }]}>{`${d.couponsAdded} קופונים נכנסו לארנק השנה`}</Text></In>
+              </View>
+              <View style={s.introTickets}>
+                <Tickets n={d.couponsAdded} icons={[Banknote, Star, ShoppingCart, Gift]} flow />
+              </View>
+            </View>
           ),
         });
         break;
@@ -686,6 +712,11 @@ function Shell({ scenes, onClose, onDone, cta }: { scenes: ShellScene[]; onClose
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const reduceMotion = useReduceMotion();
+  const insets = useSafeAreaInsets();
+  const launchInsets = initialWindowMetrics?.insets;
+  // Inside a Modal the safe-area provider can report zeros; the launch metrics are the device's real insets.
+  const topInset = Math.max(insets.top, launchInsets?.top ?? 0, 20);
+  const bottomInset = Math.max(insets.bottom, launchInsets?.bottom ?? 0, 16);
   const total = scenes.length;
   const scene = scenes[Math.min(i, total - 1)];
   const done = useRef(false);
@@ -733,7 +764,7 @@ function Shell({ scenes, onClose, onDone, cta }: { scenes: ShellScene[]; onClose
 
   return (
     <View style={[s.stage, { backgroundColor: scene.bg }]}>
-      <SafeAreaView style={s.safe} edges={["top", "bottom"]}>
+      <View style={[s.safe, { paddingTop: topInset, paddingBottom: bottomInset }]}>
         <View style={s.progress}>
           {scenes.map((x, n) => (
             <SegProgress
@@ -749,8 +780,8 @@ function Shell({ scenes, onClose, onDone, cta }: { scenes: ShellScene[]; onClose
         </View>
         <View style={s.topRow}>
           <Text style={[s.topLabel, { color: scene.fg }]}>{scene.label ?? ""}</Text>
-          <Pressable onPress={onClose} hitSlop={14} accessibilityRole="button" accessibilityLabel="סגירה">
-            <X size={22} color={scene.fg} />
+          <Pressable onPress={onClose} hitSlop={12} style={s.closeHit} accessibilityRole="button" accessibilityLabel="סגירה">
+            <X size={24} color={scene.fg} />
           </Pressable>
         </View>
         <View style={s.scene} key={`${i}-${reduceMotion ? "r" : "m"}`}>
@@ -766,7 +797,7 @@ function Shell({ scenes, onClose, onDone, cta }: { scenes: ShellScene[]; onClose
           <View style={{ flex: 1 }} pointerEvents="none" />
           <Pressable style={s.tap} onPress={() => go(i - 1)} onLongPress={() => setPaused(true)} onPressOut={() => setPaused(false)} accessibilityLabel="הקודם" />
         </View>
-      </SafeAreaView>
+      </View>
     </View>
   );
 }
@@ -774,7 +805,8 @@ function Shell({ scenes, onClose, onDone, cta }: { scenes: ShellScene[]; onClose
 export function WrappedYearStory({ data, onClose, onDone }: { data: WrappedData; onClose: () => void; onDone?: () => void }) {
   const scenes = useMemo(() => yearScenes(data), [data]);
   if (scenes.length === 0) return null;
-  return <Shell scenes={scenes} onClose={onClose} onDone={onDone} />;
+  // An obvious way out at the end, not only the X at the top.
+  return <Shell scenes={scenes} onClose={onClose} onDone={onDone} cta={{ label: "סיום", onPress: onClose }} />;
 }
 
 export function WrappedMonthStory({ recap, onClose, onDone, onShowAtRisk }: { recap: MonthlyRecap; onClose: () => void; onDone?: () => void; onShowAtRisk?: () => void }) {
@@ -791,7 +823,11 @@ const s = StyleSheet.create({
   topRow: { flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 22, paddingTop: 12, zIndex: 5 },
   topLabel: { fontFamily: fonts.bodyBold, fontSize: 13, opacity: 0.75 },
   scene: { flex: 1, paddingHorizontal: 26, paddingTop: 28, paddingBottom: 24, gap: 18 },
-  taps: { ...StyleSheet.absoluteFill, top: 110, bottom: 84, flexDirection: "row" },
+  taps: { ...StyleSheet.absoluteFill, top: 110, bottom: 84, flexDirection: "row", zIndex: 1 },
+  closeHit: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  ticketsFlow: { flex: 1, width: "100%" },
+  intro: { flex: 1 },
+  introTickets: { flex: 1, justifyContent: "center", paddingTop: 14, paddingBottom: 4 },
   cta: { position: "absolute", bottom: 28, alignSelf: "center", zIndex: 4 },
   ctaText: { fontFamily: fonts.displaySemi, fontSize: 15, borderWidth: 2, borderRadius: 99, paddingHorizontal: 18, paddingVertical: 8, overflow: "hidden" },
   tap: { width: "40%", height: "100%" },
