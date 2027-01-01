@@ -1,6 +1,6 @@
-import React, { useEffect, useRef } from "react";
-import { Animated, Easing, StyleSheet, View } from "react-native";
-import { BellRing } from "lucide-react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Animated, Easing, Pressable, StyleSheet, View } from "react-native";
+import { ChevronDown, ChevronUp } from "lucide-react-native";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts, radii, shadows } from "@/lib/theme";
 import { rowStart } from "@/lib/rtl";
@@ -13,25 +13,30 @@ import { AppText as Text } from "@/components/AppText";
  * The arrival.
  *
  * When several notifications go out together the phone buzzes once, and this is
- * what that one buzz opens: every unread row inside a single card, so the screen
+ * what that one buzz opens: the unread rows inside a single card, so the screen
  * reads as one thing that arrived rather than a list that happens to be long
- * today. History sits below it on the plain background, quieter.
+ * today.
  *
- * Motion is one movement — the card fades in and rises 12px over 240ms, rows
- * following 40ms apart — and it never plays for someone who asked for less.
+ * A batch of one gets no header at all — a wrapper with a title, a subtitle and
+ * a mascot around a single sentence is ceremony for nothing. A batch past four
+ * opens in place rather than pointing at rows further down.
+ *
+ * Motion is one movement — the card fades in and rises 12px over 240ms — and it
+ * never plays for someone who asked for less.
  */
 type Props = {
   items: FeedItem[];
   reduceMotion: boolean;
   onPressItem: (item: FeedItem) => void;
-  onDeleteItem?: (item: FeedItem) => void;
   now?: Date;
 };
 
-export function ArrivalCard({ items, reduceMotion, onPressItem, onDeleteItem, now }: Props) {
+export function ArrivalCard({ items, reduceMotion, onPressItem, now }: Props) {
   const { theme } = useAppTheme();
-  const { shown, rest } = splitArrival(items);
+  const [expanded, setExpanded] = useState(false);
   const copy = arrivalCopy(items.length);
+  const { shown, rest } = expanded ? { shown: items, rest: 0 } : splitArrival(items);
+  const single = items.length === 1;
 
   const enter = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
 
@@ -61,35 +66,50 @@ export function ArrivalCard({ items, reduceMotion, onPressItem, onDeleteItem, no
         style,
       ]}
     >
-      <View style={styles.header}>
-        <View style={[styles.headerIcon, { backgroundColor: theme.primaryTint }]}>
-          <BellRing size={20} color={theme.primary} strokeWidth={1.75} />
+      {single ? null : (
+        <View style={styles.header}>
+          <View style={styles.headerText}>
+            <Text style={[styles.title, { color: theme.text }]}>{copy.title}</Text>
+            <Text style={[styles.subtitle, { color: theme.textMuted }]}>{copy.subtitle}</Text>
+          </View>
+          <Kuponi state="nod" size={40} reduceMotion={reduceMotion} />
         </View>
-        <View style={styles.headerText}>
-          <Text style={[styles.title, { color: theme.text }]}>{copy.title}</Text>
-          <Text style={[styles.subtitle, { color: theme.textMuted }]}>{copy.subtitle}</Text>
-        </View>
-        <Kuponi state="nod" size={44} reduceMotion={reduceMotion} />
-      </View>
+      )}
 
-      <View style={styles.rows}>
+      <View>
         {shown.map((item, index) => (
           <NotificationRow
             key={item.id}
             item={item}
             unread
+            showDot={false}
             last={index === shown.length - 1 && rest === 0}
             onPress={() => onPressItem(item)}
-            onDelete={onDeleteItem ? () => onDeleteItem(item) : undefined}
             now={now}
           />
         ))}
       </View>
 
       {rest > 0 ? (
-        <View style={[styles.more, { borderTopColor: theme.divider }]}>
-          <Text style={[styles.moreText, { color: theme.textSubtle }]}>ועוד {rest} בהמשך הרשימה</Text>
-        </View>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setExpanded(true)}
+          style={[styles.more, { borderTopColor: theme.divider }]}
+        >
+          <Text style={[styles.moreText, { color: theme.primary }]}>הצג עוד {rest} עדכונים</Text>
+          <ChevronDown size={16} color={theme.primary} />
+        </Pressable>
+      ) : null}
+
+      {expanded && items.length > splitArrival(items).shown.length ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setExpanded(false)}
+          style={[styles.more, { borderTopColor: theme.divider }]}
+        >
+          <Text style={[styles.moreText, { color: theme.textSubtle }]}>הצג פחות</Text>
+          <ChevronUp size={16} color={theme.textSubtle} />
+        </Pressable>
       ) : null}
     </Animated.View>
   );
@@ -111,13 +131,6 @@ const styles = StyleSheet.create({
     paddingTop: 14,
     paddingBottom: 12,
   },
-  headerIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: radii.md,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   headerText: {
     flex: 1,
     minWidth: 0,
@@ -134,18 +147,18 @@ const styles = StyleSheet.create({
     marginTop: 2,
     textAlign: "right",
   },
-  rows: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: "transparent",
-  },
   more: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    paddingVertical: 10,
+    paddingVertical: 11,
     paddingHorizontal: 14,
-    alignItems: "flex-end",
+    flexDirection: rowStart,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
   },
   moreText: {
     fontFamily: fonts.bodyMedium,
-    fontSize: 12.5,
+    fontSize: 13,
+    fontWeight: "600",
   },
 });

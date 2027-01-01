@@ -4,7 +4,7 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-nat
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Swipeable } from "react-native-gesture-handler";
 import { useRouter } from "expo-router";
-import { Bell, CheckCheck, Trash2 } from "lucide-react-native";
+import { Bell, CheckCheck, ChevronLeft, Clock, Trash2 } from "lucide-react-native";
 import { Header } from "@/components/ui/Header";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { KuponiFloating } from "@/components/ui/Kuponi";
@@ -102,13 +102,17 @@ export function NotificationsScreen() {
     .sort((a, b) => Date.parse(b.timestamp || "") - Date.parse(a.timestamp || ""));
   const arrivalIds = new Set(arrival.map((n) => n.id));
 
-  const warnings = notifications.filter((n) => n.type === "warning");
-  const warningIds = new Set(warnings.map((n) => n.id));
+  // A coupon that dies in the next three days is money about to be lost, which
+  // outranks everything else on this screen — it gets its own strip above the
+  // arrival. The rest of the warnings are worth a look, not an alarm.
+  const urgentWarnings = notifications.filter((n) => n.type === "warning" && n.urgent);
+  const warnings = notifications.filter((n) => n.type === "warning" && !n.urgent);
+  const warningIds = new Set([...urgentWarnings, ...warnings].map((n) => n.id));
   const history = notifications.filter((n) => !arrivalIds.has(n.id) && !warningIds.has(n.id));
 
   const blocks: Block[] = [];
   if (arrival.length > 0) blocks.push({ key: "arrival", kind: "arrival", items: arrival });
-  if (warnings.length > 0) blocks.push({ key: "warnings", kind: "section", label: "שווה לבדוק", items: warnings });
+  if (warnings.length > 0) blocks.push({ key: "warnings", kind: "section", label: "כדאי לממש", items: warnings });
   for (const bucket of HISTORY_ORDER) {
     const items = history.filter((item) => dayBucket(item.timestamp) === bucket);
     if (items.length > 0) {
@@ -148,7 +152,6 @@ export function NotificationsScreen() {
         unread={unread}
         last={last}
         onPress={() => openItem(item, unread)}
-        onDelete={item.persistedId ? () => hideItem(item) : undefined}
       />
     );
 
@@ -184,7 +187,6 @@ export function NotificationsScreen() {
           items={block.items}
           reduceMotion={reduceMotion}
           onPressItem={(item) => openItem(item, true)}
-          onDeleteItem={hideItem}
         />
       );
     }
@@ -206,7 +208,7 @@ export function NotificationsScreen() {
     <SafeAreaView edges={[]} style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <Header
         title="עדכונים"
-        subtitle={arrival.length > 0 ? `${arrival.length} חדשים` : undefined}
+        subtitle={arrival.length > 0 ? `${arrival.length} שלא נקראו` : undefined}
         showBack
         onBack={() => router.back()}
         rightAction={
@@ -244,11 +246,31 @@ export function NotificationsScreen() {
             tintColor={theme.primary}
           />
         }
+        ListHeaderComponent={
+          urgentWarnings.length > 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => openItem(urgentWarnings[0], false)}
+              style={[styles.urgentStrip, { backgroundColor: theme.warningBg }]}
+            >
+              <Clock size={16} color={theme.warningText} />
+              <View style={styles.urgentText}>
+                <Text numberOfLines={1} style={[styles.urgentTitle, { color: theme.warningText }]}>
+                  {urgentWarnings[0].title}
+                </Text>
+                <Text numberOfLines={1} style={[styles.urgentBody, { color: theme.warningText }]}>
+                  {urgentWarnings[0].message}
+                </Text>
+              </View>
+              <ChevronLeft size={16} color={theme.warningText} />
+            </Pressable>
+          ) : null
+        }
         ListEmptyComponent={
           <EmptyState
             icon={<Bell size={32} color={theme.primary} />}
-            title="עוד שקט כאן"
-            subtitle="כששובר יתקרב לתפוגה או שיהיה סיפור חדש בארנק, זה יופיע כאן."
+            title="הכול מעודכן"
+            subtitle="כששובר יתקרב לתפוגה או שהארנק יתעדכן, נדאג להקפיץ לך את זה כאן."
           />
         }
       />
@@ -284,6 +306,33 @@ const styles = StyleSheet.create({
     textAlign: "right",
     marginBottom: 8,
     marginTop: 2,
+  },
+  urgentStrip: {
+    flexDirection: rowStart,
+    alignItems: "center",
+    gap: 10,
+    borderRadius: radii.cardLg,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    marginBottom: 14,
+  },
+  urgentText: {
+    flex: 1,
+    minWidth: 0,
+    alignItems: "flex-end",
+  },
+  urgentTitle: {
+    fontFamily: fonts.bodyBold,
+    fontSize: 14,
+    fontWeight: "700",
+    textAlign: "right",
+  },
+  urgentBody: {
+    fontFamily: fonts.body,
+    fontSize: 12.5,
+    marginTop: 1,
+    textAlign: "right",
+    fontVariant: ["tabular-nums"],
   },
   swipeAction: {
     width: 72,

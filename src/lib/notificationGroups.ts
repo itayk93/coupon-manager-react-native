@@ -62,7 +62,7 @@ const BUCKET_LABELS: Record<DayBucket, string> = {
   today: "היום",
   yesterday: "אתמול",
   week: "השבוע",
-  earlier: "קודם",
+  earlier: "כבר קראת",
 };
 
 export function dayBucketLabel(bucket: DayBucket): string {

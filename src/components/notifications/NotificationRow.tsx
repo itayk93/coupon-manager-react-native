@@ -12,7 +12,6 @@ import {
   Receipt,
   RefreshCw,
   Sparkles,
-  Trash2,
   WalletCards,
 } from "lucide-react-native";
 import { useAppTheme } from "@/contexts/ThemeContext";
@@ -24,10 +23,14 @@ import { AppText as Text } from "@/components/AppText";
 /**
  * One line in the notification center.
  *
- * The icon tile is the fastest way to tell kinds apart at a glance, so each
- * kind owns a glyph and a tint — and the tints mean something: amber is money
- * about to be lost, green is money kept, blue is something that just happened
- * to the wallet, and gamification stays gold so it never looks like a deadline.
+ * The icon tile is the fastest way to tell kinds apart, so each kind owns a
+ * glyph. Tint is reserved for the two things that carry money — amber for a
+ * coupon about to expire, green for money kept — and everything else stays
+ * neutral, so those two actually stand out when they appear.
+ *
+ * Deleting is a swipe, not a button. A trash icon on every row gives a
+ * destructive, rarely used action the leading edge of the screen, which in an
+ * RTL layout is exactly where the eye lands first.
  */
 type KindVisual = {
   Icon: typeof Bell;
@@ -41,17 +44,16 @@ export function kindVisual(kind: string | null | undefined, theme: ReturnType<ty
     case "expired_unused":
     case "streak_at_risk":
       return { Icon: Clock, tint: theme.warningBg, color: theme.warningText };
-    case "monthly_summary":
-    case "multipass_summary":
-      return { Icon: BarChart3, tint: theme.primaryTint, color: theme.primary };
     case "idle_money":
-      return { Icon: WalletCards, tint: theme.successBg, color: theme.successText };
-    case "share_received":
-      return { Icon: Gift, tint: theme.primaryTint, color: theme.primary };
     case "coupon_finished":
       return { Icon: CheckCircle2, tint: theme.successBg, color: theme.successText };
+    case "share_received":
+      return { Icon: Gift, tint: theme.primaryTint, color: theme.primary };
+    case "monthly_summary":
+    case "multipass_summary":
+      return { Icon: BarChart3, tint: theme.neutralBg, color: theme.neutralText };
     case "purchase_recorded":
-      return { Icon: Receipt, tint: theme.primaryTint, color: theme.primary };
+      return { Icon: Receipt, tint: theme.neutralBg, color: theme.neutralText };
     case "coupon_milestone":
     case "badge_unlocked":
     case "level_up":
@@ -61,15 +63,15 @@ export function kindVisual(kind: string | null | undefined, theme: ReturnType<ty
     case "challenge_received":
     case "challenge_accepted":
     case "challenge_completed":
-      return { Icon: Handshake, tint: theme.primaryTint, color: theme.primary };
+      return { Icon: Handshake, tint: theme.neutralBg, color: theme.neutralText };
     case "quest_completed":
-      return { Icon: Sparkles, tint: theme.warningBg, color: theme.warningText };
+      return { Icon: Sparkles, tint: theme.neutralBg, color: theme.neutralText };
     case "balance_updated":
     case "usage_recorded":
     case "unrecorded_usage":
     case "usage_detected":
     case "weekly_pick":
-      return { Icon: RefreshCw, tint: theme.primaryTint, color: theme.primary };
+      return { Icon: RefreshCw, tint: theme.neutralBg, color: theme.neutralText };
     default:
       return { Icon: Bell, tint: theme.neutralBg, color: theme.neutralText };
   }
@@ -80,12 +82,16 @@ type Props = {
   unread: boolean;
   /** Hide the hairline on the last row of a card. */
   last?: boolean;
+  /**
+   * The unread dot. Off inside the arrival card: the whole card is unread, and
+   * a dot on every row inside it is a third way of saying the same thing.
+   */
+  showDot?: boolean;
   onPress: () => void;
-  onDelete?: () => void;
   now?: Date;
 };
 
-export function NotificationRow({ item, unread, last, onPress, onDelete, now }: Props) {
+export function NotificationRow({ item, unread, last, showDot = true, onPress, now }: Props) {
   const { theme } = useAppTheme();
   const { Icon, tint, color } = kindVisual(item.kind, theme);
   const when = relativeTime(item.timestamp, now);
@@ -105,12 +111,12 @@ export function NotificationRow({ item, unread, last, onPress, onDelete, now }: 
       ]}
     >
       <View style={[styles.iconTile, { backgroundColor: tint }]}>
-        <Icon size={20} color={color} strokeWidth={1.75} />
+        <Icon size={18} color={color} strokeWidth={1.75} />
       </View>
 
       <View style={styles.contentCol}>
         <View style={styles.titleLine}>
-          {unread ? <View style={[styles.dot, { backgroundColor: theme.primary }]} /> : null}
+          {unread && showDot ? <View style={[styles.dot, { backgroundColor: theme.primary }]} /> : null}
           <Text
             numberOfLines={1}
             style={[
@@ -126,21 +132,6 @@ export function NotificationRow({ item, unread, last, onPress, onDelete, now }: 
           {item.message}
         </Text>
       </View>
-
-      {onDelete ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`הסרת ההתראה: ${item.title}`}
-          hitSlop={8}
-          onPress={(event) => {
-            event.stopPropagation();
-            onDelete();
-          }}
-          style={styles.removeButton}
-        >
-          <Trash2 size={16} color={theme.textSubtle} />
-        </Pressable>
-      ) : null}
     </Pressable>
   );
 }
@@ -154,8 +145,8 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   iconTile: {
-    width: 40,
-    height: 40,
+    width: 36,
+    height: 36,
     borderRadius: radii.md,
     alignItems: "center",
     justifyContent: "center",
@@ -186,6 +177,8 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body,
     fontSize: 12,
     marginStart: "auto",
+    // Counts and times line up in a column instead of shifting per digit.
+    fontVariant: ["tabular-nums"],
   },
   message: {
     fontFamily: fonts.body,
@@ -193,12 +186,6 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     textAlign: "right",
     marginTop: 3,
-  },
-  removeButton: {
-    width: 32,
-    height: 32,
-    alignItems: "center",
-    justifyContent: "center",
-    alignSelf: "center",
+    fontVariant: ["tabular-nums"],
   },
 });

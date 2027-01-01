@@ -57,7 +57,7 @@ describe("dayBucket", () => {
     expect(dayBucketLabel("today")).toBe("היום");
     expect(dayBucketLabel("yesterday")).toBe("אתמול");
     expect(dayBucketLabel("week")).toBe("השבוע");
-    expect(dayBucketLabel("earlier")).toBe("קודם");
+    expect(dayBucketLabel("earlier")).toBe("כבר קראת");
   });
 });
 
