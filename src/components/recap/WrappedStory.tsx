@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { initialWindowMetrics, SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { Platform, Pressable, StatusBar, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { initialWindowMetrics, useSafeAreaInsets } from "react-native-safe-area-context";
+import { storyInsets, type StoryInsets } from "@/lib/storyInsets";
 import Animated, { cancelAnimation, Easing, FadeInDown, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 import {
@@ -105,14 +106,34 @@ function TypeMascot({ state, size, delay }: { state: React.ComponentProps<typeof
  * One scale for every scene, so the story fits a 360x780 iPhone 12 mini and a
  * 440x956 Pro Max alike: big phones breathe, small phones still fit.
  */
+function useStoryInsets(): StoryInsets {
+  const insets = useSafeAreaInsets();
+  const launch = initialWindowMetrics?.insets;
+  return storyInsets({
+    liveTop: insets.top,
+    liveBottom: insets.bottom,
+    launchTop: launch?.top,
+    launchBottom: launch?.bottom,
+    platform: Platform.OS,
+    statusBarHeight: StatusBar.currentHeight ?? null,
+  });
+}
+
 function useStoryScale(): number {
   const { width, height } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  const fallback = initialWindowMetrics?.insets;
-  const top = Math.max(insets.top, fallback?.top ?? 0, 20);
-  const bottom = Math.max(insets.bottom, fallback?.bottom ?? 0, 16);
-  const available = height - top - bottom - 88;
+  const insets = useStoryInsets();
+  const available = height - insets.top - insets.bottom - 88;
   return Math.max(0.85, Math.min(1.15, Math.min(width / 390, available / 680)));
+}
+
+/** Kuponi in the intro, sized to the screen: he is what fills the quiet band on a tall phone. */
+function IntroMascot({ delay }: { delay: number }) {
+  const k = useStoryScale();
+  return (
+    <In d={delay} style={s.introMascot}>
+      <Kuponi state="gift" size={Math.round(92 * k)} />
+    </In>
+  );
 }
 
 function Head({ children, color, size = 50 }: { children: React.ReactNode; color: string; size?: number }) {
@@ -168,7 +189,9 @@ function Tickets({ n, size = "md", colors = TICKET_COLORS, off, icons, heightPct
   // A decorative grid, not the real count: cap it so rows stay complete on a small phone.
   const cap = Math.max(12, Math.round(36 * k));
   const count = Math.min(Math.max(n, 0), cap);
-  const sz = TICKET_SIZE[size];
+  const base = TICKET_SIZE[size];
+  // Bigger tickets on a big phone: the same grid fills the same share of the screen.
+  const sz = { w: Math.round(base.w * k), h: Math.round(base.h * k), gap: Math.max(2, Math.round(base.gap * k)) };
   const still = useReduceMotion();
   const limit = off === undefined ? count : Math.round((off / Math.max(n, 1)) * count);
   const boxStyle = flow
@@ -259,6 +282,7 @@ function yearScenes(d: WrappedData): ShellScene[] {
                 <In><Head color="#fff" size={48}>{`${d.year} שלך,\nמסוכמת`}</Head></In>
                 <In d={0.4}><Text style={[s.sub, { color: "#fff" }]}>{`${d.couponsAdded} קופונים נכנסו לארנק השנה`}</Text></In>
               </View>
+              <IntroMascot delay={0.7} />
               <View style={s.introTickets}>
                 <Tickets n={d.couponsAdded} icons={[Banknote, Star, ShoppingCart, Gift]} flow />
               </View>
@@ -713,11 +737,9 @@ function Shell({ scenes, onClose, onDone, cta }: { scenes: ShellScene[]; onClose
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const reduceMotion = useReduceMotion();
-  const insets = useSafeAreaInsets();
-  const launchInsets = initialWindowMetrics?.insets;
-  // Inside a Modal the safe-area provider can report zeros; the launch metrics are the device's real insets.
-  const topInset = Math.max(insets.top, launchInsets?.top ?? 0, 20);
-  const bottomInset = Math.max(insets.bottom, launchInsets?.bottom ?? 0, 16);
+  // Per device, never one constant: the Dynamic Island, a notch and an Android
+  // punch-hole each need their own top.
+  const { top: topInset, bottom: bottomInset } = useStoryInsets();
   const total = scenes.length;
   const scene = scenes[Math.min(i, total - 1)];
   const done = useRef(false);
@@ -828,7 +850,8 @@ const s = StyleSheet.create({
   closeHit: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   ticketsFlow: { flex: 1, width: "100%" },
   intro: { flex: 1 },
-  introTickets: { flex: 1, justifyContent: "center", paddingTop: 14, paddingBottom: 4 },
+  introTickets: { flex: 1, justifyContent: "center", paddingTop: 6, paddingBottom: 4 },
+  introMascot: { alignItems: "center", marginTop: 14 },
   hint: { fontFamily: fonts.bodyBold, fontSize: 12, textAlign: "center", writingDirection: "rtl", paddingBottom: 2 },
   cta: { position: "absolute", bottom: 28, alignSelf: "center", zIndex: 4 },
   ctaText: { fontFamily: fonts.displaySemi, fontSize: 15, borderWidth: 2, borderRadius: 99, paddingHorizontal: 18, paddingVertical: 8, overflow: "hidden" },
