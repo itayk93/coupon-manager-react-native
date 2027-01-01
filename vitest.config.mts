@@ -16,7 +16,7 @@ export default defineConfig({
     alias: { "@": srcDir },
   },
   test: {
-    include: ["src/lib/**/*.test.ts", "supabase/tests/usageNotification.test.ts"],
+    include: ["src/lib/**/*.test.ts", "supabase/tests/usageNotification.test.ts", "supabase/tests/shareTokens.test.ts"],
     exclude: ["node_modules/**"],
     environment: "node",
   },

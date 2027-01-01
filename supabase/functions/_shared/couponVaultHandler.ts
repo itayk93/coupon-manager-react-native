@@ -6,6 +6,7 @@ import { isWebLink } from './untrusted.ts';
 import { takeLimit } from './requestLimit.ts';
 import { corsHeadersFor, jsonResponseFor } from './cors.ts';
 import { decryptCouponValue, encryptCouponValue } from './encryption.ts';
+import { withoutShareTokens } from './shareTokens.ts';
 import { afterResponse, sendSilentWalletSyncPush } from './expoPush.ts';
 
 const SENSITIVE = ['code', 'description', 'buyme_coupon_url', 'strauss_coupon_url', 'xgiftcard_coupon_url', 'xtra_coupon_url', 'cvv', 'card_exp'] as const;
@@ -514,7 +515,7 @@ export async function handleCouponVault(req: Request, readActor?: Awaited<Return
         if (coupon && share.status === 'pending') coupon.code = null;
         return { ...share, coupon };
       }));
-      return jsonResponseFor(req, { data: hydrated });
+      return jsonResponseFor(req, { data: withoutShareTokens(hydrated, Boolean(readActor)) });
     }
     if (body.action === 'my_shares') {
       const { data, error } = await db.from('coupon_shares').select('*, coupon:coupon_id(id,user_id,company,description,value,used_value,expiration), shared_with:shared_with_user_id(email,first_name,last_name)').eq('shared_by_user_id', user.id).neq('status', 'revoked').order('created_at', { ascending: false });
@@ -527,7 +528,7 @@ export async function handleCouponVault(req: Request, readActor?: Awaited<Return
         if (holder !== user.id) return { ...share, coupon: { id: coupon.id, company: coupon.company } };
         return { ...share, coupon: await decryptCoupon(coupon) };
       }));
-      return jsonResponseFor(req, { data: hydrated });
+      return jsonResponseFor(req, { data: withoutShareTokens(hydrated, Boolean(readActor)) });
     }
     if (body.action === 'create_share') {
       const couponId = assertId(body.couponId);
