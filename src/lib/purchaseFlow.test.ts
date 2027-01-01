@@ -6,7 +6,7 @@ describe('explicit purchase boundary',()=>{
  expect(s.indexOf('pending.current=frozen')).toBeGreaterThan(s.indexOf("notify.confirm('אישור רכישה אחת'"));
  });
  it('uses one postcommit push claim for own committed purchase',()=>{
- const s=read('supabase/functions/notify-purchase/index.ts');expect(s).toContain("eq('user_id',owner.id)");expect(s).toContain("dedupe_key:purchase.id");expect(s).toContain('type_channels?.purchase_recorded?.push');expect(s.match(/sendPushToRows\(/g)).toHaveLength(1);
+ const s=read('supabase/functions/notify-purchase/index.ts');expect(s).toContain("eq('user_id',owner.id)");expect(s).toContain("dedupe_key:purchase.id");expect(s).toContain('type_channels?.purchase_recorded?.push');expect(s.match(/queuePush\(/g)).toHaveLength(1);expect(s.match(/schedulePushFlush\(/g)).toHaveLength(1);
  });
  it('keeps complete detail route and both platform claims',()=>{
  expect(read('app/purchase/[id].tsx')).toContain('data.items.map');expect(read('app/purchase/[id].tsx')).toContain('`/coupons/${item.coupon_id}`');

@@ -13,6 +13,7 @@ import { maskEmails } from './untrusted.ts';
 import { buildUnsubscribeUrl, buildUnsubscribeHeaders } from './unsubscribe.ts';
 import { messageEmailHtml } from './emailTemplate.ts';
 import { iconFields, sendPushToRows, type PushSubscriptionRow } from './push.ts';
+import { queuePush, schedulePushFlush } from './pushBatch.ts';
 import { iconKeyFor } from './notificationIcons.ts';
 import { notificationUrl } from './appLinks.ts';
 import {
@@ -212,17 +213,38 @@ export async function deliver(
   }
 
   if (wantsPush) {
-    const stats = await sendPushToRows(supabase, subscriptions, {
-      title: laidOut.title,
-      body: laidOut.body,
-      url: copy.link,
+    // The banner is the batch, not this message: it waits a few seconds for
+    // whatever else is going out right now, then leaves as one push. A phone
+    // that gets two things in the same minute should buzz once. See
+    // pushBatch.ts.
+    const queued = await queuePush(supabase, {
+      userId: user.id,
+      type,
+      title: copy.title,
+      body: copy.body,
+      link: copy.link,
       // One tag per kind per user: a second summary replaces the first in the
       // shade instead of stacking two of the same thing.
       tag: dedupeType === 'usage_recorded' ? `usage-${dedupeKey}` : `${type}-${user.id}`,
-      renotify: true,
-      ...iconFields(iconKeyFor(type)),
+      iconKey: iconKeyFor(type),
     });
-    result.push = stats.sent > 0;
+
+    if (queued) {
+      await schedulePushFlush(supabase, user.id, subscriptions);
+      result.push = true;
+    } else {
+      // The queue is unavailable (an older database, a failed insert). Send it
+      // the old way rather than lose the message.
+      const stats = await sendPushToRows(supabase, subscriptions, {
+        title: laidOut.title,
+        body: laidOut.body,
+        url: copy.link,
+        tag: dedupeType === 'usage_recorded' ? `usage-${dedupeKey}` : `${type}-${user.id}`,
+        renotify: true,
+        ...iconFields(iconKeyFor(type)),
+      });
+      result.push = stats.sent > 0;
+    }
   }
 
   if (wantsEmail && user.email) {

@@ -1,7 +1,8 @@
 // One post-commit push for one explicit purchase. SQL owns the single in-app row.
 import { requireUser } from '../_shared/auth.ts';
 import { corsHeadersFor,jsonResponseFor } from '../_shared/cors.ts';
-import { createServiceClient,sendPushToRows,sendSilentWalletSyncPush } from '../_shared/push.ts';
+import { createServiceClient,sendSilentWalletSyncPush } from '../_shared/push.ts';
+import { queuePush,schedulePushFlush } from '../_shared/pushBatch.ts';
 Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response('ok',{headers:corsHeadersFor(req)});
  if(req.method!=='POST')return jsonResponseFor(req,{error:'POST_REQUIRED'},405);
@@ -19,7 +20,11 @@ Deno.serve(async req=>{
   if(claim)return jsonResponseFor(req,{skipped:'claimed_or_failed'});
   const {data:subscriptions,error:se}=await db.from('push_subscriptions').select('endpoint,subscription,kind,expo_token').eq('user_id',owner.id);if(se)throw se;
   const receipt=purchase.receipt;
-  const stats=await sendPushToRows(db,subscriptions||[],{title:'הרכישה עודכנה',body:`מומשו ${Number(receipt.total).toFixed(2)} ₪ באמצעות ${receipt.items.length} קופונים`,url:`/purchase/${purchase.id}`,tag:`purchase-${purchase.id}`,renotify:true,iconKey:'balance-updated'});
-  return jsonResponseFor(req,{data:stats});
+  // The banner is the batch, not this receipt: a purchase almost always lands
+  // beside a usage notification or two, and those should buzz once together.
+  const queued=await queuePush(db,{userId:owner.id,type:'purchase_recorded',title:'הרכישה עודכנה',body:`מומשו ${Number(receipt.total).toFixed(2)} ₪ באמצעות ${receipt.items.length} קופונים`,link:`/purchase/${purchase.id}`,tag:`purchase-${purchase.id}`,iconKey:'balance-updated'});
+  if(!queued)return jsonResponseFor(req,{error:'NOTIFICATION_FAILED'},400);
+  await schedulePushFlush(db,owner.id,subscriptions||[]);
+  return jsonResponseFor(req,{data:{queued:true}});
  }catch{return jsonResponseFor(req,{error:'NOTIFICATION_FAILED'},400)}
 });

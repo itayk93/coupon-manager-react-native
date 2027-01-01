@@ -155,6 +155,13 @@ async function sendExpoPush(
   const body = String(payload.body || DEFAULT_PAYLOAD.body);
   const url = String(payload.url || DEFAULT_PAYLOAD.url);
   const iconKey = typeof payload.iconKey === 'string' ? payload.iconKey : undefined;
+  // The badge is the number of things waiting in the app, and the thread is
+  // what iOS stacks them under. Both are iOS-shaped fields; Android and the
+  // PWA ignore them and keep their own grouping (`tag`).
+  const badge = Number(payload.badge);
+  const threadIdentifier = typeof payload.threadIdentifier === 'string'
+    ? payload.threadIdentifier
+    : undefined;
   // Android draws `richContent.image` beside the text on its own. It must be
   // absolute, and it is served with the PWA, so no base URL means no image.
   const appBase = (Deno.env.get('APP_BASE_URL') || '').replace(/\/+$/, '');
@@ -168,6 +175,8 @@ async function sendExpoPush(
     body,
     data: iconKey ? { url, iconKey } : { url },
     ...(image ? { richContent: { image } } : {}),
+    ...(Number.isFinite(badge) && badge >= 0 ? { badge } : {}),
+    ...(threadIdentifier ? { threadIdentifier } : {}),
     sound: 'default',
     _contentAvailable: true,
     priority: 'high',

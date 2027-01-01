@@ -10,6 +10,8 @@ const stub = vi.hoisted(() => ({
   record: vi.fn(),
   fields: [] as Array<[string, string, unknown]>,
   ledger: new Set<string>(),
+  queue: [] as Array<Record<string, unknown>>,
+  updated: [] as Array<[string, Record<string, unknown>]>,
 }));
 
 vi.mock('../functions/_shared/auth.ts', () => ({ requireUser: stub.caller }));
@@ -24,14 +26,25 @@ vi.mock('../functions/_shared/push.ts', () => ({
   createServiceClient: () => ({
     from(table: string) {
       const filters: Record<string, unknown> = {};
+      let head = false;
       const builder = {
-        select: () => builder,
+        select: (_columns?: string, options?: { head?: boolean }) => {
+          head = Boolean(options?.head);
+          return builder;
+        },
         gt: () => builder,
+        is: () => builder,
+        in: () => builder,
         eq: (field: string, value: unknown) => {
           stub.fields.push([table, field, value]);
           filters[field] = value;
           return builder;
         },
+        update: (value: Record<string, unknown>) => {
+          stub.updated.push([table, value]);
+          return builder;
+        },
+        delete: () => builder,
         maybeSingle: async () => ({ data: ({
           coupon: stub.coupon,
           coupon_usage_imports: stub.receipt?.user_id === filters.user_id &&
@@ -40,13 +53,22 @@ vi.mock('../functions/_shared/push.ts', () => ({
           users: { id: 7, email: null },
           notification_preferences: stub.prefs,
         })[table as 'coupon'] }),
-        then: (resolve: (x: unknown) => void) => resolve({ data: table === 'push_subscriptions' ? [{ endpoint: 'mock-device' }] : [] }),
+        then: (resolve: (x: unknown) => void) => resolve({
+          data: table === 'push_subscriptions'
+            ? [{ endpoint: 'mock-device' }]
+            : table === 'notification_push_queue' ? stub.queue : [],
+          count: head ? 0 : undefined,
+          error: null,
+        }),
         insert: async (value: Record<string, unknown>) => {
           if (table === 'notification_events') {
             const key = JSON.stringify(value);
             if (stub.ledger.has(key)) return { error: { code: '23505' } };
             stub.ledger.add(key);
           } else if (table === 'notifications') stub.record(value);
+          else if (table === 'notification_push_queue') {
+            stub.queue.push({ id: stub.queue.length + 1, ...value });
+          }
           return { error: null };
         },
       };
@@ -61,7 +83,12 @@ const send = (fields = {}, method = 'POST') => handler(new Request('https://exam
 }));
 
 beforeAll(async () => {
-  vi.stubGlobal('Deno', { env: { get: () => undefined }, serve: (fn: typeof handler) => { handler = fn; } });
+  vi.stubGlobal('Deno', {
+    // The batch window is what turns two pushes into one. In a test it is zero,
+    // so the flush runs inside the same call instead of eight seconds later.
+    env: { get: (name: string) => (name === 'PUSH_BATCH_WINDOW_MS' ? '0' : undefined) },
+    serve: (fn: typeof handler) => { handler = fn; },
+  });
   await import('../functions/notify-event/index.ts');
 });
 afterAll(() => vi.unstubAllGlobals());
@@ -69,6 +96,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   stub.fields.length = 0;
   stub.ledger.clear();
+  stub.queue.length = 0;
+  stub.updated.length = 0;
   stub.caller.mockResolvedValue({ id: 7 });
   stub.coupon = { id: 2, user_id: 7, public_id: 'cpn_example', company: 'Example', value: 100, used_value: 35.6, cost: 79 };
   stub.receipt = { id: 9, coupon_id: 2, user_id: 7, import_key: 'manual-test-1', usage_count: 1, total_amount: 15.8, created_at: new Date().toISOString() };
