@@ -262,6 +262,7 @@ function yearScenes(d: WrappedData): ShellScene[] {
               <View style={s.introTickets}>
                 <Tickets n={d.couponsAdded} icons={[Banknote, Star, ShoppingCart, Gift]} flow />
               </View>
+              <In d={1}><Text style={[s.hint, { color: "#ffffffb0" }]}>הקש כדי להמשיך</Text></In>
             </View>
           ),
         });
@@ -828,6 +829,7 @@ const s = StyleSheet.create({
   ticketsFlow: { flex: 1, width: "100%" },
   intro: { flex: 1 },
   introTickets: { flex: 1, justifyContent: "center", paddingTop: 14, paddingBottom: 4 },
+  hint: { fontFamily: fonts.bodyBold, fontSize: 12, textAlign: "center", writingDirection: "rtl", paddingBottom: 2 },
   cta: { position: "absolute", bottom: 28, alignSelf: "center", zIndex: 4 },
   ctaText: { fontFamily: fonts.displaySemi, fontSize: 15, borderWidth: 2, borderRadius: 99, paddingHorizontal: 18, paddingVertical: 8, overflow: "hidden" },
   tap: { width: "40%", height: "100%" },
