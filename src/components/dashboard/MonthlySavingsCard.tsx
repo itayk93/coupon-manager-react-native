@@ -3,29 +3,26 @@ import { StyleSheet, View } from 'react-native';
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts, radii, shadows } from "@/lib/theme";
 import { formatIls } from "@/lib/formatIls";
+import { savingsRank } from "@/lib/savingsLevels";
 import { AppText as Text } from '@/components/AppText';
 
 /**
  * Monthly savings levels: the month's verified savings turned into a visible
- * rank. Fixed thresholds for now — personalisation is a product decision, not
- * a default. Purely client-side: it reads the same `useSavingsByMonth` data
- * the statistics screen already computes, so nothing here writes anywhere.
+ * rank. The thresholds and the agorot comparison live in `savingsRank`, so the
+ * card and anything else that asks "which rank is this month" get the same
+ * answer. Purely client-side: it reads the same `useSavingsByMonth` data the
+ * statistics screen already computes, so nothing here writes anywhere.
  */
-const LEVELS = [
-  { key: "bronze", label: "ברונזה", threshold: 50, color: "#B0793F" },
-  { key: "silver", label: "כסף", threshold: 150, color: "#8A93A6" },
-  { key: "gold", label: "זהב", threshold: 300, color: "#D9A62E" },
-] as const;
+const LEVEL_COLORS: Record<string, string> = {
+  bronze: "#B0793F",
+  silver: "#8A93A6",
+  gold: "#D9A62E",
+};
 
 export function MonthlySavingsCard({ monthSavings }: { monthSavings: number }) {
   const { theme } = useAppTheme();
-  const current = [...LEVELS].reverse().find((l) => monthSavings >= l.threshold) ?? null;
-  const next = LEVELS.find((l) => monthSavings < l.threshold) ?? null;
-  const floor = current?.threshold ?? 0;
-  const progress = next
-    ? Math.min(1, Math.max(0, (monthSavings - floor) / (next.threshold - floor)))
-    : 1;
-  const activeColor = current?.color ?? theme.textMuted;
+  const { level: current, next, remaining, progress } = savingsRank(monthSavings);
+  const activeColor = current ? LEVEL_COLORS[current.key] : theme.textMuted;
 
   return (
     <View style={[styles.card, shadows.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
@@ -44,14 +41,14 @@ export function MonthlySavingsCard({ monthSavings }: { monthSavings: number }) {
         <View
           style={[
             styles.fill,
-            { backgroundColor: current?.color ?? theme.primary, width: `${Math.round(progress * 100)}%` },
+            { backgroundColor: current ? LEVEL_COLORS[current.key] : theme.primary, width: `${Math.round(progress * 100)}%` },
           ]}
         />
       </View>
 
       <Text style={[styles.hint, { color: theme.textMuted }]}>
         {next
-          ? `עוד ${formatIls(next.threshold - monthSavings)} לדרגת ${next.label}`
+          ? `עוד ${formatIls(remaining)} לדרגת ${next.label}`
           : "הגעת לדרגת זהב! כל הכבוד 🏆"}
       </Text>
     </View>
