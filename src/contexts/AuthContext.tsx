@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   clearLegacyUser,
   getStoredLegacyUser,
@@ -16,6 +17,7 @@ import { clearPendingOps } from "@/lib/pendingOps";
 import { isNetworkFailure } from "@/lib/connection";
 import { clearCouponListState } from "@/lib/couponListState";
 import { removeDevicePushRegistration } from "@/lib/nativeNotifications";
+import { resetQueryCacheForAccountChange } from "@/lib/queryCacheReset";
 
 type AuthContextType = {
   session: LegacyUser | null;
@@ -37,6 +39,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Every load marks the session it belongs to. A load that started before a
   // sign-out must not write the old user back when its query finally answers.
   const loadGeneration = useRef(0);
+  const queryClient = useQueryClient();
+  // The account the React Query cache currently belongs to. Kept in a ref so a
+  // session that resolves later still compares against the account that was
+  // signed in when the load started.
+  const accountIdRef = useRef<number | undefined>(undefined);
+
+  // Whoever was signed in owns what is cached. This is the single place the
+  // cache is dropped, so sign-out, a deleted account and a switch to a
+  // different account all take the previous account's coupons with them.
+  const applyAccountChange = (nextAccountId: number | undefined) => {
+    resetQueryCacheForAccountChange(queryClient, accountIdRef.current, nextAccountId);
+    accountIdRef.current = nextAccountId;
+  };
 
   const loadUser = async () => {
     const generation = loadGeneration.current + 1;
@@ -45,6 +60,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const storedUser = await getStoredLegacyUser();
       if (generation !== loadGeneration.current) return;
       if (storedUser) {
+        applyAccountChange(storedUser.id);
         setSession(storedUser);
         setUser(storedUser);
         setIsAdmin(Boolean(storedUser.is_admin));
@@ -67,6 +83,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (storedUser) {
           await clearLegacyUser();
         }
+        applyAccountChange(undefined);
         setSession(null);
         setUser(null);
         setIsAdmin(false);
@@ -104,6 +121,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           // user: before this it stayed signed in and opened the wallet.
           await supabase.auth.signOut({ scope: "local" }).catch(() => {});
           await clearLegacyUser();
+          applyAccountChange(undefined);
           setSession(null);
           setUser(null);
           setIsAdmin(false);
@@ -122,6 +140,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             is_confirmed: Boolean(legacyUser.is_confirmed),
           };
           await storeLegacyUser(normalizedUser);
+          applyAccountChange(normalizedUser.id);
           setSession(normalizedUser);
           setUser(normalizedUser);
           setIsAdmin(normalizedUser.is_admin);
@@ -163,6 +182,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const setLegacySession = (legacyUser: LegacyUser) => {
+    applyAccountChange(legacyUser.id);
     setSession(legacyUser);
     setUser(legacyUser);
     setIsAdmin(Boolean(legacyUser.is_admin));
@@ -210,6 +230,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       userId === undefined ? undefined : clearPendingOps(userId),
     ]);
     clearCouponListState();
+    applyAccountChange(undefined);
     setSession(null);
     setUser(null);
     setIsAdmin(false);
