@@ -9,7 +9,7 @@ import { logActivity } from "@/lib/activityLog";
 import { loadOfflineCoupons, saveOfflineCoupons } from "@/lib/offlineCoupons";
 import { loadWallet } from "@/lib/loadWallet";
 import { isNetworkFailure } from "@/lib/connection";
-import { applyOp, cancelPendingDeletes, currentCouponId, getPendingOps, pendingStructureOps, projectCouponDetail, projectWallet, temporaryCouponId, temporaryPublicId, type OpDraft } from "@/lib/pendingOps";
+import { applyOp, cancelPendingDeletes, currentCouponId, dropPendingDeletes, getPendingOps, pendingStructureOps, projectCouponDetail, projectWallet, temporaryCouponId, temporaryPublicId, type OpDraft } from "@/lib/pendingOps";
 import { sendOrKeep, type OpResult } from "@/lib/pendingSync";
 import { makeUsageImportKey } from "@/lib/usageImportKey";
 import { usePendingOps } from "@/hooks/usePendingOps";
@@ -500,11 +500,18 @@ export function useRestoreCoupons() {
     mutationFn: async (ids: number[]) => {
       if (!user) throw new Error("Not authenticated");
       if (!ids.length) return 0;
+      // A coupon added offline is restored under the temporary id its row was
+      // created with, but its queued delete is keyed by the real id once the
+      // create has gone through. Resolving first is what lets the undo find it.
+      const resolved = ids.map(currentCouponId);
       // Undoing a delete that never left the phone only takes it off the queue.
-      const undone = await cancelPendingDeletes(user.id, ids);
-      const deleted = ids.filter((id) => !undone.includes(id)).map(currentCouponId);
+      const undone = await cancelPendingDeletes(user.id, resolved);
+      const deleted = resolved.filter((id) => !undone.includes(id));
       if (!deleted.length) return undone.length;
       const result = await couponVault<{ ids: number[] }>({ action: "restore", ids: deleted });
+      // A delete that was already sent stays queued on purpose; now that the
+      // server has the restore, keeping it would hide the coupon again.
+      await dropPendingDeletes(user.id, deleted);
       return result.ids.length + undone.length;
     },
     onSuccess: (count) => {

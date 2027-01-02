@@ -190,6 +190,22 @@ export async function cancelPendingDeletes(userId: number, couponIds: number[]):
   return cancelled;
 }
 
+/**
+ * The server already has the restore, so a delete still queued for these ids
+ * would hide the coupon again on the next sync. `cancelPendingDeletes` leaves
+ * an op that may have been sent on purpose: undoing it on the phone alone
+ * cannot take it back from the server. Once the restore has landed there, that
+ * reasoning reverses and the op is what would undo it.
+ */
+export async function dropPendingDeletes(userId: number, couponIds: number[]): Promise<void> {
+  await change(userId, (current) => {
+    const kept = current.filter(
+      (op) => !(op.kind === "delete" && !op.failed && couponIds.includes(op.couponId))
+    );
+    return kept.length === current.length ? current : kept;
+  });
+}
+
 /** Called on sign-out: a queued coupon holds its code. */
 export async function clearPendingOps(userId: number): Promise<void> {
   if (owner === userId) await openPendingOps(null);

@@ -277,3 +277,36 @@ describe("a flush that outlives its session", () => {
     expect(ops.getPendingOps()[0].failed).toBeFalsy();
   });
 });
+
+describe("undoing a queued delete", () => {
+  it("finds the delete after the temporary id became the real one", async () => {
+    net.online = false;
+    await sync.sendOrKeep(USER, { kind: "create", key: "create-1", couponId: -1, company: "BuyMe", coupon: { company: "BuyMe", value: 100 } });
+    await sync.sendOrKeep(USER, { kind: "delete", key: "del-1", couponId: -1, company: "BuyMe" });
+    // The create went through while the delete was still waiting, so the queue
+    // now holds the real id.
+    await ops.finishPendingOp(USER, "create-1", 42);
+    expect(ops.getPendingOps().map((op) => [op.kind, op.couponId])).toEqual([["delete", 42]]);
+
+    // The screen still holds the temporary id the row was created with.
+    expect(await ops.cancelPendingDeletes(USER, [-1])).toEqual([]);
+    expect(ops.getPendingOps()).toHaveLength(1);
+
+    // Resolving it first, which is what the restore now does, finds the delete.
+    expect(await ops.cancelPendingDeletes(USER, [ops.currentCouponId(-1)])).toEqual([42]);
+    expect(ops.getPendingOps()).toEqual([]);
+  });
+
+  it("drops a delete that was already sent, once the server has the restore", async () => {
+    server.vault.mockRejectedValueOnce(Object.assign(new Error("bad gateway"), { status: 502 }));
+    await sync.sendOrKeep(USER, { kind: "delete", key: "del-2", couponId: 7, company: "BuyMe" });
+    expect(ops.getPendingOps()).toMatchObject([{ kind: "delete", maybeSent: true }]);
+
+    // Left alone on purpose: the phone alone cannot take it back from the server.
+    expect(await ops.cancelPendingDeletes(USER, [7])).toEqual([]);
+    expect(ops.getPendingOps()).toHaveLength(1);
+
+    await ops.dropPendingDeletes(USER, [7]);
+    expect(ops.getPendingOps()).toEqual([]);
+  });
+});
