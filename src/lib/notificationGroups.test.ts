@@ -7,7 +7,9 @@ import {
   splitArrival,
 } from "./notificationGroups";
 
-const now = new Date(2027, 0, 1, 12, 0, 0); // 1 Jan 2027, noon, local time
+// 1 Jan 2027, noon in Israel. Written with an explicit offset, because the headings and the day
+// counts are Israel calendar days and must not move with the process timezone.
+const now = new Date("2027-01-01T12:00:00+02:00");
 
 describe("arrivalCopy", () => {
   it("agrees with the push that opened the screen", () => {
@@ -42,10 +44,10 @@ describe("splitArrival", () => {
 
 describe("dayBucket", () => {
   it("groups by calendar day, not by 24 hours", () => {
-    expect(dayBucket(new Date(2027, 0, 1, 1, 0, 0).toISOString(), now)).toBe("today");
-    expect(dayBucket(new Date(2026, 11, 31, 23, 30, 0).toISOString(), now)).toBe("yesterday");
-    expect(dayBucket(new Date(2026, 11, 28, 9, 0, 0).toISOString(), now)).toBe("week");
-    expect(dayBucket(new Date(2026, 11, 20, 9, 0, 0).toISOString(), now)).toBe("earlier");
+    expect(dayBucket("2027-01-01T01:00:00+02:00", now)).toBe("today");
+    expect(dayBucket("2026-12-31T23:30:00+02:00", now)).toBe("yesterday");
+    expect(dayBucket("2026-12-28T09:00:00+02:00", now)).toBe("week");
+    expect(dayBucket("2026-12-20T09:00:00+02:00", now)).toBe("earlier");
   });
 
   it("treats a missing or broken timestamp as old news", () => {
@@ -63,18 +65,29 @@ describe("dayBucket", () => {
 
 describe("relativeTime", () => {
   it("counts up in the unit that still means something", () => {
-    expect(relativeTime(new Date(2027, 0, 1, 11, 59, 30).toISOString(), now)).toBe("עכשיו");
-    expect(relativeTime(new Date(2027, 0, 1, 11, 59, 0).toISOString(), now)).toBe("לפני דקה");
-    expect(relativeTime(new Date(2027, 0, 1, 11, 35, 0).toISOString(), now)).toBe("לפני 25 דק׳");
-    expect(relativeTime(new Date(2027, 0, 1, 9, 0, 0).toISOString(), now)).toBe("לפני 3 שע׳");
+    expect(relativeTime("2027-01-01T11:59:30+02:00", now)).toBe("עכשיו");
+    expect(relativeTime("2027-01-01T11:59:00+02:00", now)).toBe("לפני דקה");
+    expect(relativeTime("2027-01-01T11:35:00+02:00", now)).toBe("לפני 25 דק׳");
+    expect(relativeTime("2027-01-01T09:00:00+02:00", now)).toBe("לפני 3 שע׳");
   });
 
   it("says yesterday instead of counting hours across midnight", () => {
-    expect(relativeTime(new Date(2026, 11, 31, 22, 0, 0).toISOString(), now)).toBe("אתמול");
+    expect(relativeTime("2026-12-31T22:00:00+02:00", now)).toBe("אתמול");
   });
 
   it("falls back to a date once 'days ago' stops helping", () => {
-    expect(relativeTime(new Date(2026, 11, 20, 9, 0, 0).toISOString(), now)).toBe("20.12.26");
+    expect(relativeTime("2026-12-20T09:00:00+02:00", now)).toBe("20.12.26");
+  });
+
+
+  it("counts days in Israel's calendar, whatever the phone's clock says", () => {
+    // 00:30 on 1 January in Israel is still 17:30 on 31 December in New York, where the previous
+    // code filed it under אתמול and said "לפני 24 שעות" instead of the day it happened.
+    const afterMidnight = "2027-01-01T00:30:00+02:00";
+    expect(dayBucket(afterMidnight, new Date("2027-01-01T23:00:00+02:00"))).toBe("today");
+    expect(relativeTime(afterMidnight, new Date("2027-01-01T23:00:00+02:00"))).toBe("לפני 22 שע׳");
+    // Two and a half hours earlier, but on the day before: a day, not a count of hours.
+    expect(relativeTime("2026-12-31T22:00:00+02:00", new Date("2027-01-01T00:30:00+02:00"))).toBe("אתמול");
   });
 
   it("says nothing when there is no time to speak of", () => {

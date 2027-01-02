@@ -56,6 +56,9 @@ export function splitArrival<T>(items: T[], max = ARRIVAL_MAX_ROWS): { shown: T[
   return { shown: items.slice(0, max), rest: items.length - max };
 }
 
+import { israelDayNumber } from "./israelWeek";
+import { israelParts } from "./israelTime";
+
 export type DayBucket = "today" | "yesterday" | "week" | "earlier";
 
 const BUCKET_LABELS: Record<DayBucket, string> = {
@@ -69,15 +72,25 @@ export function dayBucketLabel(bucket: DayBucket): string {
   return BUCKET_LABELS[bucket];
 }
 
-function startOfDay(date: Date): number {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+/**
+ * The Israel calendar day of an instant, as a day number.
+ *
+ * The headings and the "לפני N ימים" count are calendar days in the app's calendar, not the
+ * device's: a notification that arrived at 00:30 in Israel belongs under היום on a phone in New
+ * York too, where it is still 17:30 the day before. Counting elapsed days also made the answer
+ * depend on whether a clock change fell in between. Intl unavailable: fall back to the device's day.
+ */
+function dayNumber(at: Date): number {
+  const israel = israelDayNumber(at);
+  if (israel !== null) return israel;
+  return Math.round(new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime() / 86_400_000);
 }
 
 /** Which heading an already-read notification belongs under. */
 export function dayBucket(timestamp: string | null | undefined, now: Date = new Date()): DayBucket {
   const time = timestamp ? Date.parse(timestamp) : NaN;
   if (!Number.isFinite(time)) return "earlier";
-  const days = Math.round((startOfDay(now) - startOfDay(new Date(time))) / 86_400_000);
+  const days = dayNumber(now) - dayNumber(new Date(time));
   if (days <= 0) return "today";
   if (days === 1) return "yesterday";
   if (days < 7) return "week";
@@ -99,10 +112,12 @@ export function relativeTime(timestamp: string | null | undefined, now: Date = n
   if (minutes < 60) return `לפני ${minutes} דק׳`;
   const hours = Math.floor(minutes / 60);
   if (hours === 1) return "לפני שעה";
-  if (hours < 24 && startOfDay(now) === startOfDay(new Date(time))) return `לפני ${hours} שע׳`;
+  if (hours < 24 && dayNumber(now) === dayNumber(new Date(time))) return `לפני ${hours} שע׳`;
   const bucket = dayBucket(timestamp, now);
   if (bucket === "yesterday") return "אתמול";
-  if (bucket === "week") return `לפני ${Math.round((startOfDay(now) - startOfDay(new Date(time))) / 86_400_000)} ימים`;
+  if (bucket === "week") return `לפני ${dayNumber(now) - dayNumber(new Date(time))} ימים`;
   const date = new Date(time);
-  return `${date.getDate()}.${date.getMonth() + 1}.${String(date.getFullYear()).slice(2)}`;
+  const parts = israelParts(date);
+  if (!parts) return `${date.getDate()}.${date.getMonth() + 1}.${String(date.getFullYear()).slice(2)}`;
+  return `${parts.d}.${parts.m}.${String(parts.y).slice(2)}`;
 }
