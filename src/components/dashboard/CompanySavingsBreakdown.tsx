@@ -7,6 +7,7 @@ import { getCompanyLogoSource } from "@/lib/companyLogos";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { fonts } from "@/lib/theme";
 import { formatIls } from "@/lib/formatIls";
+import { ISRAEL_TZ } from "@/lib/israelTime";
 import { Modal } from "@/components/ui/Modal";
 import { isGiftCoupon, realizedSavings, savingsRate } from "@/lib/couponSavings";
 import { AppText as Text } from '@/components/AppText';
@@ -42,6 +43,9 @@ function formatDate(value?: string | null) {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
+    // The app's calendar, not the phone's: the same coupon date has to read the same here as it
+    // does on the card that opens this sheet.
+    timeZone: ISRAEL_TZ,
   });
 }
 

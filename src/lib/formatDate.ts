@@ -1,4 +1,4 @@
-import { israelDaysUntil } from "./israelTime";
+import { ISRAEL_TZ, israelDaysUntil, israelParts } from "./israelTime";
 
 /**
  * One source of truth for the app's date display.
@@ -8,15 +8,27 @@ import { israelDaysUntil } from "./israelTime";
  * one screen and `12.8.2026` on another. Import these instead.
  */
 
+/**
+ * The calendar day a stored value means, in the app's calendar (Asia/Jerusalem).
+ *
+ * A date-only string parses as UTC midnight, which is the day before anywhere west of UTC, and an
+ * instant recorded near an Israeli midnight lands on a different day again. The day the app means is
+ * the day in Israel, so that is the day it renders, whatever the phone's clock says.
+ */
+function israelDay(value: string): { y: number; m: number; d: number } | null {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return null;
+  const parts = israelParts(d);
+  if (parts) return { y: parts.y, m: parts.m, d: parts.d };
+  return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() };
+}
+
 /** `12/08/2026` — the compact form used on cards and sheets. */
 export function formatDateShort(value: string | null | undefined): string | null {
   if (!value) return null;
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return value;
-  const day = String(d.getDate()).padStart(2, "0");
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const year = d.getFullYear();
-  return `${day}/${month}/${year}`;
+  const day = israelDay(value);
+  if (!day) return value;
+  return `${String(day.d).padStart(2, "0")}/${String(day.m).padStart(2, "0")}/${day.y}`;
 }
 
 /** `12.8.2026` — the Hebrew locale form used on detail and history rows. */
@@ -28,6 +40,7 @@ export function formatDateHebrew(value: string | null | undefined): string {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
+    timeZone: ISRAEL_TZ,
   });
 }
 
