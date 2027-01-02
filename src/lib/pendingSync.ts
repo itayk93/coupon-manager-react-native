@@ -109,6 +109,28 @@ export async function sendOp(op: OpDraft & { at?: string }): Promise<OpResult> {
   }
 }
 
+/**
+ * Whether the server already recorded a usage under this key.
+ *
+ * A waiting usage is laid over the server's wallet on every render, so one the server already holds
+ * reads as spent twice: a wallet at 50 used with the same 50 still queued shows 100 and "נוצל" until
+ * a replay succeeds. coupon_usage_imports is not readable by the client, so this asks the one
+ * question the server answers - does this caller have that key - and nothing else.
+ *
+ * Anything other than a clear yes or no is "unknown": offline, a timeout, an error, an unexpected
+ * body. Unknown leaves the op where it is, because the queue is the only copy of what the person did
+ * and dropping it on a guess would lose a purchase. The replay is idempotent, so sending an unknown
+ * op again is safe; dropping a real one is not.
+ */
+async function serverHasUsageKey(key: string): Promise<boolean | null> {
+  try {
+    const data = await withDeadline(rpc("coupon_usage_import_exists", { p_import_key: key }), SEND_TIMEOUT_MS);
+    return data === true ? true : data === false ? false : null;
+  } catch {
+    return null;
+  }
+}
+
 let wake: (() => void) | null = null;
 /** The mounted app registers how to start a sync. */
 export function onSyncRequested(run: () => void): () => void {
@@ -222,6 +244,16 @@ async function run(userId: number, email: string, onSent: (op: PendingOp, result
         await patchPendingOp(userId, op.key, { failed: "NO_COUPON" });
         changed = true;
         continue;
+      }
+      // A usage kept after an unanswered send may already be on the server. Ask before laying it
+      // over the wallet again: if the server has the key, the action is done and the op leaves the
+      // queue here instead of being sent a second time.
+      if (op.maybeSent && op.kind === "usage" && op.couponId > 0) {
+        if ((await serverHasUsageKey(op.key)) === true) {
+          await finishPendingOp(userId, op.key);
+          changed = true;
+          continue;
+        }
       }
       // On disk first: if the app dies mid-request, the next run knows to look. Every
       // op is marked, not only a create: an undo must not treat a delete that is

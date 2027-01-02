@@ -37,6 +37,14 @@ const wallet = (over: Partial<DecryptedCoupon> = {}) =>
 let ops: typeof import("./pendingOps");
 let sync: typeof import("./pendingSync");
 const flush = (onSent = vi.fn()) => sync.syncPendingOps(USER, EMAIL, onSent);
+const sends = () => server.rpc.mock.calls.filter((call) => call[0] === "record_coupon_usage");
+const asks = () => server.rpc.mock.calls.filter((call) => call[0] === "coupon_usage_import_exists");
+/** The server answers the reconcile question with `known`, everything else as a normal usage. */
+const answering = (known: boolean) =>
+  server.rpc.mockImplementation(async (name: string) =>
+    name === "coupon_usage_import_exists"
+      ? { data: known, error: null }
+      : { data: [{ new_used: 50, fully_used: false }], error: null });
 
 /** The app was closed and opened again: memory is gone, the phone's disk is not. */
 async function restart() {
@@ -100,7 +108,8 @@ describe("actions without a connection", () => {
     server.rpc.mockResolvedValueOnce({ data: null, error: { message: "TypeError: Network request failed", code: "" } });
     expect(await sync.sendOrKeep(USER, usage("usage-key-1"))).toBeNull();
     await flush();
-    expect(server.rpc.mock.calls.map((call) => call[1].p_import_key)).toEqual(["usage-key-1", "usage-key-1"]);
+    expect(server.rpc.mock.calls.filter((call) => call[0] === "record_coupon_usage").map((call) => call[1].p_import_key))
+      .toEqual(["usage-key-1", "usage-key-1"]);
   });
 
   it("gives a refusal back at once instead of keeping it", async () => {
@@ -308,5 +317,53 @@ describe("undoing a queued delete", () => {
 
     await ops.dropPendingDeletes(USER, [7]);
     expect(ops.getPendingOps()).toEqual([]);
+  });
+});
+
+describe("a usage that may already be on the server", () => {
+  /** A send that went out and never answered: the op stays queued with maybeSent. */
+  const lostSend = async (key = "usage-key-lost") => {
+    server.rpc.mockResolvedValueOnce({ data: null, error: { message: "TypeError: Network request failed", code: "" } });
+    expect(await sync.sendOrKeep(USER, usage(key, 30))).toBeNull();
+    expect(ops.getPendingOps()).toMatchObject([{ key, maybeSent: true }]);
+  };
+
+  it("lays it over a wallet that already has it, which is the bug it is here to stop", async () => {
+    await lostSend();
+    // The wallet was refetched and the server's copy already includes the 30.
+    expect(ops.projectWallet(wallet({ used_value: 50 }), ops.getPendingOps())[0].used_value).toBe(80);
+  });
+
+  it("drops it once the server says it has the key, without sending it again", async () => {
+    await lostSend();
+    answering(true);
+
+    expect(await flush()).toBe(true);
+
+    expect(asks()).toHaveLength(1);
+    expect(sends()).toHaveLength(1); // the lost one only
+    expect(ops.getPendingOps()).toEqual([]);
+    expect(ops.projectWallet(wallet({ used_value: 50 }), ops.getPendingOps())[0].used_value).toBe(50);
+  });
+
+  it("sends it again when the server does not have the key", async () => {
+    await lostSend();
+    answering(false);
+
+    expect(await flush()).toBe(true);
+
+    expect(asks()).toHaveLength(1);
+    expect(sends()).toHaveLength(2);
+    expect(ops.getPendingOps()).toEqual([]);
+  });
+
+  it("keeps it when the answer never arrives, rather than guessing either way", async () => {
+    await lostSend();
+    server.rpc.mockImplementation(async () => { throw new TypeError("Network request failed"); });
+
+    await flush();
+
+    expect(asks()).toHaveLength(1);
+    expect(ops.getPendingOps()).toMatchObject([{ key: "usage-key-lost", maybeSent: true }]);
   });
 });
