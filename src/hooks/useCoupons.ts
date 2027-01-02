@@ -9,7 +9,7 @@ import { logActivity } from "@/lib/activityLog";
 import { loadOfflineCoupons, saveOfflineCoupons } from "@/lib/offlineCoupons";
 import { loadWallet } from "@/lib/loadWallet";
 import { isNetworkFailure } from "@/lib/connection";
-import { applyOp, cancelPendingDeletes, currentCouponId, getPendingOps, projectWallet, temporaryCouponId, temporaryPublicId, type OpDraft } from "@/lib/pendingOps";
+import { applyOp, cancelPendingDeletes, currentCouponId, getPendingOps, pendingStructureOps, projectCouponDetail, projectWallet, temporaryCouponId, temporaryPublicId, type OpDraft } from "@/lib/pendingOps";
 import { sendOrKeep, type OpResult } from "@/lib/pendingSync";
 import { makeUsageImportKey } from "@/lib/usageImportKey";
 import { usePendingOps } from "@/hooks/usePendingOps";
@@ -180,7 +180,11 @@ export function useCoupon(routeIdentifier: string | number | undefined) {
   const fromWallet = () => {
     if (!user || !hasValidIdentifier) return undefined;
     const coupons = queryClient.getQueryData<DecryptedCoupon[]>(["coupons", user.id]);
-    return (isNew ? projectWallet([], pending) : coupons)?.find(matches);
+    // A coupon added offline is built from the ops that decide whether it
+    // exists, and its usage is applied once, in `select` below. Building it
+    // from every op counted the usage here and again there, and the clamp in
+    // `applyOp` then showed it as fully spent.
+    return (isNew ? projectWallet([], pendingStructureOps(pending)) : coupons)?.find(matches);
   };
 
   return useQuery({
@@ -201,7 +205,7 @@ export function useCoupon(routeIdentifier: string | number | undefined) {
     },
     networkMode: "always",
     select: useCallback(
-      (coupon: DecryptedCoupon) => projectWallet([coupon], pending.filter((op) => op.kind !== "create" && op.kind !== "delete"))[0],
+      (coupon: DecryptedCoupon) => projectCouponDetail(coupon, pending),
       [pending]
     ),
     enabled: !!user && hasValidIdentifier && !isNew && !(legacyId !== undefined && legacyId < 0) && !publicId?.startsWith("cpn_pending_"),

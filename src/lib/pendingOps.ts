@@ -252,3 +252,27 @@ export function applyOp(coupons: DecryptedCoupon[], op: OpDraft): DecryptedCoupo
 export function projectWallet(coupons: DecryptedCoupon[], pending: PendingOp[]): DecryptedCoupon[] {
   return pending.reduce((wallet, op) => (op.failed ? wallet : applyOp(wallet, op)), coupons);
 }
+
+/**
+ * create and delete decide whether a coupon exists at all; every other kind
+ * changes one that already does. A screen that applies both groups must apply
+ * each exactly once: laying a queued usage on a wallet that already had it
+ * counted it twice, and the clamp inside `applyOp` turned a half-spent coupon
+ * into a fully spent one.
+ */
+export function pendingStructureOps(pending: PendingOp[]): PendingOp[] {
+  return pending.filter((op) => op.kind === "create" || op.kind === "delete");
+}
+
+export function pendingValueOps(pending: PendingOp[]): PendingOp[] {
+  return pending.filter((op) => op.kind !== "create" && op.kind !== "delete");
+}
+
+/**
+ * One coupon's detail row: the row the wallet holds, with the waiting actions
+ * laid on once. A coupon added offline is built from `pendingStructureOps`
+ * before this, so its queued usage lands here and only here.
+ */
+export function projectCouponDetail(coupon: DecryptedCoupon, pending: PendingOp[]): DecryptedCoupon {
+  return projectWallet([coupon], pendingValueOps(pending))[0] ?? coupon;
+}
