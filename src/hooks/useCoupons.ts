@@ -1,6 +1,7 @@
 import { loadCouponLedgerBalances } from "@/lib/loadCouponLedgerBalances";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { matchCompanyName } from "@/lib/companyMatch";
+import { knownCompanyNames as knownCompanyNamesFrom } from "@/lib/knownCompanies";
 import { useAuth } from "@/contexts/AuthContext";
 import { notify } from "@/lib/notify";
 import { couponVault } from "@/lib/couponVault";
@@ -245,25 +246,18 @@ export function invalidateCouponDetail(
  * distinct companies on the user's own coupons, read straight out of the query
  * cache so this stays synchronous.
  */
-function knownCompanyNames(queryClient: ReturnType<typeof useQueryClient>): string[] {
-  const names = new Set<string>();
-
-  const companies = queryClient.getQueryData<{ name?: string | null }[]>(["companies"]);
-  (companies || []).forEach((company) => {
-    const name = company?.name?.trim();
-    if (name) names.add(name);
-  });
-
-  queryClient
-    .getQueriesData<DecryptedCoupon[]>({ queryKey: ["coupons"] })
-    .forEach(([, coupons]) => {
-      (coupons || []).forEach((coupon) => {
-        const name = coupon?.company?.trim();
-        if (name) names.add(name);
-      });
-    });
-
-  return Array.from(names);
+function knownCompanyNames(
+  queryClient: ReturnType<typeof useQueryClient>,
+  userId: number | undefined
+): string[] {
+  if (userId === undefined) return knownCompanyNamesFrom([queryClient.getQueryData<{ name?: string | null }[]>(["companies"]), []]);
+  // Exactly this account's lists. The `["coupons"]` prefix also matched every
+  // other account cached on the device.
+  return knownCompanyNamesFrom(
+    [queryClient.getQueryData<{ name?: string | null }[]>(["companies"])],
+    [queryClient.getQueryData<DecryptedCoupon[]>(["coupons", userId]),
+     queryClient.getQueryData<DecryptedCoupon[]>(["coupons", "deleted", userId])]
+  );
 }
 
 /**
@@ -273,11 +267,12 @@ function knownCompanyNames(queryClient: ReturnType<typeof useQueryClient>): stri
  */
 function canonicalCompany(
   company: string | null | undefined,
-  queryClient: ReturnType<typeof useQueryClient>
+  queryClient: ReturnType<typeof useQueryClient>,
+  userId: number | undefined
 ): string | null | undefined {
   const detected = company?.trim();
   if (!detected) return company;
-  return matchCompanyName(detected, knownCompanyNames(queryClient)) || detected;
+  return matchCompanyName(detected, knownCompanyNames(queryClient, userId)) || detected;
 }
 
 export function useAddCoupon() {
@@ -294,7 +289,7 @@ export function useAddCoupon() {
       const couponToInsert = {
         ...(newCoupon as any),
         user_id: user.id,
-        company: canonicalCompany(newCoupon.company, queryClient),
+        company: canonicalCompany(newCoupon.company, queryClient, user.id),
         expiration,
         date_added: new Date().toISOString(),
         used_value: newCoupon.used_value || 0,
@@ -352,7 +347,7 @@ export function useUpdateCoupon() {
       delete normalizedUpdates.ledger_used_value;
 
       if (updates.company !== undefined) {
-        normalizedUpdates.company = canonicalCompany(updates.company, queryClient);
+        normalizedUpdates.company = canonicalCompany(updates.company, queryClient, user.id);
       }
       if (updates.expiration !== undefined) {
         normalizedUpdates.expiration = updates.expiration ? expirationDay(updates.expiration) : null;
