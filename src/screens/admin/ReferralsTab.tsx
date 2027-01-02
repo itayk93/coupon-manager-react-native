@@ -423,8 +423,13 @@ function PartnerCard({
 
       <Pressable
         onPress={async () => {
-          await Clipboard.setStringAsync(link);
-          notify.success("הקישור הועתק");
+          // A clipboard write can fail; say so instead of doing nothing.
+          try {
+            await Clipboard.setStringAsync(link);
+            notify.success("הקישור הועתק");
+          } catch {
+            notify.error("ההעתקה נכשלה. אפשר לסמן ולהעתיק ידנית.");
+          }
         }}
         style={styles.linkRow}
       >
@@ -475,8 +480,13 @@ function IssuedLink({ code }: { code: string }) {
         title="העתקה"
         variant="outline"
         onPress={async () => {
-          await Clipboard.setStringAsync(link);
-          notify.success("הקישור הועתק");
+          // A clipboard write can fail; say so instead of doing nothing.
+          try {
+            await Clipboard.setStringAsync(link);
+            notify.success("הקישור הועתק");
+          } catch {
+            notify.error("ההעתקה נכשלה. אפשר לסמן ולהעתיק ידנית.");
+          }
         }}
       />
     </View>
