@@ -4,6 +4,7 @@ import { matchCompanyName } from "@/lib/companyMatch";
 import { useAuth } from "@/contexts/AuthContext";
 import { notify } from "@/lib/notify";
 import { couponVault } from "@/lib/couponVault";
+import { couponDetailKey } from "@/lib/couponQueryKeys";
 import { logActivity } from "@/lib/activityLog";
 import { loadOfflineCoupons, saveOfflineCoupons } from "@/lib/offlineCoupons";
 import { loadWallet } from "@/lib/loadWallet";
@@ -183,7 +184,7 @@ export function useCoupon(routeIdentifier: string | number | undefined) {
   };
 
   return useQuery({
-    queryKey: ["coupon", couponIdentifier],
+    queryKey: couponDetailKey(couponIdentifier, user?.id),
     queryFn: async () => {
       if (!user || !hasValidIdentifier) throw new Error("Invalid request");
 
