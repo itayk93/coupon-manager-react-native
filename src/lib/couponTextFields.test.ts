@@ -1,3 +1,7 @@
+// The process is deliberately not on Israel time, so "today" in Israel and "today" on the phone
+// disagree: that disagreement is what the validity dates got wrong.
+process.env.TZ = "America/New_York";
+
 import { describe, expect, it } from "vitest";
 import {
   cardExpiryToExpiration,

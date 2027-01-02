@@ -1,3 +1,8 @@
+// The process is deliberately not on Israel time. The headings and the day counts are Israel
+// calendar days, so this file only proves anything when the device clock disagrees with them;
+// in a UTC or Israel process the previous code passed every case here.
+process.env.TZ = "America/New_York";
+
 import { describe, expect, it } from "vitest";
 import {
   arrivalCopy,

@@ -1,3 +1,7 @@
+// The process is deliberately not on Israel time: a date read off the device is the bug these
+// tests exist for, and in a UTC process the previous code passed the date-only cases.
+process.env.TZ = "America/New_York";
+
 import { describe, expect, it } from "vitest";
 import { formatDateShort, formatDateHebrew, daysUntil } from "./formatDate";
 

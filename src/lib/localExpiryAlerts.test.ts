@@ -1,3 +1,7 @@
+// The process is deliberately not on Israel time: the reminder is set on Israel's clock, and a
+// device clock would answer at least one of these cases differently.
+process.env.TZ = "America/New_York";
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DecryptedCoupon } from "@/types/coupon";
 
