@@ -2,7 +2,6 @@ import type { DecryptedCoupon } from "@/types/coupon";
 import { couponRemainingValue } from "./couponTotals";
 import type { MonthlyBreakdown } from "./couponSavings";
 import {
-  israelDayOfMonth,
   israelMidnightInstant,
   israelMonthBounds,
   israelMonthLabel,
@@ -107,9 +106,12 @@ export function monthlyRecap(
   let cutoffMs = bounds.endMs;
   if (isCurrentMonth) {
     const parts = israelParts(now);
+    // The cutoff is today's midnight in Israel. When Intl cannot say which day that is, the fallback
+    // has to be one calendar or the other - the device's - and not the device's year and month with
+    // Israel's day of month, which lands in the wrong month on the first days of one.
     const todayStart = parts
       ? israelMidnightInstant(parts.y, parts.m, parts.d).getTime()
-      : new Date(now.getFullYear(), now.getMonth(), israelDayOfMonth(now)).getTime();
+      : new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
     cutoffMs = Math.min(bounds.endMs, todayStart);
   }
   const lost = lostInBounds(coupons, bounds.startMs, cutoffMs);
