@@ -33,6 +33,11 @@ export function useCreateShare() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   return useMutation({
+    // Nothing pauses a mutation today: React Query's online manager is not wired
+    // to device connectivity here. It is set anyway, the way useUpdateCoupon and
+    // useDeleteCoupon set it, so that the day someone wires it these three do not
+    // become the only writes that quietly stop.
+    networkMode: "always",
     mutationFn: async ({ couponId, recipientEmail, shareType, sale }: { couponId: number; recipientEmail: string; shareType: ShareType; sale?: SaleInput }) => {
       if (!user) throw new Error("Not authenticated");
       return couponVault<{ id: number; emailSent: boolean }>({ action: "create_share", couponId, recipientEmail, shareType, sale });
@@ -52,6 +57,11 @@ export function useRespondToShare() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   return useMutation({
+    // Nothing pauses a mutation today: React Query's online manager is not wired
+    // to device connectivity here. It is set anyway, the way useUpdateCoupon and
+    // useDeleteCoupon set it, so that the day someone wires it these three do not
+    // become the only writes that quietly stop.
+    networkMode: "always",
     mutationFn: async ({ shareId, accept }: { shareId: number; accept: boolean }) => {
       if (!user) throw new Error("Not authenticated");
       return couponVault({ action: "respond_to_share", id: shareId, accept });
@@ -71,6 +81,11 @@ export function useRevokeShare() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   return useMutation({
+    // Nothing pauses a mutation today: React Query's online manager is not wired
+    // to device connectivity here. It is set anyway, the way useUpdateCoupon and
+    // useDeleteCoupon set it, so that the day someone wires it these three do not
+    // become the only writes that quietly stop.
+    networkMode: "always",
     mutationFn: async (shareId: number) => {
       if (!user) throw new Error("Not authenticated");
       await couponVault({ action: "revoke_share", id: shareId });
