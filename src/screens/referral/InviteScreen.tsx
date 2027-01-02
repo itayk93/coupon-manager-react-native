@@ -98,8 +98,15 @@ export function InviteScreen() {
           <Pressable
             style={styles.secondaryButton}
             onPress={async () => {
-              await Clipboard.setStringAsync(link);
-              notify.success("הקישור הועתק");
+              // The copy is a write to the clipboard and can fail (no clipboard
+              // access, a locked-down web context). It used to fail silently,
+              // with the toast never shown and nothing said either way.
+              try {
+                await Clipboard.setStringAsync(link);
+                notify.success("הקישור הועתק");
+              } catch {
+                notify.error("ההעתקה נכשלה. אפשר לסמן ולהעתיק ידנית.");
+              }
             }}
           >
             <Copy size={16} color={theme.textMuted} />
