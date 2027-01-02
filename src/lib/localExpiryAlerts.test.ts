@@ -31,6 +31,7 @@ const Notifications = await import("expo-notifications");
 const AsyncStorage = (await import("@react-native-async-storage/async-storage")).default;
 const { getNativePushState } = await import("@/lib/nativeNotifications");
 const { planExpiryAlerts, syncLocalExpiryAlerts } = await import("./localExpiryAlerts");
+const { israelParts } = await import("./israelTime");
 
 const NOW = Date.parse("2026-01-01T00:00:00Z");
 
@@ -198,5 +199,29 @@ describe("syncLocalExpiryAlerts", () => {
     vi.mocked(getNativePushState).mockRejectedValue(new Error("offline"));
     await syncLocalExpiryAlerts([coupon({ expiration: future })], PREFS);
     expect(Notifications.scheduleNotificationAsync).not.toHaveBeenCalled();
+  });
+});
+
+// A reminder is a wall-clock moment in Israel, not on the device: nine in the morning here, on the
+// day the window lands on. Reading the stored day with new Date() put it a day early anywhere west
+// of UTC, and setHours() then used the phone's timezone.
+describe("when a reminder fires", () => {
+  const israelClock = (at: number) => {
+    const parts = israelParts(new Date(at))!;
+    return `${parts.y}-${String(parts.m).padStart(2, "0")}-${String(parts.d).padStart(2, "0")} ${String(parts.hour).padStart(2, "0")}:00`;
+  };
+
+  it("fires at nine in the morning in Israel on the day the window lands", () => {
+    const planned = planExpiryAlerts([coupon({ expiration: "2026-03-01" })], { ...PREFS, windows: [0] }, NOW);
+
+    expect(planned).toHaveLength(1);
+    expect(israelClock(planned[0].at)).toBe("2026-03-01 09:00");
+  });
+
+  it("counts the window back in calendar days, not in hours", () => {
+    const planned = planExpiryAlerts([coupon({ expiration: "2026-03-01" })], { ...PREFS, windows: [7] }, NOW);
+
+    expect(planned).toHaveLength(1);
+    expect(israelClock(planned[0].at)).toBe("2026-02-22 09:00");
   });
 });

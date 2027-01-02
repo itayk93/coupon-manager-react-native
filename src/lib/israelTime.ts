@@ -107,6 +107,26 @@ export function israelMidnightInstant(year: number, month1Based: number, day: nu
   return new Date(Date.UTC(year, month1Based - 1, day, 0, 0, 0) - prevParts.offsetMs);
 }
 
+/**
+ * The instant of a wall-clock time in Israel, e.g. 09:00 on a given day.
+ *
+ * Reminders are set in Israel's clock, not the device's: a phone that travelled is still told
+ * about a coupon at nine in the morning here. The offset is read at the target instant, so a
+ * summer date and a winter date each get their own.
+ */
+export function israelWallClockInstant(
+  year: number,
+  month1Based: number,
+  day: number,
+  hour: number,
+  minute = 0
+): Date {
+  const guess = Date.UTC(year, month1Based - 1, day, hour, minute);
+  const parts = israelParts(new Date(guess));
+  if (!parts) return new Date(guess);
+  return new Date(guess - parts.offsetMs);
+}
+
 export function israelMonthBounds(ym: string): {
   startMs: number;
   endMs: number;

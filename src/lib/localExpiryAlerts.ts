@@ -10,6 +10,7 @@ import {
 } from "@/lib/nativeNotifications";
 import { expiryFaceAttachment } from "./notificationFaces";
 import { rtlText } from "./rtlText";
+import { israelWallClockInstant } from "./israelTime";
 
 /**
  * Expiry reminders scheduled on the device itself, with no server and no push.
@@ -68,12 +69,13 @@ type PlannedAlert = {
 };
 
 function alertDate(expiration: string, daysBefore: number): number | null {
-  const expiry = new Date(expiration);
-  if (Number.isNaN(expiry.getTime())) return null;
-  const at = new Date(expiry);
-  at.setDate(at.getDate() - daysBefore);
-  at.setHours(ALERT_HOUR, 0, 0, 0);
-  return at.getTime();
+  // The stored day is text, and the days are subtracted in a calendar that has no clock changes.
+  // Reading it with new Date() made it UTC midnight, so on a phone west of UTC every reminder was
+  // a day early, and setHours() then fired it at nine in the device's timezone rather than here.
+  const match = String(expiration ?? "").slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return null;
+  const day = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]) - daysBefore));
+  return israelWallClockInstant(day.getUTCFullYear(), day.getUTCMonth() + 1, day.getUTCDate(), ALERT_HOUR).getTime();
 }
 
 function whenLabel(daysLeft: number): string {
