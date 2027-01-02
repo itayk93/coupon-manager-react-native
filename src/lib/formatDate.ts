@@ -1,3 +1,5 @@
+import { israelDaysUntil } from "./israelTime";
+
 /**
  * One source of truth for the app's date display.
  *
@@ -38,11 +40,10 @@ export function daysUntil(
   now: Date = new Date()
 ): number | null {
   if (!value) return null;
-  const target = new Date(value);
-  if (Number.isNaN(target.getTime())) return null;
-  const startOfTarget = new Date(target.getFullYear(), target.getMonth(), target.getDate());
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  return Math.round((startOfTarget.getTime() - startOfToday.getTime()) / 86400000);
+  // Both ends in Israel's calendar. This used to read the stored day with new Date(), which is
+  // UTC midnight — the day before anywhere west of UTC — and to count from the device's today, so
+  // a coupon could read expired a day early and a reminder could fire a day late.
+  return israelDaysUntil(value, now);
 }
 
 /**

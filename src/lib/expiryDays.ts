@@ -1,3 +1,5 @@
+import { israelDaysUntil } from "./israelTime";
+
 /**
  * Whole days from today to an expiration date, counted as calendar days.
  *
@@ -11,10 +13,9 @@ export function daysUntilExpiry(
   now: Date = new Date()
 ): number | null {
   if (!expiration) return null;
-  const [year, month, day] = expiration.slice(0, 10).split("-").map(Number);
-  if (!year || !month || !day) return null;
-  const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  return Math.round((Date.UTC(year, month - 1, day) - todayUtc) / 86_400_000);
+  // The stored day is read as text, and "today" is today in Israel rather than on the device: a
+  // phone that is still on yesterday's date must not postpone a reminder by a day.
+  return israelDaysUntil(expiration, now);
 }
 
 /** Hebrew counts 1 and 2 without a number, and "0 days" is not a sentence. */
