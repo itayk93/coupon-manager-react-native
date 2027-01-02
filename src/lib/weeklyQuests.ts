@@ -1,5 +1,6 @@
 import type { DecryptedCoupon } from "@/types/coupon";
 import { daysUntil } from "./formatDate";
+import { israelWeekKey, israelWeekStartInstant } from "./israelWeek";
 
 /**
  * The three weekly quests, derived entirely from data the wallet already has.
@@ -10,7 +11,7 @@ import { daysUntil } from "./formatDate";
  * not a balance — awarding it would need a backend write, which is a product
  * decision that has not been made.
  *
- * The week starts Sunday 00:00 local time, as the Israeli week does.
+ * The week starts Sunday 00:00 in Israel, which is the week the rest of the app counts in.
  */
 
 export type WeeklyQuest = {
@@ -23,12 +24,17 @@ export type WeeklyQuest = {
   done: boolean;
 };
 
-/** Sunday 00:00 of the current week, local time. */
+/** Sunday 00:00 of the current week, in Israel's calendar. */
 export function startOfWeek(now: Date = new Date()): Date {
-  const d = new Date(now);
-  d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() - d.getDay());
-  return d;
+  const key = israelWeekKey(now);
+  // Intl unavailable: fall back to the device's own Sunday rather than throwing.
+  if (key === null) {
+    const d = new Date(now);
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - d.getDay());
+    return d;
+  }
+  return israelWeekStartInstant(key);
 }
 
 /** A coupon is "rescued" when it was used this week and expires within 14 days. */
