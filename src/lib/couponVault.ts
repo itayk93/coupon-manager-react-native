@@ -3,7 +3,11 @@ import { isNetworkFailure, NoAnswerError } from '@/lib/connection';
 
 function isUnauthenticated(error: unknown): boolean {
   const status = (error as any)?.context?.status ?? (error as any)?.status;
-  return status === 401 || status === 403;
+  // 401 is the only answer that means "this token is stale". The vault answers 403 for a
+  // real refusal (a delegated read actor asking for something it may not have), and
+  // refreshing a good session to retry a refusal only hides the true error behind a second
+  // one.
+  return status === 401;
 }
 
 /**
