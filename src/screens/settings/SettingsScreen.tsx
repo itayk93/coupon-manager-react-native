@@ -57,7 +57,11 @@ export function SettingsScreen() {
 
   const handleExportData = () => {
     if (exportAccount.isPending) return;
-    notify.success("מכינים את הקובץ", "עוד רגע ייפתח חלון שיתוף עם כל המידע שלך.");
+    // No toast here. It said the file was being prepared and that a share window
+    // would open, and it appeared before the vault was even asked, so a failed
+    // export showed that promise and the error beside each other. The row below
+    // already says "מכין קובץ…" while the export runs, and useExportAccount
+    // reports a failure, so nothing is left unsaid.
     exportAccount.mutate();
   };
 
