@@ -258,3 +258,22 @@ describe("an unreadable queue", () => {
     expect(ops.getPendingOps().map((op) => op.key)).toEqual(["kept-1"]);
   });
 });
+
+describe("a flush that outlives its session", () => {
+  it("stops sending the moment another account is signed in, and fails nothing", async () => {
+    net.online = false;
+    await sync.sendOrKeep(USER, usage("usage-key-a", 30, 1));
+    await sync.sendOrKeep(USER, usage("usage-key-b", 10, 2));
+    net.online = true;
+    server.rpc.mockImplementation(async () => {
+      server.session = { email: "someone-else@example.com" };
+      return { data: [{ new_used: 50, fully_used: false }], error: null };
+    });
+
+    await flush();
+
+    expect(server.rpc).toHaveBeenCalledTimes(1);
+    expect(ops.getPendingOps().map((op) => op.key)).toEqual(["usage-key-b"]);
+    expect(ops.getPendingOps()[0].failed).toBeFalsy();
+  });
+});

@@ -184,12 +184,16 @@ export function syncPendingOps(
   return promise;
 }
 
+async function accountChanged(email: string): Promise<boolean> {
+  const { data } = await supabase.auth.getSession();
+  return data.session?.user.email?.toLowerCase() !== email.toLowerCase();
+}
+
 async function run(userId: number, email: string, onSent: (op: PendingOp, result: OpResult) => void): Promise<boolean> {
   await openPendingOps(userId);
   const next = (blocked: Set<number>) => pendingOpsOwner() !== userId ? undefined : getPendingOps().find((op) => !op.failed && !blocked.has(op.couponId));
   if (!next(new Set()) || (await isOffline())) return false;
-  const { data } = await supabase.auth.getSession();
-  if (data.session?.user.email?.toLowerCase() !== email.toLowerCase()) return false;
+  if (await accountChanged(email)) return false;
 
   let changed = false;
   const blocked = new Set<number>();
@@ -226,6 +230,10 @@ async function run(userId: number, email: string, onSent: (op: PendingOp, result
       // A cancel queued ahead of that patch has already left the queue. One queued
       // behind it sees maybeSent and is refused, so it does not win.
       if (!getPendingOps().some((item) => item.key === op.key)) continue;
+      // The queue belongs to one account, and a flush can outlive the session that started it:
+      // another person signing in mid-pass must not have the first person's actions sent with
+      // their session, and must not have them marked failed either.
+      if (await accountChanged(email)) return changed;
       const result = await withDeadline(sendOp(op), SEND_TIMEOUT_MS);
       const sent = op;
       await finishPendingOp(userId, op.key, op.kind === "create" ? result.coupon?.id : undefined, () => onSent(sent, result));
