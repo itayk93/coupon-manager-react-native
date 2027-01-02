@@ -9,6 +9,7 @@ vi.mock("@react-native-async-storage/async-storage", () => ({
   },
 }));
 
+import { restoreCouponRow } from "./walletCache";
 import {
   pendingStructureOps,
   pendingValueOps,
@@ -110,5 +111,43 @@ describe("the detail row of a coupon added offline", () => {
     expect(detail.description).toBe("edited offline");
     expect(pendingValueOps([edit])).toHaveLength(1);
     expect(pendingStructureOps([edit])).toHaveLength(0);
+  });
+});
+
+describe("an edit that is only queued", () => {
+  const edit: PendingOp = {
+    kind: "update",
+    key: "k-edit",
+    at: "2027-01-02T03:06:00.000Z",
+    couponId: 1,
+    company: "BuyMe",
+    updates: { description: "edited offline" },
+  };
+  const serverRow = {
+    id: 1,
+    company: "BuyMe",
+    code: "A",
+    description: "as the server has it",
+    value: 100,
+    used_value: 0,
+    ledger_used_value: 0,
+    status: "פעיל",
+  } as unknown as DecryptedCoupon;
+
+  it("is shown from the queue, not baked into the cached row", () => {
+    // The cache is put back before the mutation resolves, so the row is the
+    // server's copy and the projection is what shows the waiting edit.
+    const cached = restoreCouponRow([{ ...serverRow, description: "edited offline" }], 1, serverRow);
+
+    expect(cached[0].description).toBe("as the server has it");
+    expect(projectCouponDetail(cached[0], [edit]).description).toBe("edited offline");
+  });
+
+  it("disappears when the server refuses it, instead of staying on screen", () => {
+    const cached = restoreCouponRow([{ ...serverRow, description: "edited offline" }], 1, serverRow);
+
+    const shown = projectCouponDetail(cached[0], [{ ...edit, failed: "refused" }]);
+
+    expect(shown.description).toBe("as the server has it");
   });
 });

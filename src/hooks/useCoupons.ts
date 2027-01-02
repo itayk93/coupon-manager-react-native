@@ -14,7 +14,7 @@ import { sendOrKeep, type OpResult } from "@/lib/pendingSync";
 import { makeUsageImportKey } from "@/lib/usageImportKey";
 import { usePendingOps } from "@/hooks/usePendingOps";
 import { useCallback } from "react";
-import { mergeCouponIntoWallet } from "@/lib/walletCache";
+import { mergeCouponIntoWallet, restoreCouponRow } from "@/lib/walletCache";
 import { israelDateKey } from "@/lib/israelTime";
 import type { DecryptedCoupon } from "@/types/coupon";
 
@@ -396,8 +396,22 @@ export function useUpdateCoupon() {
       invalidateCouponDetail(queryClient, id);
       notify.error("שגיאה בעדכון הקופון", error.message);
     },
-    onSuccess: (updated, { id, updates }) => {
-      if (updated.pending_sync) return;
+    onSuccess: (updated, { id, updates }, context) => {
+      if (updated.pending_sync) {
+        // Only queued, not saved. The cache goes back to what the server has and
+        // the waiting edit is laid on by the projection, so an edit the server
+        // later refuses disappears from the screen instead of staying there as
+        // if it had been saved. Other rows are left as they are: the list may
+        // have changed since this edit started.
+        const previousRow = context?.previousCoupons?.find((c) => c.id === id);
+        if (previousRow) {
+          queryClient.setQueryData<DecryptedCoupon[]>(["coupons", user?.id], (current) =>
+            current ? restoreCouponRow(current, id, previousRow) : current
+          );
+        }
+        context?.previousDetails.forEach(([key, data]) => queryClient.setQueryData(key, data));
+        return;
+      }
       // Replace the optimistic copy with what the vault actually stored.
       writeCouponToCache(queryClient, user?.id, updated);
       // Refresh read-only ledger metadata after the write, without making a

@@ -29,3 +29,18 @@ export function mergeCouponIntoWallet<T extends WalletCoupon>(current: T[], coup
     c.id === coupon.id ? { ...coupon, is_shared_with_me: c.is_shared_with_me ?? coupon.is_shared_with_me } : c
   );
 }
+
+/**
+ * Puts one coupon's cached row back the way it was, leaving every other row
+ * alone. An edit made without a connection is kept in the queue, not in the
+ * cache: the cache keeps what the server has, and `projectWallet` lays the
+ * waiting edit on top when a screen reads it. Writing the queued edit into the
+ * cache instead left a refused edit on screen as if it had been saved.
+ */
+export function restoreCouponRow<T extends { id: number }>(
+  current: T[],
+  id: number,
+  previous: T
+): T[] {
+  return current.map((coupon) => (coupon.id === id ? previous : coupon));
+}

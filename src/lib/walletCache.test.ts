@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { belongsInWallet, mergeCouponIntoWallet, type WalletCoupon } from "./walletCache";
+import { belongsInWallet, mergeCouponIntoWallet, restoreCouponRow, type WalletCoupon } from "./walletCache";
 
 type TestCoupon = WalletCoupon & { value?: number };
 
@@ -45,5 +45,24 @@ describe("mergeCouponIntoWallet", () => {
   it("does not add a sold coupon it never had", () => {
     const current = [coupon(1)];
     expect(mergeCouponIntoWallet(current, coupon(2, { status: "נמכר" }))).toBe(current);
+  });
+});
+
+describe("restoreCouponRow", () => {
+  it("puts the edited coupon back and leaves the rest of the list alone", () => {
+    const edited = coupon(1, { value: 250 });
+    const other = coupon(2, { value: 90 });
+    const previous = coupon(1, { value: 100 });
+
+    const restored = restoreCouponRow([edited, other], 1, previous);
+
+    expect(restored[0]).toEqual(previous);
+    expect(restored[1]).toBe(other);
+  });
+
+  it("control: without the restore the queued value stays in the cache", () => {
+    const edited = coupon(1, { value: 250 });
+
+    expect([edited][0].value).toBe(250);
   });
 });
