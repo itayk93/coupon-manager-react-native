@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { belongsInWallet, mergeCouponIntoWallet, restoreCouponRow, type WalletCoupon } from "./walletCache";
+import { belongsInWallet, mergeCouponIntoWallet, restoreCouponRow, withServerUsageTotal, type WalletCoupon } from "./walletCache";
 
 type TestCoupon = WalletCoupon & { value?: number };
 
@@ -64,5 +64,23 @@ describe("restoreCouponRow", () => {
     const edited = coupon(1, { value: 250 });
 
     expect([edited][0].value).toBe(250);
+  });
+});
+
+describe("withServerUsageTotal", () => {
+  it("takes the server's total over a local addition", () => {
+    const row = coupon(1, { used_value: 20, ledger_used_value: 20 });
+
+    expect(withServerUsageTotal(row, 60, false)).toMatchObject({ used_value: 60, ledger_used_value: 60, status: "פעיל" });
+  });
+
+  it("keeps a ledger total that is already higher", () => {
+    const row = coupon(1, { used_value: 20, ledger_used_value: 80 });
+
+    expect(withServerUsageTotal(row, 60, false).ledger_used_value).toBe(80);
+  });
+
+  it("marks the coupon used when the server says it is", () => {
+    expect(withServerUsageTotal(coupon(1, { used_value: 0 }), 100, true).status).toBe("נוצל");
   });
 });

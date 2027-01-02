@@ -44,3 +44,28 @@ export function restoreCouponRow<T extends { id: number }>(
 ): T[] {
   return current.map((coupon) => (coupon.id === id ? previous : coupon));
 }
+
+/**
+ * The server's own usage total written onto a coupon row.
+ *
+ * The stored total wins over a local addition, because a usage the server had
+ * already recorded was in a wallet fetched after it. The ledger total may
+ * already be higher than it (a coupon whose history predates `used_value`), and
+ * lowering that would put spent money back on the card.
+ *
+ * Kept here, free of React, because both the wallet list and an open detail
+ * entry are written with it: leaving the detail to its next refetch made the
+ * two screens disagree about money for as long as one request.
+ */
+export function withServerUsageTotal<T extends { used_value?: number | null; ledger_used_value?: number; status?: string | null }>(
+  coupon: T,
+  newUsed: number,
+  fullyUsed: boolean
+): T {
+  return {
+    ...coupon,
+    used_value: newUsed,
+    ledger_used_value: Math.max(coupon.ledger_used_value ?? 0, newUsed),
+    status: fullyUsed ? "נוצל" : coupon.status,
+  };
+}

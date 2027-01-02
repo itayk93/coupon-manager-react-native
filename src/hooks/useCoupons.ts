@@ -14,7 +14,7 @@ import { sendOrKeep, type OpResult } from "@/lib/pendingSync";
 import { makeUsageImportKey } from "@/lib/usageImportKey";
 import { usePendingOps } from "@/hooks/usePendingOps";
 import { useCallback } from "react";
-import { mergeCouponIntoWallet, restoreCouponRow } from "@/lib/walletCache";
+import { mergeCouponIntoWallet, restoreCouponRow, withServerUsageTotal } from "@/lib/walletCache";
 import { israelDateKey } from "@/lib/israelTime";
 import type { DecryptedCoupon } from "@/types/coupon";
 
@@ -94,13 +94,20 @@ export function recordSentOp(
     if (!current) return current;
     if (!server) return applyOp(current, op);
     return current.map((coupon) => (coupon.id === op.couponId
-      // The stored total comes from the server; the ledger total may already be
-      // higher than it (a coupon whose history predates used_value), and lowering
-      // it here would put spent money back on the card.
-      ? { ...coupon, used_value: server.newUsed, ledger_used_value: Math.max(coupon.ledger_used_value ?? 0, server.newUsed), status: server.fullyUsed ? "נוצל" : coupon.status }
+      ? withServerUsageTotal(coupon, server.newUsed, server.fullyUsed)
       : coupon));
   });
   if (wallet) void saveOfflineCoupons(userId, wallet);
+  // The detail entry is written here too, the way writeCouponToCache writes it
+  // for a create or an edit. Left to its refetch, an open detail showed the
+  // pre-usage balance for a request's length while the list already had the new
+  // one, and the two screens disagreed about money.
+  if (server) {
+    queryClient.setQueriesData<DecryptedCoupon>(
+      { queryKey: ["coupon"], predicate: (query) => (query.state.data as DecryptedCoupon | undefined)?.id === op.couponId },
+      (current) => (current ? withServerUsageTotal(current, server.newUsed, server.fullyUsed) : current)
+    );
+  }
 }
 
 /** The coupon as the person sees it, including what has not been sent yet. */
