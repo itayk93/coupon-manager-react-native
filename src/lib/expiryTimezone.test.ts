@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { daysUntil } from "./formatDate";
 import { daysUntilExpiry } from "./expiryDays";
 import { isCouponExpired } from "./couponTotals";
+import { expiringWidgetCoupons } from "./widgetExpiry";
 import type { DecryptedCoupon } from "@/types/coupon";
 
 // 00:30 on 29 December in Israel: the device in New York is still on the 28th.
@@ -34,5 +35,24 @@ describe("the days left on a coupon", () => {
   it("agrees with itself a month out, across a device date that lags", () => {
     expect(daysUntil("2027-01-05", JUST_AFTER_ISRAEL_MIDNIGHT)).toBe(7);
     expect(daysUntilExpiry("2027-01-05", JUST_AFTER_ISRAEL_MIDNIGHT)).toBe(7);
+  });
+});
+
+describe("the widget's day count", () => {
+  it("agrees with the wallet: a voucher valid through today has no days left", () => {
+    const out = expiringWidgetCoupons([{ id: 1, expiration: "2026-12-29" }], JUST_AFTER_ISRAEL_MIDNIGHT);
+
+    expect(out).toHaveLength(1);
+    expect(out[0].days).toBe(0);
+  });
+
+  it("keeps a timestamp voucher's own time", () => {
+    const out = expiringWidgetCoupons(
+      [{ id: 1, expiration: "2026-12-29T10:00:00+02:00" }],
+      JUST_AFTER_ISRAEL_MIDNIGHT,
+    );
+
+    expect(out).toHaveLength(1);
+    expect(out[0].days).toBe(0);
   });
 });
