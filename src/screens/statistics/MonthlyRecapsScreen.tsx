@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Pressable, View } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -15,6 +15,8 @@ import { formatIls } from "@/lib/formatIls";
 import { yearlyRecap, yearlyRecapHasActivity } from "@/lib/yearlyRecap";
 import { fonts, radii } from "@/lib/theme";
 import { AppText as Text } from '@/components/AppText';
+import { isRecapUnseen } from "@/lib/monthlyOpening";
+import { getLocalLastSeenMonth } from "@/lib/monthlySummaries";
 
 export function MonthlyRecapsScreen() {
   const router = useRouter();
@@ -25,6 +27,14 @@ export function MonthlyRecapsScreen() {
 
   const currentYm = israelYearMonth();
   const summaryByMonth = useMemo(() => new Map(summaries.map((s) => [s.month, s])), [summaries]);
+  // The phone's own record of the last month the person saw. A recap dismissed with no connection
+  // sets this and fails to reach the server, so without it the month keeps an unseen dot forever.
+  const [lastSeenMonth, setLastSeenMonth] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    void getLocalLastSeenMonth().then((month) => { if (active) setLastSeenMonth(month); });
+    return () => { active = false; };
+  }, []);
 
   // The Wrapped-style yearly story, offered when the year has anything to tell.
   const currentYear = Number(currentYm.slice(0, 4));
@@ -71,7 +81,7 @@ export function MonthlyRecapsScreen() {
       const delta = saved - prevSaved;
       const isCurrent = key === currentYm;
       const serverRow = summaryByMonth.get(key);
-      const unseen = !isCurrent && saved > 0 && !serverRow?.seen_at;
+      const unseen = isRecapUnseen({ month: key, isCurrent, saved, serverSeenAt: serverRow?.seen_at, lastSeenMonth });
       return {
         key,
         label: israelMonthLabel(key, true),
@@ -81,7 +91,7 @@ export function MonthlyRecapsScreen() {
         unseen,
       };
     });
-  }, [breakdown, currentYm, summaryByMonth, summaries]);
+  }, [breakdown, currentYm, summaryByMonth, summaries, lastSeenMonth]);
 
   return (
     <SafeAreaView edges={[]} style={[styles.safe, { backgroundColor: theme.background }]}>

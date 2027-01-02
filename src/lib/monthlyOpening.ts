@@ -53,3 +53,24 @@ export function pickMonthlyOpeningRecap(input: MonthlyOpeningInput): MonthlyReca
 
   return hasActivity ? recap : null;
 }
+
+/**
+ * Whether a month in the recaps list still wears its "unseen" dot.
+ *
+ * The list used to read only the server's `seen_at`, while the first-open story trusted the phone's
+ * own marker first. Dismissing a recap with no connection set the phone's marker and the server write
+ * failed quietly, so the month never opened again and kept its dot for good - on that phone and on
+ * every other one. Both markers mean the person has seen it, so both count here.
+ */
+export function isRecapUnseen(input: {
+  month: string;
+  isCurrent: boolean;
+  saved: number;
+  serverSeenAt?: string | null;
+  lastSeenMonth?: string | null;
+}): boolean {
+  if (input.isCurrent || !(input.saved > 0)) return false;
+  if (input.serverSeenAt) return false;
+  if (input.lastSeenMonth && input.lastSeenMonth >= input.month) return false;
+  return true;
+}

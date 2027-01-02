@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickMonthlyOpeningRecap } from "./monthlyOpening";
+import { isRecapUnseen, pickMonthlyOpeningRecap } from "./monthlyOpening";
 import type { DecryptedCoupon } from "@/types/coupon";
 import type { MonthlyBreakdown } from "./couponSavings";
 
@@ -108,5 +108,27 @@ describe("pickMonthlyOpeningRecap", () => {
       isOnHomeRoute: true,
     });
     expect(recap).toBeNull();
+  });
+});
+
+describe("isRecapUnseen", () => {
+  it("counts the phone's own marker, not only the server's", () => {
+    const base = { month: "2026-11", isCurrent: false, saved: 120 };
+    // The recap was dismissed with no connection: the phone knows, the server never heard.
+    expect(isRecapUnseen({ ...base, serverSeenAt: null, lastSeenMonth: "2026-11" })).toBe(false);
+    expect(isRecapUnseen({ ...base, serverSeenAt: null, lastSeenMonth: "2026-12" })).toBe(false);
+    // Nothing says it was seen.
+    expect(isRecapUnseen({ ...base, serverSeenAt: null, lastSeenMonth: null })).toBe(true);
+    // A marker from an earlier month does not cover a later one.
+    expect(isRecapUnseen({ ...base, serverSeenAt: null, lastSeenMonth: "2026-10" })).toBe(true);
+    // The old rule, which read only the server: this is the dot that never went away.
+    const oldRule = !base.isCurrent && base.saved > 0 && !null;
+    expect(oldRule).toBe(true);
+  });
+
+  it("leaves the current month and an empty month alone", () => {
+    expect(isRecapUnseen({ month: "2026-12", isCurrent: true, saved: 120, lastSeenMonth: null })).toBe(false);
+    expect(isRecapUnseen({ month: "2026-11", isCurrent: false, saved: 0, lastSeenMonth: null })).toBe(false);
+    expect(isRecapUnseen({ month: "2026-11", isCurrent: false, saved: 120, serverSeenAt: "2026-12-01T06:00:00Z" })).toBe(false);
   });
 });
