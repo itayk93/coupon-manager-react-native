@@ -71,6 +71,24 @@ describe("coupon text card fields", () => {
     expect(extractRelativeExpiration("אין תוקף מצוין")).toBeNull();
   });
 
+  it("counts the validity from the day it is in Israel, not from UTC or the device", () => {
+    // 00:30 on 1 January in Israel: UTC is still 31 December, and a phone in New York is too.
+    const justAfterMidnight = new Date("2027-01-01T00:30:00+02:00");
+    expect(extractRelativeExpiration("תוקף השובר: 5 שנים.", justAfterMidnight)).toBe("2032-01-01");
+    expect(
+      extractRelativeExpiration(
+        "מתנה תקף בחודש הקלנדרי של יום ההולדת",
+        justAfterMidnight
+      )
+    ).toBe("2027-01-31");
+  });
+
+  it("ends a birthday month on its own last day", () => {
+    expect(
+      extractRelativeExpiration("מתנה תקף בחודש הקלנדרי של יום ההולדת", new Date("2027-02-10T12:00:00+02:00"))
+    ).toBe("2027-02-28");
+  });
+
   it("recognizes an activation-only birthday offer and expires it at month end", () => {
     const sms = `יום הולדת שמח מ-Babka. מתנה תקף בחודש הקלנדרי של יום ההולדת. להסרה יש לשלוח 508 למספר 0529990043`;
     expect(isActivationOffer(sms)).toBe(true);

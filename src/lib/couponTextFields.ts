@@ -1,3 +1,5 @@
+import { israelParts } from "./israelTime";
+
 /** Removes formatting characters commonly inserted into RTL messages. */
 function searchableText(text: string): string {
   return text
@@ -87,13 +89,18 @@ export function extractSharedPageUrl(text: string): string | null {
 /** Converts "תוקף השובר: 5 שנים" to an absolute date from import day. */
 export function extractRelativeExpiration(text: string, now = new Date()): string | null {
   const normalized = searchableText(text);
+  // Which day it is in the app's calendar (Asia/Jerusalem), not on the device and not in UTC:
+  // both branches below turn "today" into a date the wallet will later judge the coupon by, and a
+  // phone west of Israel would otherwise read yesterday's month for a message imported just after
+  // midnight here, while UTC would already be on the previous day.
+  const parts = israelParts(now) ?? { y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() };
   if (
     /(?:תקף|בתוקף).*בחודש\s+הקלנדרי\s+של\s+יום\s+ההולדת/.test(normalized) ||
     /בחודש\s+יום\s+ההולדת/.test(normalized)
   ) {
-    const year = now.getFullYear();
-    const month = now.getMonth() + 1;
-    const lastDay = new Date(year, month, 0).getDate();
+    const year = parts.y;
+    const month = parts.m;
+    const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
     return `${year}-${String(month).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
   }
 
@@ -104,11 +111,7 @@ export function extractRelativeExpiration(text: string, now = new Date()): strin
   const years = Number(match[1]);
   if (years < 1 || years > 20) return null;
 
-  const result = new Date(Date.UTC(
-    now.getUTCFullYear() + years,
-    now.getUTCMonth(),
-    now.getUTCDate()
-  ));
+  const result = new Date(Date.UTC(parts.y + years, parts.m - 1, parts.d));
   return result.toISOString().slice(0, 10);
 }
 
